@@ -1016,8 +1016,8 @@
       "source": "hybrid_analysis",
       "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "host_ip": null,
-      "description": "Время обогащения TI (hybrid_analysis: not_found) — не время атаки",
-      "evidence_ref": null,
+      "description": "Время обогащения TI (hybrid_analysis: ok) — не время атаки",
+      "evidence_ref": "demo:hybrid_analysis:sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "is_external_analysis": true
     },
     {
@@ -1112,8 +1112,8 @@
       "source": "opentip",
       "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "host_ip": null,
-      "description": "Время обогащения TI (opentip: not_found) — не время атаки",
-      "evidence_ref": null,
+      "description": "Время обогащения TI (opentip: ok) — не время атаки",
+      "evidence_ref": "demo:opentip:sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "is_external_analysis": true
     },
     {
@@ -1496,8 +1496,8 @@
       "source": "virustotal",
       "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "host_ip": null,
-      "description": "Время обогащения TI (virustotal: not_found) — не время атаки",
-      "evidence_ref": null,
+      "description": "Время обогащения TI (virustotal: ok) — не время атаки",
+      "evidence_ref": "demo:virustotal:sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "is_external_analysis": true
     }
   ],

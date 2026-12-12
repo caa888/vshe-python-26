@@ -41,12 +41,21 @@ SYNTHETIC_RESPONSES: dict[str, dict[str, dict[str, Any]]] = {
             "stats": {"malicious": 0, "suspicious": 0, "harmless": 70, "undetected": 22},
             "last_analysis_date": datetime(2026, 12, 12, 11, 0, tzinfo=UTC),
         },
+        "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855": {
+            "verdict": "malicious",
+            "stats": {"malicious": 4, "suspicious": 0, "harmless": 50, "undetected": 38},
+            "last_analysis_date": datetime(2026, 12, 12, 9, 45, tzinfo=UTC),
+        },
     },
     "opentip": {
         "ip:203.0.113.10": {"verdict": "malicious", "zone": "red"},
         "ip:198.51.100.20": {"verdict": "malicious", "zone": "red"},
         "ip:198.51.100.44": {"verdict": "suspicious", "zone": "yellow"},
         "domain:update-sync.example.com": {"verdict": "benign", "zone": "green"},
+        "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855": {
+            "verdict": "malicious",
+            "zone": "red",
+        },
     },
     "urlscan": {
         "ip:203.0.113.10": {
@@ -63,6 +72,13 @@ SYNTHETIC_RESPONSES: dict[str, dict[str, dict[str, Any]]] = {
         },
     },
     "hybrid_analysis": {
+        "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855": {
+            "verdict": "malicious",
+            "report_verdicts": ["malicious"],
+            "analyzed_at": datetime(2026, 12, 11, 18, 0, tzinfo=UTC),
+            "permalink": "https://www.hybrid-analysis.com/sample/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "malware_families": ["demo_dropper"],
+        },
         "ip:203.0.113.10": {
             "verdict": "malicious",
             "report_verdicts": ["malicious", "suspicious"],

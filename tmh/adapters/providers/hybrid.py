@@ -77,8 +77,7 @@ class HybridAnalysisProvider(BaseProvider):
         for report in reports:
             if not isinstance(report, dict):
                 continue
-            raw_verdict = str(report.get("verdict", "unknown")).lower()
-            mapped = HA_VERDICTS.get(raw_verdict, Verdict.UNKNOWN)
+            mapped = _map_ha_verdict(report.get("verdict"), report.get("threat_level"))
             report_verdicts.append(mapped.value)
             rep_type = str(report.get("type", "")).lower()
             if (ioc.type == IOCType.URL and rep_type == "url") or (
@@ -98,6 +97,7 @@ class HybridAnalysisProvider(BaseProvider):
         details: dict[str, Any] = {
             "report_count": len(reports),
             "report_verdicts": report_verdicts,
+            "scoring_eligible": ioc.type.is_hash,
             "malware_families": sorted(families),
             "references": references[:5],
             "permalink": references[0] if references else "https://www.hybrid-analysis.com/",
@@ -114,6 +114,23 @@ class HybridAnalysisProvider(BaseProvider):
             evidence_ids=tuple(f"hybrid:{r.split('/')[-1]}" for r in references[:10]),
             data_as_of=latest,
         )
+
+
+def _map_ha_verdict(raw_verdict: Any, threat_level: Any) -> Verdict:
+    if isinstance(raw_verdict, str) and raw_verdict.lower() in HA_VERDICTS:
+        return HA_VERDICTS[raw_verdict.lower()]
+    if isinstance(raw_verdict, int) and not isinstance(raw_verdict, bool):
+        if raw_verdict == 5:
+            return Verdict.MALICIOUS
+        if raw_verdict in {3, 4}:
+            return Verdict.SUSPICIOUS
+        if raw_verdict in {1, 2}:
+            return Verdict.BENIGN
+    if isinstance(threat_level, int) and not isinstance(threat_level, bool):
+        return {1: Verdict.SUSPICIOUS, 2: Verdict.MALICIOUS, 3: Verdict.UNKNOWN}.get(
+            threat_level, Verdict.UNKNOWN
+        )
+    return Verdict.UNKNOWN
 
 
 def _best_verdict(verdicts: list[str]) -> Verdict:

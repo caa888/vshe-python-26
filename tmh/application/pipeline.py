@@ -11,14 +11,15 @@ from tmh import __version__
 from tmh.adapters.geoip import GeoIPResolver
 from tmh.adapters.sources.eve import SuricataEveCollector
 from tmh.adapters.sources.inventory import InventoryData, load_inventory
-from tmh.adapters.sources.manual import parse_manual_iocs
 from tmh.adapters.sources.pcap import PcapCollector
 from tmh.adapters.sources.zeek import ZeekCollector
 from tmh.adapters.telegram import TelegramNotifier
 from tmh.application.ports import CollectorOutput, Provider
+from tmh.domain.community_id import directed_tuple_key, resolve_community_id
 from tmh.domain.correlation import correlate
 from tmh.domain.detection import BoundaryResolver, detect
 from tmh.domain.models import (
+    IOC,
     CacheState,
     Directness,
     Event,
@@ -74,7 +75,7 @@ def run_pipeline(
     pcap_paths: list[Path] | None = None,
     zeek_dir: Path | None = None,
     inventory_path: Path | None = None,
-    manual_ioc_values: list[str] | None = None,
+    manual_iocs: list[IOC] | None = None,
     policy: OutboundPolicy | None = None,
     profile: InfrastructureProfile | None = None,
     providers: list[Provider] | None = None,
@@ -165,10 +166,9 @@ def run_pipeline(
         detection.methods,
     )
 
-    manual_res = parse_manual_iocs(manual_ioc_values or [])
-    reasons.extend(manual_res.errors)
+    validated_manual = list(manual_iocs or [])
     candidates_by_id = {c.ioc.id: c.ioc for c in detection.candidates}
-    for ioc in manual_res.iocs:
+    for ioc in validated_manual:
         candidates_by_id.setdefault(ioc.id, ioc)
     selected_iocs = list(candidates_by_id.values())[: analysis_cfg["max_indicators"]]
     if len(candidates_by_id) > len(selected_iocs):
@@ -250,7 +250,7 @@ def run_pipeline(
         window_end=window_end,
         window_minutes=analysis_cfg["window_minutes"],
     )
-    manual_only = {i.id: i for i in manual_res.iocs if i.id not in {f.ioc.id for f in findings}}
+    manual_only = {i.id: i for i in validated_manual if i.id not in {f.ioc.id for f in findings}}
     for ioc in manual_only.values():
         findings.append(Finding(ioc=ioc, provider_results=results_by_ioc.get(ioc.id, [])))
 
@@ -268,6 +268,8 @@ def run_pipeline(
             enabled_scoring_providers=enabled_scoring
             or ("virustotal", "opentip", "urlscan", "hybrid_analysis"),
             enabled_context_providers=enabled_context,
+            policy=policy,
+            mode=mode,
         )
         finding.recommendations = hunting.recommend(finding, profile)
         finding.actions = plan_actions(
@@ -398,18 +400,57 @@ def _stats_dict(stats: Any) -> dict[str, Any]:
 
 
 def _deduplicate_events(events: list[Event]) -> list[Event]:
+    from dataclasses import replace
+
     seen_ids: set[str] = set()
-    seen_community: set[tuple[str, str]] = set()
+    seen_community: dict[tuple[str, str], str] = {}
+    seen_tuples: dict[tuple[str, str, str, int, int, str], list[tuple[float, str]]] = {}
     result: list[Event] = []
+    flow_like = {"flow", "conn", "tls", "http", "dns"}
     for event in sorted(events, key=lambda e: (e.timestamp, e.source, e.id)):
         if event.id in seen_ids:
             continue
         seen_ids.add(event.id)
-        if event.community_id and event.type.value in {"flow", "conn", "tls", "http", "dns"}:
-            key = (event.community_id, event.type.value)
-            if key in seen_community:
-                continue
-            seen_community.add(key)
+        if event.type.value in flow_like:
+            cid = resolve_community_id(event)
+            if cid:
+                if cid != event.community_id:
+                    event = replace(event, community_id=cid)
+                ckey = (cid, event.type.value)
+                if ckey in seen_community:
+                    primary = seen_community[ckey]
+                    result.append(
+                        replace(
+                            event,
+                            fields={**event.fields, "correlated_with": primary, "counted": False},
+                        )
+                    )
+                    continue
+                seen_community[ckey] = event.id
+            else:
+                tkey = directed_tuple_key(event)
+                if tkey is not None:
+                    tkey_full = (*tkey, event.type.value)
+                    ts = event.timestamp.timestamp()
+                    overlaps = [
+                        eid
+                        for prev_ts, eid in seen_tuples.get(tkey_full, [])
+                        if abs(ts - prev_ts) <= 2.0
+                    ]
+                    if overlaps:
+                        result.append(
+                            replace(
+                                event,
+                                fields={
+                                    **event.fields,
+                                    "correlated_with": overlaps[0],
+                                    "dedup_method": "directed_5tuple_time_overlap",
+                                    "counted": False,
+                                },
+                            )
+                        )
+                        continue
+                    seen_tuples.setdefault(tkey_full, []).append((ts, event.id))
         result.append(event)
     return result
 

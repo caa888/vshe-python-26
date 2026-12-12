@@ -197,6 +197,7 @@ def test_otx_pulses_and_threatfox_ip_port(mock_transport: MockTransport) -> None
     tf = ThreatFoxProvider(api_key="k", transport=mock_transport)
     rt = tf.lookup(ioc(IOCType.IP, "8.8.8.8"))
     assert rt.status == ProviderStatus.OK
+    assert mock_transport.calls[-1]["json"]["exact_match"] is True
     assert rt.details["match_precision"] == "ip_part_of_ip_port"
     assert rt.directness.value == "indirect"
     assert "submit" not in mock_transport.calls[-1]["url"]

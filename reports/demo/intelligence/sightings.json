@@ -434,11 +434,20 @@
   {
     "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "source": "virustotal",
+    "kind": "last_analysis_date",
+    "timestamp": "2026-12-12T09:45:00+00:00",
+    "time_kind": "analyzed",
+    "reference": "https://example.com/demo/virustotal/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "description": "virustotal: last_analysis_date (malicious)"
+  },
+  {
+    "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "virustotal",
     "kind": "retrieved",
     "timestamp": "2026-12-12T12:00:00+00:00",
     "time_kind": "retrieved",
     "reference": null,
-    "description": "Получение сведений virustotal: not_found"
+    "description": "Получение сведений virustotal: ok"
   },
   {
     "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -456,7 +465,7 @@
     "timestamp": "2026-12-12T12:00:00+00:00",
     "time_kind": "retrieved",
     "reference": null,
-    "description": "Получение сведений opentip: not_found"
+    "description": "Получение сведений opentip: ok"
   },
   {
     "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -465,7 +474,7 @@
     "timestamp": "2026-12-12T12:00:00+00:00",
     "time_kind": "retrieved",
     "reference": null,
-    "description": "Получение сведений hybrid_analysis: not_found"
+    "description": "Получение сведений hybrid_analysis: ok"
   },
   {
     "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",

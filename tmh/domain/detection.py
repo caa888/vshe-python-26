@@ -244,6 +244,8 @@ def detect_dns_anomalies(
     for event in events:
         if event.type != EventType.DNS or not event.dns_query:
             continue
+        if event.fields.get("counted") is False:
+            continue
         if event.dns_type == "answer":
             continue
         if not event.src_ip:

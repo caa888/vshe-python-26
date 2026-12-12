@@ -55,12 +55,14 @@ def make_finding(
     results: list[ProviderResult],
     *,
     has_local: bool = True,
+    ioc_type: IOCType = IOCType.IP,
 ) -> Finding:
+    value = "203.0.113.10" if ioc_type == IOCType.IP else "a" * 64
     return Finding(
         ioc=IOC(
-            "ip:203.0.113.10",
-            IOCType.IP,
-            "203.0.113.10",
+            f"{ioc_type.value}:{value}",
+            ioc_type,
+            value,
             IOCOrigin.OBSERVED if has_local else IOCOrigin.MANUAL,
         ),
         event_ids=[f"eve:{i}" for i in range(n)] if has_local else [],
@@ -128,6 +130,7 @@ def test_multi_control_examples() -> None:
             make_result("urlscan", verdict=Verdict.MALICIOUS),
             make_result("hybrid_analysis", verdict=Verdict.MALICIOUS),
         ],
+        ioc_type=IOCType.SHA256,
     )
     r4 = assess_finding(f4, model="multi_v1")
     assert (r4.score, r4.level) == (100, RiskLevel.CRITICAL)

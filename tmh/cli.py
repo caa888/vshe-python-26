@@ -17,11 +17,11 @@ from tmh.adapters.providers.otx import OtxProvider
 from tmh.adapters.providers.threatfox import ThreatFoxProvider
 from tmh.adapters.providers.urlscan import UrlscanProvider
 from tmh.adapters.providers.virustotal import VirusTotalProvider
-from tmh.adapters.sources.manual import read_ioc_file
+from tmh.adapters.sources.manual import parse_manual_iocs, read_ioc_file
 from tmh.adapters.telegram import TelegramNotifier
 from tmh.application.pipeline import run_pipeline
 from tmh.application.ports import Provider
-from tmh.domain.models import Mode
+from tmh.domain.models import IOC, Mode
 from tmh.domain.privacy import AllowlistLoader, OutboundPolicy
 from tmh.domain.risk import CONTEXT_PROVIDERS, SCORING_PROVIDERS
 from tmh.hunting.profile import InfrastructureProfile
@@ -73,19 +73,37 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--zeek-dir", help="Каталог с JSON-логами Zeek (conn/dns/http/ssl/files)")
     parser.add_argument("--inventory", help="JSON/CSV инвентаризация узлов")
     parser.add_argument(
-        "--ioc", action="append", default=[], help="Ручной IOC (IP/домен/URL/MD5/SHA1/SHA256)"
+        "--ioc",
+        action="append",
+        default=[],
+        help="Ручной IOC (явно разрешает LIVE lookup только этого канонического IOC)",
     )
     parser.add_argument("--ioc-file", help="Файл со списком IOC (один на строку)")
     parser.add_argument(
         "--allowlist",
         action="append",
         default=[],
-        help="Файл утверждённых IOC/CIDR/доменов для LIVE lookup",
+        help="Файл утверждённых IOC/CIDR/доменов для LIVE lookup (сужает набор разрешённых IOC)",
+    )
+    parser.add_argument(
+        "--allow-manual-file",
+        action="store_true",
+        help="Разрешить LIVE lookup IOC из --ioc-file (без --allowlist)",
     )
     parser.add_argument(
         "--allow-manual-iocs",
         action="store_true",
-        help="Явно разрешить LIVE lookup ручных IOC (кроме хешей без разрешения)",
+        help=argparse.SUPPRESS,
+    )
+    parser.add_argument(
+        "--allow-full-urls",
+        action="store_true",
+        help="Разрешить передачу полного URL (иначе только хост)",
+    )
+    parser.add_argument(
+        "--allow-file-hashes",
+        action="store_true",
+        help="Разрешить передачу хешей файлов в TI API",
     )
 
     parser.add_argument("--config", default="config.json", help="Путь к config.json")
@@ -163,6 +181,7 @@ def main(argv: list[str] | None = None) -> int:
 
     redactor = SecretRedactor()
     logger = configure_logging(args.log_level, redactor)
+    allow_manual_file = args.allow_manual_file or args.allow_manual_iocs
     try:
         cli_overrides = _build_cli_overrides(args)
         settings = load_settings(
@@ -177,21 +196,57 @@ def main(argv: list[str] | None = None) -> int:
         if secrets.has(key):
             redactor.add_secret(secrets.get(key))
 
-    try:
-        manual_values = list(args.ioc)
-        if args.ioc_file:
-            manual_values.extend(read_ioc_file(Path(args.ioc_file)))
-    except OSError as exc:
-        logger.error("ioc_file_error %s", exc)
+    cli_parsed = parse_manual_iocs(list(args.ioc))
+    if cli_parsed.errors:
+        for err in cli_parsed.errors:
+            logger.error("invalid_cli_ioc %s", err)
         return 2
 
-    if selected_mode == Mode.LIVE and not (
-        args.logs or args.pcap or args.zeek_dir or manual_values
-    ):
-        logger.error(
-            "no_input В LIVE-режиме требуется --logs, --pcap, --zeek-dir или --ioc/--ioc-file"
+    file_parsed = None
+    if args.ioc_file:
+        try:
+            file_lines = read_ioc_file(Path(args.ioc_file))
+        except OSError as exc:
+            logger.error("ioc_file_error %s", exc)
+            return 2
+        file_parsed = parse_manual_iocs(file_lines)
+        for err in file_parsed.errors:
+            logger.warning("invalid_file_ioc %s", err)
+
+    manual_values = [i.value for i in cli_parsed.iocs] + [
+        i.value for i in (file_parsed.iocs if file_parsed else [])
+    ]
+
+    allow_entries: list[str] = []
+    loader = AllowlistLoader()
+    allow_paths = list(args.allowlist)
+    if selected_mode == Mode.DEMO and not allow_paths and DEFAULT_DEMO_ALLOWLIST.is_file():
+        allow_paths.append(str(DEFAULT_DEMO_ALLOWLIST))
+    try:
+        for path in allow_paths:
+            allow_entries.extend(loader.load_file(path))
+    except (OSError, ValueError) as exc:
+        logger.error("allowlist_error %s", exc)
+        return 2
+
+    if selected_mode == Mode.LIVE:
+        has_auth_source = bool(
+            allow_entries or cli_parsed.iocs or (file_parsed and allow_manual_file)
         )
-        return 3
+        if not has_auth_source:
+            logger.error(
+                "live_without_authorization --live требует непустой --allowlist, --ioc "
+                "или --ioc-file вместе с --allow-manual-file (сеть не открывается)"
+            )
+            return 2
+        if args.allowlist and not allow_entries:
+            logger.error("allowlist_empty В --allowlist нет ни одной корректной записи")
+            return 2
+        if not (args.logs or args.pcap or args.zeek_dir or manual_values):
+            logger.error(
+                "no_input В LIVE-режиме требуется --logs, --pcap, --zeek-dir или --ioc/--ioc-file"
+            )
+            return 3
 
     profile = _resolve_profile(args, selected_mode)
     if args.interactive:
@@ -200,19 +255,14 @@ def main(argv: list[str] | None = None) -> int:
         if interactive_profile is not None:
             profile = interactive_profile
 
-    allow_entries: list[str] = []
-    loader = AllowlistLoader()
-    allow_paths = list(args.allowlist)
-    if selected_mode == Mode.DEMO and not allow_paths and DEFAULT_DEMO_ALLOWLIST.is_file():
-        allow_paths.append(str(DEFAULT_DEMO_ALLOWLIST))
-    for path in allow_paths:
-        allow_entries.extend(loader.load_file(path))
     policy = OutboundPolicy.from_entries(
         allow_entries,
         policy=settings.section("privacy")["outbound_policy"],
         allow_full_urls=settings.section("privacy")["allow_full_urls"],
         allow_file_hashes=settings.section("privacy")["allow_file_hashes"],
-        allow_manual_iocs=args.allow_manual_iocs,
+        allow_manual_file=allow_manual_file,
+        manual_iocs=cli_parsed.iocs,
+        manual_file_iocs=file_parsed.iocs if file_parsed else None,
         internal_cidrs=profile.internal_cidrs if profile else None,
         internal_domains=profile.internal_domains if profile else None,
     )
@@ -225,7 +275,12 @@ def main(argv: list[str] | None = None) -> int:
         if inventory_path is None and DEFAULT_DEMO_INVENTORY.is_file():
             inventory_path = DEFAULT_DEMO_INVENTORY
 
-    providers = _build_providers(args, settings, secrets, selected_mode, redactor)
+    try:
+        providers = _build_providers(args, settings, secrets, selected_mode, redactor)
+    except ConfigError as exc:
+        logger.error("provider_config_error %s", exc)
+        return 2
+
     transport = RequestsHttpTransport(redactor=redactor) if selected_mode == Mode.LIVE else None
     notifier = TelegramNotifier(
         bot_token=secrets.get("TELEGRAM_BOT_TOKEN"),
@@ -247,7 +302,7 @@ def main(argv: list[str] | None = None) -> int:
             pcap_paths=[Path(p) for p in args.pcap],
             zeek_dir=Path(args.zeek_dir) if args.zeek_dir else None,
             inventory_path=inventory_path,
-            manual_ioc_values=manual_values,
+            manual_iocs=[*cli_parsed.iocs, *(file_parsed.iocs if file_parsed else [])],
             policy=policy,
             profile=profile,
             providers=providers,
@@ -270,18 +325,24 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     reporter = Reporter()
+    full_visuals = args.full
     try:
-        if args.output:
-            out_dir = Path(args.output)
-            manifest = reporter.write(
-                case, out_dir, output_format=settings.section("output")["format"]
-            )
-        else:
-            base = Path("workspace/reports") / case.case_id
-            out_dir = base / case.run_id
-            manifest = reporter.write(
-                case, out_dir, output_format=settings.section("output")["format"]
-            )
+        out_dir = (
+            Path(args.output)
+            if args.output
+            else Path("workspace/reports") / case.case_id / case.run_id
+        )
+        manifest = reporter.write(
+            case,
+            out_dir,
+            output_format=settings.section("output")["format"],
+            include_full_visuals=full_visuals,
+            include_topology=full_visuals or args.topology or bool(args.pcap),
+            include_timeline=full_visuals or args.timeline or bool(args.pcap),
+            include_geo=full_visuals or args.geo,
+            include_timelapse=full_visuals or args.timelapse,
+            max_gif_frames=settings.section("limits")["gif_frames"],
+        )
         attach_file_log(logger, out_dir / "monitoring.log", redactor)
         logger.info(
             "report_written dir=%s status=%s iocs=%d score_model=%s",
@@ -325,6 +386,10 @@ def _build_cli_overrides(args: argparse.Namespace) -> dict[str, Any]:
         overrides.setdefault("output", {})["log_level"] = args.log_level
     if args.notify:
         overrides.setdefault("response", {})["telegram_enabled"] = True
+    if args.allow_full_urls:
+        overrides.setdefault("privacy", {})["allow_full_urls"] = True
+    if args.allow_file_hashes:
+        overrides.setdefault("privacy", {})["allow_file_hashes"] = True
     return overrides
 
 
@@ -390,7 +455,10 @@ def _build_providers(
         mode=mode,
     )
     http_cfg = settings.section("http")
-    budget = RequestBudget(max_requests=http_cfg["max_requests_per_run"])
+    budget = RequestBudget(
+        max_requests=http_cfg["max_requests_per_run"],
+        max_retry_wait_seconds=float(http_cfg.get("max_retry_wait_seconds", 30)),
+    )
     providers: list[Provider] = []
     for name in selected:
         cls, env_key = classes[name]
@@ -405,6 +473,7 @@ def _build_providers(
                 cache=cache,
                 budget=budget,
                 max_retries=http_cfg["max_retries"],
+                max_retry_wait_seconds=float(http_cfg.get("max_retry_wait_seconds", 30)),
             )
         )
     return providers
@@ -434,15 +503,22 @@ def _print_summary(case: Any, out_dir: Path, manifest: dict[str, Any]) -> None:
         risk = finding.risk
         if risk is None:
             continue
+        warning = ""
+        if risk.assessment_state.value == "insufficient":
+            warning = " [ВНИМАНИЕ: НЕ ОЦЕНЕНО ДОСТОВЕРНО — 0/low НЕ означает безопасность]"
+        elif risk.assessment_state.value == "preliminary":
+            warning = " [ПРЕДВАРИТЕЛЬНАЯ ОЦЕНКА — требуется проверка аналитиком]"
         print(
             f"  - {finding.ioc.id}: score={risk.score} ({risk.level.value}), "
             f"state={risk.assessment_state.value}, alerts={finding.alert_count}, anomalies={finding.anomaly_count}, "
-            f"scoring={risk.coverage.scoring_informative}/{risk.coverage.scoring_applicable}"
+            f"scoring={risk.coverage.scoring_informative}/{risk.coverage.scoring_applicable}{warning}"
         )
     for reason in manifest["reasons"]:
         print(f"  ! {reason}")
     print(f"Отчёты сохранены в: {out_dir}")
 
+
+__all__ = ["IOC", "build_parser", "main"]
 
 if __name__ == "__main__":
     raise SystemExit(main())

@@ -9,7 +9,7 @@
     "max_events_per_source": 200000
   },
   "risk": {
-    "model": "multi_v1",
+    "model": "baseline_v1",
     "medium": 20,
     "high": 50,
     "critical": 75
@@ -27,6 +27,7 @@
     "read_timeout_seconds": 15,
     "max_retries": 1,
     "max_requests_per_run": 100,
+    "max_retry_wait_seconds": 30,
     "max_response_bytes": 5242880
   },
   "enrichment": {

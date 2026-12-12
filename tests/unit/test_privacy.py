@@ -66,7 +66,20 @@ def test_demo_and_offline_never_send() -> None:
     assert policy.check(ioc(IOCType.IP, "8.8.8.8"), Mode.OFFLINE).allowed is False
 
 
-def test_manual_ioc_requires_explicit_flag() -> None:
+def test_manual_ioc_requires_explicit_authorization() -> None:
     manual = ioc(IOCType.IP, "8.8.8.8", IOCOrigin.MANUAL)
     assert OutboundPolicy().check(manual, Mode.LIVE).allowed is False
-    assert OutboundPolicy(allow_manual_iocs=True).check(manual, Mode.LIVE).allowed is True
+    via_flag = OutboundPolicy(manual_exact=frozenset({"ip:8.8.8.8"}))
+    assert via_flag.check(manual, Mode.LIVE).allowed is True
+    via_file = OutboundPolicy(allow_manual_file=True, manual_file_exact=frozenset({"ip:8.8.8.8"}))
+    assert via_file.check(manual, Mode.LIVE).allowed is True
+    no_flag = OutboundPolicy(manual_file_exact=frozenset({"ip:8.8.8.8"}))
+    assert no_flag.check(manual, Mode.LIVE).allowed is False
+
+
+def test_allowlist_intersection_narrows_manual_authorization() -> None:
+    manual = ioc(IOCType.DOMAIN, "example.com", IOCOrigin.MANUAL)
+    narrowing = OutboundPolicy.from_entries(["8.8.8.8"], manual_iocs=[manual])
+    assert narrowing.check(manual, Mode.LIVE).allowed is False
+    both = OutboundPolicy.from_entries(["example.com"], manual_iocs=[manual])
+    assert both.check(manual, Mode.LIVE).allowed is True

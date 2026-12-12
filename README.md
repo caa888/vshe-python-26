@@ -1,6 +1,6 @@
 # Threat Monitor & Hunter (TMH)
 
-**Версия:** 1.0.0 · **Лицензия:** MIT · **Python:** 3.12+
+**Версия:** 1.1.0 (соответствует ТЗ `TMH_TZ_v1.1.md`) · **Лицензия:** MIT · **Python:** 3.12+
 
 Автономный инструмент Blue Team / SOC для **пассивного** анализа журналов Suricata EVE, сетевых дампов PCAP/PCAPNG (через TShark) и логов Zeek, обогащения IOC сведениями из шести Threat Intelligence API, корреляции, оценки приоритета расследования, имитационного реагирования, построения сетевой топологии, географической карты и временной реконструкции событий.
 
@@ -24,11 +24,14 @@ pip install -r requirements.txt      # для разработки: pip install 
 # Помощь по всем командам и флагам
 python main.py --help
 
-# Базовый DEMO (P0: Suricata EVE + VirusTotal fixture, baseline_v1 или multi_v1)
+# Базовый DEMO (P0: Suricata EVE + VirusTotal fixture, baseline_v1, ~14 с без GIF/3D)
 python main.py --demo
 
 # Полный DEMO (все 6 TI fixture, топология, 2D/3D карты, replay, GIF, draw.io + ручной IOC)
 python main.py --demo --full --ioc-file examples/ioc.txt
+
+# Полный DEMO с многофакторной моделью multi_v1 (явный выбор модели)
+python main.py --demo --full --risk-model multi_v1 --ioc-file examples/ioc.txt
 ```
 
 ### Вариант B: Docker Compose
@@ -75,10 +78,13 @@ docker compose run --rm threat-monitor-offline --offline --pcap /workspace/input
 python main.py --live --logs workspace/input/eve.json --allowlist workspace/profiles/approved_iocs.txt --format both
 
 # LIVE-анализ PCAP с топологией и хронологией
-python main.py --live --pcap workspace/input/capture.pcapng --topology --timeline
+python main.py --live --pcap workspace/input/capture.pcapng --allowlist workspace/profiles/approved_iocs.txt --topology --timeline
 
-# Ручной IOC (требует --allowlist или явного --allow-manual-iocs)
-python main.py --live --ioc 8.8.8.8 --deep --allow-manual-iocs
+# Ручной --ioc сам разрешает lookup только этого канонического IOC
+python main.py --live --ioc 8.8.8.8 --deep
+
+# Файл ручных IOC требует явного флага --allow-manual-file
+python main.py --live --ioc-file workspace/input/ioc.txt --allow-manual-file
 
 # OFFLINE-анализ EVE + Zeek + инвентаризации
 python main.py --offline --logs workspace/input/eve.json --zeek-dir examples/zeek --inventory examples/inventory.json
@@ -90,12 +96,12 @@ python main.py --demo --no-profile --high-risk 50 --critical-risk 75
 python main.py --live --logs workspace/input/eve.json --allowlist workspace/profiles/approved_iocs.txt --notify
 ```
 
-**Дополнительные флаги:** `--config`, `--output`, `--profile`, `--no-profile`, `--inventory`, `--zeek-dir`, `--window-minutes`, `--dns-threshold`, `--medium-risk`, `--high-risk`, `--critical-risk`, `--risk-model`, `--max-indicators`, `--providers`, `--deep`, `--topology`, `--timeline`, `--timelapse`, `--geo`, `--full`, `--interactive`, `--allow-manual-iocs`, `--geoip-city`, `--geoip-country`, `--geoip-asn`, `--log-level`, `--version`.
+**Дополнительные флаги:** `--config`, `--output`, `--profile`, `--no-profile`, `--inventory`, `--zeek-dir`, `--window-minutes`, `--dns-threshold`, `--medium-risk`, `--high-risk`, `--critical-risk`, `--risk-model`, `--max-indicators`, `--providers`, `--deep`, `--topology`, `--timeline`, `--timelapse`, `--geo`, `--full`, `--interactive`, `--allow-manual-file`, `--allow-full-urls`, `--allow-file-hashes`, `--geoip-city`, `--geoip-country`, `--geoip-asn`, `--log-level`, `--version`.
 
 **Коды возврата:**
-- `0` — отчёт сформирован (включая частичную полноту `partial`);
+- `0` — обязательные артефакты сформированы; частичная полнота (`manifest.status=partial`) не меняет код 0, но `status=failed` с кодом 0 недопустим;
 - `1` — непредвиденный внутренний сбой;
-- `2` — ошибка аргументов или конфигурации;
+- `2` — ошибка аргументов или конфигурации (включая `--live` без источника разрешения IOC — сеть не открывается, каталог кейса не создаётся);
 - `3` — нет пригодных входных данных или не сформирован обязательный отчёт (при этом сохраняется диагностический `manifest.json`).
 
 ---
@@ -121,21 +127,24 @@ python main.py --live --logs workspace/input/eve.json --allowlist workspace/prof
 
 ### Политика передачи наружу (SEC-02, deny by default)
 
-Флаг `--live` сам по себе **не разрешает** отправку всех найденных IOC. Создайте файл `workspace/profiles/approved_iocs.txt`:
-
-```text
-# Разрешённые публичные IP, сети и домены
-8.8.8.8
-1.1.1.0/24
-example.com
-```
+Флаг `--live` включает только возможность сети, но **не** список IOC. Без источника разрешения `--live` завершается с **кодом 2** до открытия сети и записи файлов. Источники разрешения:
+1. Непустой `--allowlist` (файл `workspace/profiles/approved_iocs.txt`):
+   ```text
+   # Разрешённые публичные IP, сети и домены
+   8.8.8.8
+   1.1.1.0/24
+   example.com
+   ```
+2. Один или несколько `--ioc VALUE` — разрешают lookup только этих канонических IOC.
+3. `--ioc-file` **вместе с `--allow-manual-file`**.
+4. Если `--allowlist` указан одновременно с `--ioc` / `--allow-manual-file`, пересечение **сужает**, а не расширяет набор разрешённых IOC.
 
 Правила защиты:
 - Всегда блокируются (даже если внесены в allowlist): RFC1918, loopback, link-local, multicast, unspecified, reserved, CGNAT (`100.64.0.0/10`), IPv6 ULA (`fc00::/7`), документационные диапазоны, внутренние CIDR и суффиксы из профиля, однометочные и служебные домены (`.local`, `.internal` и т. п.).
-- Полный URL по умолчанию заменяется на lookup только его хоста (`coarser_match=host_only_lookup`); передача полного URL включается `privacy.allow_full_urls=true`.
-- Передача хешей файлов по умолчанию запрещена (`privacy.allow_file_hashes=false`).
-- Ручной IOC разрешается через allowlist или явный флаг `--allow-manual-iocs`.
-- HTTP-клиент проверяет TLS, блокирует редиректы на произвольные хосты, ограничивает ответ 5 MiB и ведёт бюджет (100 запросов/запуск, у VirusTotal public — интервал 15 с между запросами).
+- Полный URL по умолчанию заменяется на lookup только его хоста (`coarser_match=host_only_lookup`); передача полного URL включается `privacy.allow_full_urls=true` или `--allow-full-urls`.
+- Передача хешей файлов по умолчанию запрещена (`privacy.allow_file_hashes=false`); включается `--allow-file-hashes`.
+- IPv4-mapped IPv6 (`::ffff:a.b.c.d`) канонизируется в один IPv4 IOC `a.b.c.d`. Межисточниковая корреляция потоков использует Community ID v1 (seed 0) с сохранением входного ID.
+- HTTP-клиент проверяет TLS, блокирует редиректы на произвольные хосты, ограничивает ответ 5 MiB и ведёт бюджет (100 запросов/запуск). Общий бюджет **не отменяет** per-provider pacing: у VirusTotal public выдерживается интервал 15 с (4/мин) на **каждый** запрос, включая `--deep`, и суточный лимит 500. При 429 учитываются `Retry-After` / `X-Rate-Limit-Reset`: если ожидание >30 с (`http.max_retry_wait_seconds`), провайдер останавливается до конца запуска.
 
 ---
 
@@ -143,8 +152,8 @@ example.com
 
 Подробное описание формул: [`docs/risk-model.md`](docs/risk-model.md).
 
-- **`multi_v1` (по умолчанию):** `R = clamp(L + V + K + U + H, 0, 100)`, где `L = min(2N,20)+S` (макс 30), `V = min(5M+2P,25)` (макс 25), `K` — зона OpenTIP Red/Orange/Yellow (20/10/5), `U` — urlscan (до 10), `H` — Hybrid Analysis (до 15). OTX и ThreatFox дают контекст и sightings, но не увеличивают score v1.
-- **`baseline_v1` (воспроизводимый срез P0):** `R = clamp(min(4N,40) + S0 + min(8M+4P,40), 0, 100)`. Позволяет продемонстрировать все 4 уровня только на Suricata + VirusTotal. Баллы двух моделей нельзя сравнивать как единую шкалу.
+- **`baseline_v1` (по умолчанию):** `R = clamp(min(4N,40) + S0 + min(8M+4P,40), 0, 100)`. Позволяет продемонстрировать все 4 уровня на Suricata + VirusTotal.
+- **`multi_v1` (явный выбор `--risk-model multi_v1`):** `R = clamp(L + V + K + U + H, 0, 100)`, где `L = min(2N,20)+S` (макс 30), `V = min(5M+2P,25)` (макс 25), `K` — зона OpenTIP по типу объекта (для хешей Orange=0/unknown), `U` — urlscan (до 10, только при `allow_full_urls`), `H` — Hybrid Analysis (до 15, только для хешей при `allow_file_hashes`). При дефолтной политике U и H **не applicable** для IP/доменов, максимум `multi_v1` = L+V+K = **75**. OTX и ThreatFox дают контекст, но не увеличивают score v1. Баллы двух моделей нельзя сравнивать как единую шкалу.
 - **Уровни по умолчанию:** `0–19 low`, `20–49 medium`, `50–74 high`, `75–100 critical`.
 - **Состояние оценки (`assessment_state`):**
   - `complete` — все применимые scoring-источники дали содержательный результат, есть локальные наблюдения, нет stale-данных;
@@ -174,15 +183,16 @@ example.com
 python main.py --demo --full --ioc-file examples/ioc.txt --output /tmp/tmh_check
 ```
 
-| IOC | События | Ожидаемый `baseline_v1` | Ожидаемый `multi_v1` | Состояние (`multi_v1`) | Ключевые действия |
+| IOC | События | Ожидаемый `baseline_v1` (по умолчанию) | Ожидаемый `multi_v1` | Состояние | Ключевые действия |
 |---|---|---:|---:|---|---|
-| `ip:203.0.113.10` | 12 alert (sev 1), VT 8/0, K=Red, U/H=malicious | **100 critical** | **100 critical** | `complete` (4/4) | `simulate_block`, `notify` (simulated в DEMO) |
-| `ip:198.51.100.20` | 8 alert (sev 1), VT 2/0, K=Red | **68 high** | **56 high** | `complete` (4/4) | `console_warning`, `notify` (simulated) |
-| `ip:198.51.100.44` | 5 alert (sev 2), VT 1/0, K=Yellow | **38 medium** | **25 medium** | `complete` (4/4) | `console_warning` |
-| `domain:update-sync.example.com` | 35 DNS-запросов за 17.5 с (2 дубля и 3 ответа проигнорированы → 1 аномалия), VT 0/0, K=Green | **4 low** | **2 low** | `complete` (4/4) | `log` |
-| `ip:192.0.2.50` (из `examples/ioc.txt`) | Ручной IOC, локального трафика нет, все API `timeout` | **0 low** | **0 low** | `insufficient` (0/4) | `manual_review`, без выдуманных узлов и дуг |
+| `ip:203.0.113.10` | 12 alert (sev 1), VT 8/0, K=Red, U=malicious | **100 critical** (1/1) | **85 critical** (3/3; H только для хешей) | `complete` | `simulate_block`, `notify` (simulated в DEMO) |
+| `ip:198.51.100.20` | 8 alert (sev 1), VT 2/0, K=Red | **68 high** (1/1) | **56 high** (3/3) | `complete` | `console_warning`, `notify` (simulated) |
+| `ip:198.51.100.44` | 5 alert (sev 2), VT 1/0, K=Yellow | **38 medium** (1/1) | **25 medium** (3/3) | `complete` | `console_warning` |
+| `domain:update-sync.example.com` | 35 DNS-запросов за 17.5 с (2 дубля и 3 ответа проигнорированы → 1 аномалия), VT 0/0, K=Green | **4 low** (1/1) | **2 low** (3/3) | `complete` | `log` |
+| `sha256:e3b0c44…b855` | fileinfo из потока C2, VT 4/0, K=Red, H=malicious | **32 medium** (1/1) | **55 high** (3/3) | `complete` | `log` / `console_warning` |
+| `ip:192.0.2.50` (из `examples/ioc.txt`) | Ручной IOC, локального трафика нет, все API `timeout` | **0 low** (0/1) | **0 low** (0/3) | `insufficient` | `manual_review`, без выдуманных узлов и дуг |
 
-Все четыре уровня риска наглядно показаны на `charts/risk_levels.png`, а топ-4 активных IOC — на `charts/top_indicators.png`.
+Все четыре уровня риска наглядно показаны на `charts/risk_levels.png`, а топ-5 активных IOC — на `charts/top_indicators.png`. В базовом режиме `--demo` без `--full` тяжёлые GIF/3D/карты пропускаются (`status=skipped` в `manifest.json`), что укладывается в норму NFR-04 ≤30 с (~14 с).
 
 ---
 
@@ -224,7 +234,7 @@ HTML-отчёт содержит 13 разделов (Overview, IOC Explorer, Th
 - **CLI argparse:** взаимоисключающие режимы, все флаги из ТЗ, коды выхода 0/1/2/3 (`tmh/cli.py`).
 - **Graceful degradation:** отсутствие ключа (`missing_key`), 401/403 (`auth_error`, без повторов), 429 (`rate_limited`, уважение `Retry-After`, остановка провайдера до конца запуска при долгом ожидании), timeout/5xx (не более 1 повтора), битый JSON (`invalid_response`), повреждённые строки EVE (пропуск с номером строки), отсутствие TShark/GeoIP или сбой опционального рендерера (обязательные отчёты сохраняются, `manifest.status=partial`).
 - **Logging:** UTC-метки, уровни INFO/WARNING/ERROR, коды событий, фильтр `SecretRedactor`, вывод в консоль и `monitoring.log` (`tmh/logging_config.py`).
-- **Тесты и CI:** 98 автоматических тестов без обращения к Интернету (`tests/`), workflow `.github/workflows/ci.yml`.
+- **Тесты и CI:** 113 автоматических тестов без обращения к Интернету (`tests/`), включая AT-31/AT-32 из ТЗ v1.1, workflow `.github/workflows/ci.yml`.
 
 ---
 
@@ -248,7 +258,7 @@ mypy tmh/domain tmh/application tmh/settings.py    # или mypy tmh для вс
 pip-audit -r requirements.txt
 ```
 
-Текущее состояние: **98 тестов пройдено**, общее покрытие **83.4%**, `ruff` и `mypy` — без замечаний.
+Текущее состояние: **113 тестов**, общее покрытие **>84%**, `ruff` и `mypy` — без замечаний.
 
 ---
 
@@ -263,7 +273,7 @@ pip-audit -r requirements.txt
 | График топ-5 IOC | `tmh/reporting/charts.py::plot_top_indicators` | `reports/demo/charts/top_indicators.png` | 1 |
 | Описание README | Этот файл | `README.md` | 1 |
 | Блок А (корреляция, формулы, 4 уровня, реакции, 2-й PNG) | `tmh/domain/correlation.py`, `risk.py`, `response.py` | `reports/demo/charts/risk_levels.png`, `tests/unit/test_risk.py`, раздел 7 | 1 |
-| Блок Б (настройки, argparse, ошибки, logging, >=3 тестов) | `config.json`, `.env.example`, `tmh/cli.py`, `tmh/logging_config.py` | `tests/` (98 тестов), `.github/workflows/ci.yml`, раздел 7 | 1 |
+| Блок Б (настройки, argparse, ошибки, logging, >=3 тестов) | `config.json`, `.env.example`, `tmh/cli.py`, `tmh/logging_config.py` | `tests/` (113 тестов), `.github/workflows/ci.yml`, раздел 7 | 1 |
 | **Итого** | | | **10** |
 
 ---

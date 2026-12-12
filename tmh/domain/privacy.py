@@ -2,9 +2,16 @@ from __future__ import annotations
 
 import ipaddress
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from tmh.domain.models import IOC, IOCOrigin, IOCType, Mode, ProviderStatus
-from tmh.domain.validation import normalize_domain, normalize_ioc, normalize_ip
+from tmh.domain.validation import (
+    InvalidIOCError,
+    make_ioc_id,
+    normalize_domain,
+    normalize_ioc,
+    normalize_ip,
+)
 
 BLOCKED_DOMAIN_SUFFIXES = (
     ".local",
@@ -33,10 +40,13 @@ class OutboundPolicy:
     policy: str = "allowlist"
     allow_full_urls: bool = False
     allow_file_hashes: bool = False
-    allow_manual_iocs: bool = False
+    allow_manual_file: bool = False
+    has_allowlist: bool = False
     allowed_exact: frozenset[str] = frozenset()
     allowed_networks: tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...] = ()
     allowed_domains: frozenset[str] = frozenset()
+    manual_exact: frozenset[str] = frozenset()
+    manual_file_exact: frozenset[str] = frozenset()
     internal_networks: tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...] = ()
     internal_domains: frozenset[str] = frozenset()
 
@@ -48,7 +58,9 @@ class OutboundPolicy:
         policy: str = "allowlist",
         allow_full_urls: bool = False,
         allow_file_hashes: bool = False,
-        allow_manual_iocs: bool = False,
+        allow_manual_file: bool = False,
+        manual_iocs: list[IOC] | None = None,
+        manual_file_iocs: list[IOC] | None = None,
         internal_cidrs: list[str] | None = None,
         internal_domains: list[str] | None = None,
     ) -> OutboundPolicy:
@@ -71,7 +83,7 @@ class OutboundPolicy:
                 continue
             if kind == IOCType.DOMAIN:
                 domains.add(value)
-            exact.add(f"{kind.value}:{value}")
+            exact.add(make_ioc_id(kind, value))
         internal_nets: list[ipaddress.IPv4Network | ipaddress.IPv6Network] = []
         for cidr in internal_cidrs or []:
             try:
@@ -85,10 +97,13 @@ class OutboundPolicy:
             policy=policy,
             allow_full_urls=allow_full_urls,
             allow_file_hashes=allow_file_hashes,
-            allow_manual_iocs=allow_manual_iocs,
+            allow_manual_file=allow_manual_file,
+            has_allowlist=bool(exact or networks or domains),
             allowed_exact=frozenset(exact),
             allowed_networks=tuple(networks),
             allowed_domains=frozenset(domains),
+            manual_exact=frozenset(i.id for i in (manual_iocs or [])),
+            manual_file_exact=frozenset(i.id for i in (manual_file_iocs or [])),
             internal_networks=tuple(internal_nets),
             internal_domains=internal_dom,
         )
@@ -116,64 +131,71 @@ class OutboundPolicy:
             return PolicyDecision(
                 allowed=False,
                 status=ProviderStatus.POLICY_SKIPPED,
-                reason="Передача хешей файлов отключена настройкой privacy.allow_file_hashes",
+                reason="Передача хешей файлов запрещена (privacy.allow_file_hashes=false / нет --allow-file-hashes)",
             )
         if self.policy == "open":
             return PolicyDecision(allowed=True, status=ProviderStatus.OK, reason="Политика open")
-        if self._is_allowlisted(ioc):
+        if self.policy == "deny":
             return PolicyDecision(
-                allowed=True, status=ProviderStatus.OK, reason="Разрешено allowlist"
+                allowed=False,
+                status=ProviderStatus.POLICY_SKIPPED,
+                reason="Политика outbound_policy=deny запрещает все внешние запросы",
             )
-        if ioc.type == IOCType.URL and self.allow_full_urls:
-            from tmh.domain.validation import normalize_url
 
-            _, host = normalize_url(ioc.value)
-            host_ioc = IOC(
-                id=f"domain:{host}",
-                type=IOCType.DOMAIN,
-                value=host,
-                origin=ioc.origin,
-            )
-            if self._is_allowlisted(host_ioc):
-                return PolicyDecision(
-                    allowed=True,
-                    status=ProviderStatus.OK,
-                    reason="Разрешён хост URL из allowlist",
-                )
         if ioc.type == IOCType.URL and not self.allow_full_urls:
             from tmh.domain.validation import normalize_url
 
             _, host = normalize_url(ioc.value)
             host_ioc = IOC(
-                id=f"domain:{host}",
+                id=make_ioc_id(IOCType.DOMAIN, host),
                 type=IOCType.DOMAIN,
                 value=host,
                 origin=ioc.origin,
             )
-            if self._is_allowlisted(host_ioc):
+            if is_private_or_reserved_host(host, self.internal_networks, self.internal_domains):
                 return PolicyDecision(
-                    allowed=True,
-                    status=ProviderStatus.OK,
-                    reason="Выполняется только lookup хоста (allow_full_urls=false)",
-                    outbound_ioc=host_ioc,
-                    coarser_match=True,
+                    allowed=False,
+                    status=ProviderStatus.POLICY_SKIPPED,
+                    reason="Хост URL является внутренним/служебным",
                 )
-        if (
-            self.allow_manual_iocs
-            and ioc.origin == IOCOrigin.MANUAL
-            and not ioc.type.is_hash
-            and not self._is_allowlisted(ioc)
-        ):
+            if not self._is_authorized(host_ioc):
+                return PolicyDecision(
+                    allowed=False,
+                    status=ProviderStatus.POLICY_SKIPPED,
+                    reason="Хост URL отсутствует в источнике разрешения (SEC-02, allow_full_urls=false)",
+                )
             return PolicyDecision(
                 allowed=True,
                 status=ProviderStatus.OK,
-                reason="Ручной IOC подтверждён пользователем (--allow-manual-iocs)",
+                reason="Выполняется только lookup хоста (allow_full_urls=false)",
+                outbound_ioc=host_ioc,
+                coarser_match=True,
+            )
+
+        if not self._is_authorized(ioc):
+            return PolicyDecision(
+                allowed=False,
+                status=ProviderStatus.POLICY_SKIPPED,
+                reason=(
+                    "IOC не разрешён: пересечение с --allowlist сужает набор"
+                    if self.has_allowlist
+                    else "IOC отсутствует в источнике разрешения (--allowlist / --ioc / --allow-manual-file)"
+                ),
             )
         return PolicyDecision(
-            allowed=False,
-            status=ProviderStatus.POLICY_SKIPPED,
-            reason="IOC отсутствует в allowlist (передача запрещена по умолчанию)",
+            allowed=True,
+            status=ProviderStatus.OK,
+            reason="Разрешено политикой SEC-02",
         )
+
+    def _is_authorized(self, ioc: IOC) -> bool:
+        if self.has_allowlist:
+            return self._is_allowlisted(ioc)
+        if ioc.origin == IOCOrigin.MANUAL:
+            if ioc.id in self.manual_exact:
+                return True
+            return self.allow_manual_file and ioc.id in self.manual_file_exact
+        return False
 
     def _is_allowlisted(self, ioc: IOC) -> bool:
         if ioc.id in self.allowed_exact:
@@ -184,6 +206,11 @@ class OutboundPolicy:
         if ioc.type == IOCType.DOMAIN:
             return ioc.value in self.allowed_domains
         return False
+
+    def is_scoring_type_allowed(self, kind: IOCType) -> bool:
+        if kind.is_hash and not self.allow_file_hashes:
+            return False
+        return not (kind == IOCType.URL and not self.allow_full_urls)
 
 
 def is_private_or_reserved_host(
@@ -222,10 +249,7 @@ class AllowlistLoader:
     warnings: list[str] = field(default_factory=list)
 
     def load_file(self, path: str) -> list[str]:
-        from pathlib import Path
-
         p = Path(path)
         if not p.is_file():
-            self.warnings.append(f"Файл allowlist не найден: {path}")
-            return []
+            raise InvalidIOCError(f"Файл allowlist не найден: {path}")
         return p.read_text(encoding="utf-8").splitlines()

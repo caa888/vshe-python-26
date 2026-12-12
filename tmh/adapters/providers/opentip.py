@@ -21,9 +21,15 @@ OPENTIP_PATHS = {
     IOCType.SHA256: "hash",
 }
 
-ZONE_VERDICTS = {
+HOST_ZONE_VERDICTS = {
     "red": Verdict.MALICIOUS,
     "orange": Verdict.SUSPICIOUS,
+    "yellow": Verdict.SUSPICIOUS,
+    "green": Verdict.BENIGN,
+}
+
+HASH_ZONE_VERDICTS = {
+    "red": Verdict.MALICIOUS,
     "yellow": Verdict.SUSPICIOUS,
     "green": Verdict.BENIGN,
 }
@@ -38,8 +44,18 @@ class OpenTipProvider(BaseProvider):
         supported_types=frozenset(OPENTIP_PATHS),
         min_interval_seconds=1.0,
         supports_deep=False,
-        notes="Только lookup существующих сведений; scan/file не вызывается",
+        notes="Только lookup существующих сведений; URL >2000 символов не запрашивается; scan/file не вызывается",
     )
+
+    def validate_ioc(self, ioc: IOC) -> ProviderResult | None:
+        if ioc.type == IOCType.URL and len(ioc.value) > 2000:
+            return self._result(
+                ioc,
+                ProviderStatus.UNSUPPORTED,
+                checked_at=self.clock(),
+                error_code="url_exceeds_2000_chars",
+            )
+        return None
 
     def _fetch(self, ioc: IOC, *, deep: bool, max_related: int) -> ProviderResult:
         del deep, max_related
@@ -63,23 +79,19 @@ class OpenTipProvider(BaseProvider):
             )
         raw_zone = payload.get("Zone", payload.get("zone"))
         zone = str(raw_zone).strip().lower() if raw_zone else ""
-        verdict = ZONE_VERDICTS.get(zone, Verdict.UNKNOWN)
+        mapping = HASH_ZONE_VERDICTS if ioc.type.is_hash else HOST_ZONE_VERDICTS
+        verdict = mapping.get(zone, Verdict.UNKNOWN)
         categories = payload.get("Categories") or payload.get("categories") or []
         details: dict[str, Any] = {
-            "zone": zone if zone in ZONE_VERDICTS else "unknown",
+            "zone": zone if zone in mapping else "unknown",
             "raw_zone": raw_zone,
+            "object_kind": "hash" if ioc.type.is_hash else "host",
             "categories": categories if isinstance(categories, list) else [],
             "permalink": f"https://opentip.kaspersky.com/{ioc.value}",
         }
-        if not zone or zone not in ZONE_VERDICTS:
-            return self._result(
-                ioc,
-                ProviderStatus.OK,
-                checked_at=self.clock(),
-                verdict=Verdict.UNKNOWN,
-                directness=Directness.DIRECT,
-                details=details,
-                evidence_ids=(f"opentip:{path}:{ioc.value}",),
+        if zone == "orange" and ioc.type.is_hash:
+            details["zone_note"] = (
+                "Orange не используется для хешей OpenTIP — трактуется как unknown"
             )
         return self._result(
             ioc,

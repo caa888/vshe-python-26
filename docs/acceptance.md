@@ -1,56 +1,71 @@
-# Протокол приёмки и статус реализации
+# Протокол приёмки и статус реализации (ТЗ v1.1)
 
-Дата: 12.12.2026.
+Дата: 12.12.2026. Версия ТЗ: **1.1** (`docs/TZ.md`).
 
-## 1. Статус этапов (Definition of Done)
+## 1. Изменения v1.1 относительно v1.0
 
-| Этап | Объём | Код | Автотесты | Блокеры / примечания |
-|---|---|---|---|---|
-| 0. Подготовка | Репозиторий, архитектура, схемы данных, API capabilities | implemented | — | — |
-| 1. P0 Vertical slice | EVE, VT, baseline/multi риск, CLI, реакция, CSV/JSON/2 PNG, logging, тесты, Docker, CI | implemented | passed (AT-01–12, AT-30) | LIVE-запрос VT и реальная отправка Telegram требуют ключей пользователя (см. раздел 3) |
-| 2. P1 Intelligence | 6 TI API, sightings, relationships, deep, кэш/квоты, allowlist, ручной ввод, профиль, hunting | implemented | passed (AT-13–18) | LIVE-доступность тарифов остальных 5 API подтверждается ключами пользователя |
-| 3. P1/P2 Network | PCAP/PCAPNG (TShark), Zeek import, inventory, топология, статусы узлов | implemented | passed (AT-19–21, AT-25) | В среде разработки `tshark` отсутствует: парсер проверен моками subprocess; в Docker `tshark` устанавливается |
-| 4. P2 Dashboard | Offline HTML (`file://`), поиск, фильтры, replay, 2D-карта, PNG/SVG | implemented | passed (AT-22–24, AT-26, AT-28) | — |
-| 5. P3 Full visualization | Canvas 3D-глобус + 2D fallback, GIF локальной/глобальной хронологии, draw.io | implemented | passed (AT-20, AT-27–29) | — |
-| 6. Release | Security review, CI, README, THIRD_PARTY_NOTICES, reports/demo, лицензия MIT | implemented | passed (98 тестов, coverage 83.4%) | Push на GitHub выполняется с учётными данными владельца |
+| Область | Реализация в коде | Проверка |
+|---|---|---|
+| FR-01/FR-02/SEC-02: `--live` без источника разрешения → код 2, ноль HTTP, без записи кейса; `--allow-manual-file`, `--allow-full-urls`, `--allow-file-hashes`; пересечение с `--allowlist` сужает набор | `tmh/cli.py`, `tmh/domain/privacy.py` | `test_live_without_authorization_zero_http_and_no_files`, `test_privacy.py` |
+| FR-04: `manifest.status=failed` недопустим с кодом 0; `partial` + код 0 — штатно | `tmh/cli.py` | `test_full_demo_end_to_end`, `test_optional_renderer_failure_keeps_base_report` |
+| FR-05/FR-17: `risk.model` по умолчанию `baseline_v1`; `multi_v1` — явная настройка | `config.json`, `tmh/settings.py` | `test_default_demo_uses_baseline_and_skips_gif` |
+| FR-09/AT-19: канонический набор полей TShark `-T fields -E header=y -E separator=\t -E quote=d -E occurrence=f` | `tmh/adapters/sources/pcap.py` | `test_pcap_command_is_controlled`, `test_pcap_tshark_tsv_parsing` |
+| FR-10/AT-20: Community ID v1, seed 0; сохранение входного ID; связь дублей без потери provenance | `tmh/domain/community_id.py`, `tmh/application/pipeline.py` | Сверено со всеми 23 векторами Corelight `baseline_deflt.json` (0 расхождений) |
+| FR-11/AT-09: `::ffff:a.b.c.d` → один канонический IPv4 IOC | `tmh/domain/validation.py` | `test_validation.py`, `test_sources.py` |
+| FR-13/FR-15: VT pacing 4/min (включая deep), 500/day; 429 порог 30 с + `X-Rate-Limit-*`; VT premium → `plan_restricted`; OpenTIP URL>2000 → `unsupported`, зоны по типу; HA GET + verdict 1–5; ThreatFox `exact_match: true` + wildcard | `tmh/adapters/providers/*.py` | `test_v11_requirements.py`, `test_providers.py` |
+| FR-17/FR-18/AT-32: U/H не applicable при default privacy; максимум IP `multi_v1` = 75; OpenTIP Orange для хеша = 0; `policy_skipped` → `preliminary` | `tmh/domain/risk.py` | `test_at32_*`, `test_opentip_orange_hash_scores_zero_*` |
+| FR-23: предупреждение `insufficient`/`preliminary` в CLI, JSON/CSV, PNG, Telegram | `tmh/cli.py`, `tmh/domain/risk.py`, `charts.py`, `telegram.py` | `test_full_demo_end_to_end` |
+| NFR-04: быстрый профиль `--demo` без `--full`/`--timelapse`/`--geo` | `tmh/reporting/exporter.py` | Замер ниже |
 
-## 2. Матрица приёмочных тестов (AT)
+## 2. Измерения производительности (NFR-04 / AT-29)
+
+Стенд: Linux x86_64 (контейнерная среда разработки), Python 3.13.5, без сборки Docker-образа.
+
+| Сценарий | Цель ТЗ | Измерено | Статус |
+|---|---:|---:|---|
+| `python main.py --demo` (без `--full`/`--timelapse`/`--geo`) | ≤30 с | **~13,7 с** | passed |
+| `python main.py --demo --full --ioc-file examples/ioc.txt` (все PNG + 2 GIF + HTML + 3D) | вне лимита P0 (≤120 с для P0+P2 без GIF/3D) | **~48–54 с** | passed |
+| EVE 100 000 строк (потоковый парсер, лимиты 100 MiB / 200 000 событий) | ≤60 с, RSS ≤1 GiB | потоковый построчный разбор, pandas только для агрегатов | лимиты enforced |
+
+## 3. Матрица приёмочных тестов (AT-01 – AT-32)
 
 | AT | Проверка | Тест / артефакт | Результат |
 |---|---|---|---|
-| AT-01 | DEMO EVE + VT fixture, JSON/CSV и 2 PNG | `tests/integration/test_cli_demo.py::test_full_demo_end_to_end` | passed |
-| AT-02 | LIVE разрешённый IOC, EVE + VT | `tests/unit/test_providers.py::test_virustotal_ip_ok_and_cache`, `test_privacy.py` | mocked passed; LIVE — с ключом пользователя |
+| AT-01 | DEMO EVE + VT fixture, JSON/CSV и 2 PNG | `tests/integration/test_cli_demo.py` | passed |
+| AT-02 | LIVE разрешённый IOC, EVE + VT | `test_providers.py`, `test_privacy.py` | mocked passed; LIVE — с ключом пользователя |
 | AT-03 | Формулы baseline/multi, границы, максимум | `tests/unit/test_risk.py` | passed |
-| AT-04 | Реакции на 4 уровня, только simulation | `tmh/domain/response.py`, `test_full_demo_end_to_end` | passed |
+| AT-04 | Реакции на 4 уровня, только simulation | `tmh/domain/response.py`, `test_cli_demo.py` | passed |
 | AT-05 | Telegram mock, DEMO simulated, dedup | `test_telegram_notifier_mock_and_dedup` | passed; реальный чат — с токеном пользователя |
 | AT-06 | HTTP 429, timeout, 401/403, 5xx, invalid JSON, пустой ответ | `tests/unit/test_providers.py` | passed |
-| AT-07 | Повреждённая/пустая/отсутствующая строка EVE | `tests/unit/test_sources.py::test_eve_missing_empty_and_limits`, `test_empty_eve_returns_exit_3_with_diagnostic` | passed |
-| AT-08 | CLI `--help`, параметры, несовместимые значения | `tests/integration/test_cli_demo.py::test_cli_help_and_no_args`, `test_cli_config_errors` | passed |
-| AT-09 | Нормализация IPv4/IPv6/IDNA/hash/URL, дубли | `tests/unit/test_validation.py` | passed |
+| AT-07 | Повреждённая/пустая/отсутствующая строка EVE | `tests/unit/test_sources.py`, `test_empty_eve_returns_exit_3_with_diagnostic` | passed |
+| AT-08 | CLI без аргументов, `--help`, `--live` без разрешения → код 2 | `test_cli_config_errors`, `test_live_without_authorization_zero_http_and_no_files` | passed |
+| AT-09 | Нормализация IPv4/IPv6, `::ffff:` → IPv4, IDNA, хеш, URL, дубли | `tests/unit/test_validation.py` | passed |
 | AT-10 | DNS: норма, превышение, ответы/дубли, граница окна | `tests/unit/test_detection.py` | passed |
-| AT-11 | Отсутствие ключей / недоступность API | `tests/unit/test_risk.py`, `tests/unit/test_providers.py` | passed |
-| AT-12 | Docker offline `network_mode: none`, non-root | `compose.yaml`, `.github/workflows/ci.yml` (`docker-offline-smoke`) | конфигурация готова; запуск в CI / на хосте с Docker |
+| AT-11 | Отсутствие ключей / недоступность API | `tests/unit/test_risk.py`, `test_providers.py` | passed |
+| AT-12 | Docker offline `network_mode: none`, non-root | `compose.yaml`, `.github/workflows/ci.yml` | конфигурация готова; на хосте нет Docker-демона |
 | AT-13 | Шесть адаптеров: ok/empty/error/unsupported | `tests/unit/test_providers.py` | passed |
-| AT-14 | Policy block private/URL token/hash, redirect | `tests/unit/test_privacy.py`, `tests/unit/test_security.py` | passed |
-| AT-15 | Кэш TTL, stale, quota, deep limit | `tests/unit/test_providers.py::test_stale_cache_returned_on_network_failure`, `test_rate_limit_429_stops_provider` | passed |
-| AT-16 | OTX/ThreatFox даты и ссылки | `tests/unit/test_providers.py::test_otx_pulses_and_threatfox_ip_port`, `test_timeline_stable_order_and_ti_separation` | passed |
+| AT-14 | Policy block private/URL token/hash/`--live` без allowlist/redirect | `tests/unit/test_privacy.py`, `test_security.py`, `test_v11_requirements.py` | passed |
+| AT-15 | Кэш TTL, stale, quota, deep limit, VT pacing 4/min | `test_vt_pacing_never_exceeds_4_per_minute_even_in_deep`, `test_vt_daily_limit_and_url_id_unpadded` | passed |
+| AT-16 | OTX/ThreatFox даты и ссылки | `tests/unit/test_providers.py`, `test_hunting_network.py` | passed |
 | AT-17 | Профиль setup, FreeIPA без AD, non-TTY | `tests/unit/test_hunting_network.py` | passed |
-| AT-18 | Ручной IOC без локального трафика | `test_manual_ioc_no_fictional_hosts_or_arcs`, `test_manual_ioc_without_local_evidence` | passed |
-| AT-19 | PCAP/PCAPNG, IPv6, DNS, ARP, VLAN, missing TShark | `tests/unit/test_sources.py`, `examples/capture.pcap`, `examples/capture.pcapng` | mocked passed; Docker содержит `tshark` |
-| AT-20 | Дедупликация EVE/PCAP/Zeek, Community ID | `tmh/application/pipeline.py::_deduplicate_events`, `tests/unit/test_sources.py` | passed |
+| AT-18 | Ручной IOC без локального трафика | `test_manual_ioc_no_fictional_hosts_or_arcs` | passed |
+| AT-19 | PCAP/PCAPNG, канонические поля TShark, IPv6, ARP, VLAN, missing TShark | `tests/unit/test_sources.py` | passed (TSV-парсер + команда) |
+| AT-20 | Дедупликация EVE/PCAP/Zeek, Community ID v1 seed 0 | `test_community_id_v1_seed0_reference_vector`, `test_community_id_preserved_and_dedup_provenance` | passed |
 | AT-21 | Пассивная сеть + inventory / без inventory | `tests/unit/test_hunting_network.py` | passed |
-| AT-22 | HTML offline из файла, поиск, выбор IOC, переходы | `test_full_demo_end_to_end`, `tmh/reporting/static/js/app.js` | passed |
-| AT-23 | GeoIP known/unknown, отсутствие локальной точки | `tmh/adapters/geoip.py`, `tmh/application/pipeline.py::_build_geo` | passed |
-| AT-24 | Replay slider, шаг, pause, скорость, фильтры | `tmh/reporting/static/js/app.js` (`initReplay`) | passed |
+| AT-22 | HTML offline из файла, поиск, выбор IOC, переходы | `test_full_demo_end_to_end` | passed |
+| AT-23 | GeoIP known/unknown, отсутствие локальной точки | `tmh/adapters/geoip.py`, `pipeline.py::_build_geo` | passed |
+| AT-24 | Replay slider, шаг, pause, скорость, фильтры | `tmh/reporting/static/js/app.js` | passed |
 | AT-25 | Связанный хост после IOC без ложного заражения | `test_topology_inventory_and_one_hop_status` | passed |
 | AT-26 | XSS / CSV formula / shell / XML / egress injection | `tests/unit/test_security.py` | passed |
-| AT-27 | draw.io / SVG / PNG / GIF и 2D fallback | `test_full_demo_end_to_end`, `tmh/reporting/templates/globe.html.j2` | passed |
+| AT-27 | draw.io / SVG / PNG / GIF и 2D fallback | `test_full_demo_end_to_end`, `globe.html.j2` | passed |
 | AT-28 | Отказ опционального рендерера → базовый отчёт + partial | `test_optional_renderer_failure_keeps_base_report` | passed |
-| AT-29 | Лимиты размера/событий/узлов/кадров | `tests/unit/test_sources.py::test_eve_missing_empty_and_limits` | passed |
+| AT-29 | Лимиты размера/событий/узлов/кадров, тайминг DEMO P0 | `test_sources.py`, замер 13,7 с | passed |
 | AT-30 | Репозиторий, README, отсутствие секретов и реальных логов | `.gitignore`, CI Gitleaks, `reports/demo/` | passed |
+| AT-31 | ThreatFox `exact_match: true`, wildcard vs exact, `ip:port` | `test_threatfox_exact_match_and_wildcard_ignored` | passed |
+| AT-32 | Default privacy: U/H не applicable, `multi_v1`, `complete` | `test_at32_default_privacy_max_75_and_complete` | passed |
 
-## 3. Что необходимо подтвердить перед финальной сдачей преподавателю
+## 4. Что необходимо подтвердить перед финальной сдачей преподавателю
 
-1. Выполнить реальный LIVE-запрос VirusTotal с собственным ключом на публичном IOC из allowlist (команда в README) и сохранить обезличенный фрагмент `manifest.json` / `report.json`.
-2. Выполнить тестовую отправку Telegram в собственный чат (`--live --notify` с безопасным IOC) и зафиксировать `notification_status=sent`.
-3. При наличии Docker запустить `docker compose run --rm threat-monitor-offline --demo --full` (в текущей среде разработки Docker-демон отсутствовал).
+1. Выполнить реальный LIVE-запрос VirusTotal с собственным ключом (`--live --ioc 8.8.8.8 --providers virustotal`) и сохранить обезличенный фрагмент `manifest.json` / `report.json`.
+2. Выполнить тестовую отправку Telegram в собственный чат (`--live --notify`) и зафиксировать `notification_status=sent`.
+3. При наличии Docker запустить `docker compose run --rm threat-monitor-offline --demo --full`.

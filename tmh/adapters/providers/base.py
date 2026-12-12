@@ -37,26 +37,36 @@ class ProviderCapabilities:
 @dataclass
 class RequestBudget:
     max_requests: int = 100
+    max_retry_wait_seconds: float = 30.0
     used: int = 0
     stopped_providers: set[str] = field(default_factory=set)
     last_request_at: dict[str, float] = field(default_factory=dict)
+    daily_counts: dict[str, int] = field(default_factory=dict)
     truncated_notes: list[str] = field(default_factory=list)
+    monotonic: Callable[[], float] = time.monotonic
 
-    def can_request(self, provider: str) -> tuple[bool, str]:
+    def can_request(self, provider: str, daily_limit: int | None = None) -> tuple[bool, str]:
         if provider in self.stopped_providers:
             return False, "провайдер остановлен до конца запуска из-за лимита/квоты"
         if self.used >= self.max_requests:
             return False, f"достигнут общий лимит {self.max_requests} HTTP-запросов за запуск"
+        if daily_limit is not None and self.daily_counts.get(provider, 0) >= daily_limit:
+            self.stopped_providers.add(provider)
+            self.truncated_notes.append(
+                f"{provider}: достигнут суточный лимит {daily_limit} запросов, провайдер остановлен"
+            )
+            return False, f"достигнут суточный лимит {daily_limit} для {provider}"
         return True, ""
 
     def record(self, provider: str) -> None:
         self.used += 1
-        self.last_request_at[provider] = time.monotonic()
+        self.daily_counts[provider] = self.daily_counts.get(provider, 0) + 1
+        self.last_request_at[provider] = self.monotonic()
 
     def wait_time(self, provider: str, min_interval: float) -> float:
         if min_interval <= 0 or provider not in self.last_request_at:
             return 0.0
-        elapsed = time.monotonic() - self.last_request_at[provider]
+        elapsed = self.monotonic() - self.last_request_at[provider]
         return max(0.0, min_interval - elapsed)
 
 
@@ -75,15 +85,18 @@ class BaseProvider:
         cache: FileCache | None = None,
         budget: RequestBudget | None = None,
         max_retries: int = 1,
-        max_retry_wait_seconds: float = 5.0,
+        max_retry_wait_seconds: float = 30.0,
         clock: Callable[[], datetime] | None = None,
         sleeper: Callable[[float], None] = time.sleep,
+        monotonic: Callable[[], float] | None = None,
     ) -> None:
         self.api_key = api_key
         self.enabled = enabled
         self.transport = transport
         self.cache = cache
         self.budget = budget or RequestBudget()
+        if monotonic is not None:
+            self.budget.monotonic = monotonic
         self.max_retries = max(0, max_retries)
         self.max_retry_wait_seconds = max_retry_wait_seconds
         self.clock = clock or (lambda: datetime.now(UTC))
@@ -92,6 +105,9 @@ class BaseProvider:
 
     def supports(self, kind: IOCType) -> bool:
         return kind in self.capabilities.supported_types
+
+    def validate_ioc(self, ioc: IOC) -> ProviderResult | None:
+        return None
 
     def lookup(
         self,
@@ -110,6 +126,9 @@ class BaseProvider:
                 checked_at=now,
                 error_code="unsupported_ioc_type",
             )
+        invalid = self.validate_ioc(ioc)
+        if invalid is not None:
+            return invalid
         if not self.api_key:
             return self._result(
                 ioc, ProviderStatus.MISSING_KEY, checked_at=now, error_code="missing_api_key"
@@ -143,7 +162,7 @@ class BaseProvider:
             if cached is not None and state == CacheState.STALE:
                 stale_result = _result_from_dict(cached)
 
-        allowed, reason = self.budget.can_request(self.name)
+        allowed, _ = self.budget.can_request(self.name, self.capabilities.daily_limit)
         if not allowed:
             if stale_result is not None:
                 return self._as_stale(stale_result, now)
@@ -151,63 +170,37 @@ class BaseProvider:
                 ioc, ProviderStatus.RATE_LIMITED, checked_at=now, error_code="budget_exceeded"
             )
 
-        wait = self.budget.wait_time(self.name, self.capabilities.min_interval_seconds)
-        if wait > 0:
-            self.sleeper(wait)
+        try:
+            result = self._fetch(ioc, deep=deep, max_related=max_related)
+        except EgressBlockedError:
+            return self._result(
+                ioc, ProviderStatus.POLICY_SKIPPED, checked_at=now, error_code="egress_blocked"
+            )
+        except ResponseTooLargeError:
+            return self._result(
+                ioc,
+                ProviderStatus.INVALID_RESPONSE,
+                checked_at=now,
+                error_code="response_too_large",
+            )
+        except requests.exceptions.Timeout:
+            if stale_result is not None:
+                return self._as_stale(stale_result, now)
+            return self._result(ioc, ProviderStatus.TIMEOUT, checked_at=now, error_code="timeout")
+        except requests.exceptions.RequestException:
+            if stale_result is not None:
+                return self._as_stale(stale_result, now)
+            return self._result(
+                ioc, ProviderStatus.NETWORK_ERROR, checked_at=now, error_code="network_error"
+            )
 
-        attempts = 0
-        while True:
-            attempts += 1
-            self.budget.record(self.name)
-            try:
-                result = self._fetch(ioc, deep=deep, max_related=max_related)
-            except EgressBlockedError:
-                return self._result(
-                    ioc, ProviderStatus.POLICY_SKIPPED, checked_at=now, error_code="egress_blocked"
-                )
-            except ResponseTooLargeError:
-                return self._result(
-                    ioc,
-                    ProviderStatus.INVALID_RESPONSE,
-                    checked_at=now,
-                    error_code="response_too_large",
-                )
-            except requests.exceptions.Timeout:
-                if attempts <= self.max_retries:
-                    continue
-                if stale_result is not None:
-                    return self._as_stale(stale_result, now)
-                return self._result(
-                    ioc, ProviderStatus.TIMEOUT, checked_at=now, error_code="timeout"
-                )
-            except requests.exceptions.RequestException:
-                if attempts <= self.max_retries:
-                    continue
-                if stale_result is not None:
-                    return self._as_stale(stale_result, now)
-                return self._result(
-                    ioc, ProviderStatus.NETWORK_ERROR, checked_at=now, error_code="network_error"
-                )
-
-            if result.status == ProviderStatus.RATE_LIMITED:
-                retry_after = _safe_float(result.details.get("retry_after_seconds"))
-                if retry_after is None or retry_after > self.max_retry_wait_seconds:
-                    self.budget.stopped_providers.add(self.name)
-                    self.budget.truncated_notes.append(
-                        f"{self.name}: остановлен по 429 до следующего запуска"
-                    )
-                elif attempts <= self.max_retries:
-                    self.sleeper(max(0.0, retry_after))
-                    continue
-            if (
-                result.status == ProviderStatus.PROVIDER_ERROR
-                and result.error_code == "http_5xx"
-                and attempts <= self.max_retries
-            ):
-                continue
-            if self.cache is not None and result.status.is_successful:
-                self.cache.save(self.name, cache_key, result.to_dict(), now=now)
-            return result
+        if (
+            self.cache is not None
+            and result.status.is_successful
+            and not result.details.get("partial_errors")
+        ):
+            self.cache.save(self.name, cache_key, result.to_dict(), now=now)
+        return result
 
     def _fetch(self, ioc: IOC, *, deep: bool, max_related: int) -> ProviderResult:
         raise NotImplementedError
@@ -221,67 +214,126 @@ class BaseProvider:
         json_body: dict[str, Any] | None = None,
         params: dict[str, str] | None = None,
         ioc: IOC,
+        optional_context: bool = False,
     ) -> tuple[dict[str, Any] | list[Any] | None, ProviderResult | None]:
         assert self.transport is not None
-        response: HttpResponse = self.transport.request(
-            method, url, headers=headers, json_body=json_body, params=params
-        )
-        if response.status_code == 404:
-            return None, self._result(ioc, ProviderStatus.NOT_FOUND, checked_at=self.clock())
-        if response.status_code in {401, 403}:
-            return None, self._result(
-                ioc,
-                ProviderStatus.AUTH_ERROR,
-                checked_at=self.clock(),
-                error_code=f"http_{response.status_code}",
-            )
-        if response.status_code == 429:
-            retry_after = response.headers.get("Retry-After") or response.headers.get("retry-after")
-            return None, self._result(
-                ioc,
-                ProviderStatus.RATE_LIMITED,
-                checked_at=self.clock(),
-                error_code="http_429",
-                details={"retry_after_seconds": retry_after},
-            )
-        if 500 <= response.status_code < 600:
-            return None, self._result(
-                ioc,
-                ProviderStatus.PROVIDER_ERROR,
-                checked_at=self.clock(),
-                error_code="http_5xx",
-            )
-        if 300 <= response.status_code < 400:
-            return None, self._result(
-                ioc,
-                ProviderStatus.POLICY_SKIPPED,
-                checked_at=self.clock(),
-                error_code="redirect_blocked",
-            )
-        if response.status_code != 200:
-            return None, self._result(
-                ioc,
-                ProviderStatus.PROVIDER_ERROR,
-                checked_at=self.clock(),
-                error_code=f"http_{response.status_code}",
-            )
-        try:
-            data = response.json()
-        except (ValueError, UnicodeDecodeError):
-            return None, self._result(
-                ioc,
-                ProviderStatus.INVALID_RESPONSE,
-                checked_at=self.clock(),
-                error_code="invalid_json",
-            )
-        if not isinstance(data, (dict, list)):
-            return None, self._result(
-                ioc,
-                ProviderStatus.INVALID_RESPONSE,
-                checked_at=self.clock(),
-                error_code="unexpected_json_type",
-            )
-        return data, None
+        attempts = 0
+        while True:
+            attempts += 1
+            allowed, reason = self.budget.can_request(self.name, self.capabilities.daily_limit)
+            if not allowed:
+                return None, self._result(
+                    ioc, ProviderStatus.RATE_LIMITED, checked_at=self.clock(), error_code=reason
+                )
+            wait = self.budget.wait_time(self.name, self.capabilities.min_interval_seconds)
+            if wait > 0:
+                self.sleeper(wait)
+            self.budget.record(self.name)
+            try:
+                response: HttpResponse = self.transport.request(
+                    method, url, headers=headers, json_body=json_body, params=params
+                )
+            except (requests.exceptions.Timeout, requests.exceptions.RequestException):
+                if attempts <= self.max_retries:
+                    continue
+                raise
+
+            if response.status_code == 404:
+                return None, self._result(ioc, ProviderStatus.NOT_FOUND, checked_at=self.clock())
+            if response.status_code in {401, 403}:
+                body_hint = response.body[:500].decode("utf-8", errors="replace").lower()
+                if optional_context and (
+                    "premium" in body_hint or "permission" in body_hint or "plan" in body_hint
+                ):
+                    return None, self._result(
+                        ioc,
+                        ProviderStatus.UNSUPPORTED,
+                        checked_at=self.clock(),
+                        error_code="plan_restricted",
+                    )
+                if "quota" in body_hint or "rate limit" in body_hint:
+                    self.budget.stopped_providers.add(self.name)
+                    return None, self._result(
+                        ioc,
+                        ProviderStatus.RATE_LIMITED,
+                        checked_at=self.clock(),
+                        error_code="quota_exceeded_403",
+                    )
+                return None, self._result(
+                    ioc,
+                    ProviderStatus.AUTH_ERROR,
+                    checked_at=self.clock(),
+                    error_code=f"http_{response.status_code}",
+                )
+            if response.status_code == 414:
+                return None, self._result(
+                    ioc,
+                    ProviderStatus.UNSUPPORTED,
+                    checked_at=self.clock(),
+                    error_code="uri_too_long_414",
+                )
+            if response.status_code == 429:
+                retry_after = _extract_retry_after(response.headers)
+                wait_seconds = _safe_float(retry_after)
+                if (
+                    wait_seconds is None
+                    or wait_seconds > self.max_retry_wait_seconds
+                    or attempts > self.max_retries
+                ):
+                    self.budget.stopped_providers.add(self.name)
+                    self.budget.truncated_notes.append(
+                        f"{self.name}: остановлен по 429 до следующего запуска "
+                        f"(ожидание {retry_after or 'неизвестно'} с > {self.max_retry_wait_seconds} с или исчерпаны повторы)"
+                    )
+                    return None, self._result(
+                        ioc,
+                        ProviderStatus.RATE_LIMITED,
+                        checked_at=self.clock(),
+                        error_code="http_429",
+                        details={"retry_after_seconds": retry_after},
+                    )
+                self.sleeper(max(0.0, wait_seconds))
+                continue
+            if 500 <= response.status_code < 600:
+                if attempts <= self.max_retries:
+                    continue
+                return None, self._result(
+                    ioc,
+                    ProviderStatus.PROVIDER_ERROR,
+                    checked_at=self.clock(),
+                    error_code="http_5xx",
+                )
+            if 300 <= response.status_code < 400:
+                return None, self._result(
+                    ioc,
+                    ProviderStatus.POLICY_SKIPPED,
+                    checked_at=self.clock(),
+                    error_code="redirect_blocked",
+                )
+            if response.status_code != 200:
+                return None, self._result(
+                    ioc,
+                    ProviderStatus.PROVIDER_ERROR,
+                    checked_at=self.clock(),
+                    error_code=f"http_{response.status_code}",
+                )
+            try:
+                data = response.json()
+            except (ValueError, UnicodeDecodeError):
+                return None, self._result(
+                    ioc,
+                    ProviderStatus.INVALID_RESPONSE,
+                    checked_at=self.clock(),
+                    error_code="invalid_json",
+                )
+            if not isinstance(data, (dict, list)):
+                return None, self._result(
+                    ioc,
+                    ProviderStatus.INVALID_RESPONSE,
+                    checked_at=self.clock(),
+                    error_code="unexpected_json_type",
+                )
+            return data, None
 
     def _result(
         self,
@@ -329,6 +381,14 @@ class BaseProvider:
             cache_age_seconds=age,
             related=stale.related,
         )
+
+
+def _extract_retry_after(headers: dict[str, str]) -> str | None:
+    lowered = {k.lower(): v for k, v in headers.items()}
+    for key in ("retry-after", "x-rate-limit-reset", "x-ratelimit-reset"):
+        if key in lowered:
+            return lowered[key]
+    return None
 
 
 def _safe_float(value: Any) -> float | None:

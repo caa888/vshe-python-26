@@ -169,10 +169,10 @@
   <section class="panel" id="tab-topology" role="tabpanel" aria-labelledby="btn-tab-topology">
     <h2>Network Topology</h2>
     <p>
-      <a class="action" href="network/network.html">Открыть интерактивную схему</a> ·
+      {% if charts.threat_map %}<a class="action" href="network/network.html">Открыть интерактивную схему</a> ·
       <a href="network/network.svg">SVG</a> ·
       <a href="network/network.drawio">draw.io</a> ·
-      <a href="network/topology.json">JSON</a>
+      <a href="network/topology.json">JSON</a>{% else %}<span class="muted">Интерактивная схема не генерировалась в базовом режиме. Запустите с --topology или --full.</span>{% endif %}
     </p>
     {% if graph.truncated %}<div class="notice">Граф усечён до {{ graph.hosts|length }} узлов; скрыто {{ graph.hidden_nodes }} узлов. Полная таблица доступна в hosts.csv.</div>{% endif %}
     <div class="table-wrap">
@@ -190,7 +190,7 @@
   <section class="panel" id="tab-threatmap" role="tabpanel" aria-labelledby="btn-tab-threatmap">
     <h2>Threat Map</h2>
     <p class="muted">Риск IOC не равен статусу хоста. Последующие соединения (SMB/SSH) после контакта с IOC — повод для проверки, а не доказательство заражения.</p>
-    <img class="chart" src="data:image/png;base64,{{ charts.threat_map }}" alt="Карта угроз сети">
+    {% if charts.threat_map %}<img class="chart" src="data:image/png;base64,{{ charts.threat_map }}" alt="Карта угроз сети">{% else %}<div class="notice">PNG-карта не сформирована в базовом режиме (нужен --topology или --full).</div>{% endif %}
     <h3>Service Map (наблюдавшиеся порты)</h3>
     <div class="table-wrap">
       <table>

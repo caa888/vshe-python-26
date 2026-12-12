@@ -23,7 +23,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "max_input_bytes": 104857600,
         "max_events_per_source": 200000,
     },
-    "risk": {"model": "multi_v1", "medium": 20, "high": 50, "critical": 75},
+    "risk": {"model": "baseline_v1", "medium": 20, "high": 50, "critical": 75},
     "providers": {
         "virustotal": True,
         "urlscan": True,
@@ -37,6 +37,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "read_timeout_seconds": 15,
         "max_retries": 1,
         "max_requests_per_run": 100,
+        "max_retry_wait_seconds": 30,
         "max_response_bytes": 5242880,
     },
     "enrichment": {"cache_ttl_hours": 24, "max_depth": 1, "max_related_per_ioc": 20},

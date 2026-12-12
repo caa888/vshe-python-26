@@ -362,74 +362,39 @@
       "score": 100,
       "level": "critical",
       "assessment_state": "complete",
-      "model_version": "multi_v1",
+      "model_version": "baseline_v1",
       "contributions": {
-        "suricata": 30,
-        "virustotal": 25,
-        "opentip": 20,
-        "urlscan": 10,
-        "hybrid_analysis": 15,
-        "otx": 0,
-        "threatfox": 0
+        "suricata": 60,
+        "virustotal": 40
       },
       "contribution_details": [
         {
           "source": "suricata",
-          "points": 30,
-          "max_points": 30,
-          "reason": "N=12 (min(2N,20)=20) + severity 1 (10)"
+          "points": 60,
+          "max_points": 60,
+          "reason": "N=12 уникальных наблюдений (min(4N,40)=40) + severity 1 (20)"
         },
         {
           "source": "virustotal",
-          "points": 25,
-          "max_points": 25,
-          "reason": "direct VT: M=8, P=0 -> min(5M+2P,25)=25"
-        },
-        {
-          "source": "opentip",
-          "points": 20,
-          "max_points": 20,
-          "reason": "подтверждённая зона OpenTIP red -> 20"
-        },
-        {
-          "source": "urlscan",
-          "points": 10,
-          "max_points": 10,
-          "reason": "максимум по 2 релевантным отчётам (direct) -> 10"
-        },
-        {
-          "source": "hybrid_analysis",
-          "points": 15,
-          "max_points": 15,
-          "reason": "максимум по 2 отчётам (direct) -> 15"
-        },
-        {
-          "source": "otx",
-          "points": 0,
-          "max_points": 0,
-          "reason": "контекст (ok/related) — в score v1 не входит"
-        },
-        {
-          "source": "threatfox",
-          "points": 0,
-          "max_points": 0,
-          "reason": "контекст (ok/malicious) — в score v1 не входит"
+          "points": 40,
+          "max_points": 40,
+          "reason": "direct VT: M=8, P=0 -> min(8M+4P,40)=40"
         }
       ],
       "coverage": {
         "configured": 6,
-        "applicable": 6,
+        "applicable": 3,
         "attempted": 6,
         "successful": 6,
-        "informative": 6,
+        "informative": 3,
         "scoring_configured": 4,
-        "scoring_applicable": 4,
-        "scoring_attempted": 4,
-        "scoring_successful": 4,
-        "scoring_informative": 4,
+        "scoring_applicable": 1,
+        "scoring_attempted": 1,
+        "scoring_successful": 1,
+        "scoring_informative": 1,
         "freshness": "fresh"
       },
-      "basis": "Полнота в рамках применимых источников: 4/4 scoring-источников информативны"
+      "basis": "Полнота в рамках применимых источников: 1/1 scoring-источников информативны"
     },
     "recommendations": [
       {
@@ -820,77 +785,42 @@
       }
     ],
     "risk": {
-      "score": 56,
+      "score": 68,
       "level": "high",
       "assessment_state": "complete",
-      "model_version": "multi_v1",
+      "model_version": "baseline_v1",
       "contributions": {
-        "suricata": 26,
-        "virustotal": 10,
-        "opentip": 20,
-        "urlscan": 0,
-        "hybrid_analysis": 0,
-        "otx": 0,
-        "threatfox": 0
+        "suricata": 52,
+        "virustotal": 16
       },
       "contribution_details": [
         {
           "source": "suricata",
-          "points": 26,
-          "max_points": 30,
-          "reason": "N=8 (min(2N,20)=16) + severity 1 (10)"
+          "points": 52,
+          "max_points": 60,
+          "reason": "N=8 уникальных наблюдений (min(4N,40)=32) + severity 1 (20)"
         },
         {
           "source": "virustotal",
-          "points": 10,
-          "max_points": 25,
-          "reason": "direct VT: M=2, P=0 -> min(5M+2P,25)=10"
-        },
-        {
-          "source": "opentip",
-          "points": 20,
-          "max_points": 20,
-          "reason": "подтверждённая зона OpenTIP red -> 20"
-        },
-        {
-          "source": "urlscan",
-          "points": 0,
-          "max_points": 10,
-          "reason": "объект не найден (not_found), вердикт unknown"
-        },
-        {
-          "source": "hybrid_analysis",
-          "points": 0,
-          "max_points": 15,
-          "reason": "объект не найден (not_found), вердикт unknown"
-        },
-        {
-          "source": "otx",
-          "points": 0,
-          "max_points": 0,
-          "reason": "контекст (not_found/unknown) — в score v1 не входит"
-        },
-        {
-          "source": "threatfox",
-          "points": 0,
-          "max_points": 0,
-          "reason": "контекст (ok/suspicious) — в score v1 не входит"
+          "points": 16,
+          "max_points": 40,
+          "reason": "direct VT: M=2, P=0 -> min(8M+4P,40)=16"
         }
       ],
       "coverage": {
         "configured": 6,
-        "applicable": 6,
+        "applicable": 3,
         "attempted": 6,
         "successful": 6,
-        "informative": 6,
+        "informative": 3,
         "scoring_configured": 4,
-        "scoring_applicable": 4,
-        "scoring_attempted": 4,
-        "scoring_successful": 4,
-        "scoring_informative": 4,
+        "scoring_applicable": 1,
+        "scoring_attempted": 1,
+        "scoring_successful": 1,
+        "scoring_informative": 1,
         "freshness": "fresh"
       },
-      "basis": "Полнота в рамках применимых источников: 4/4 scoring-источников информативны"
+      "basis": "Полнота в рамках применимых источников: 1/1 scoring-источников информативны"
     },
     "recommendations": [
       {
@@ -982,7 +912,7 @@
         "status": "executed",
         "error_code": null,
         "simulated": false,
-        "reason": "Запись в отчёт и журнал: уровень high, score 56",
+        "reason": "Запись в отчёт и журнал: уровень high, score 68",
         "notification_status": "not_requested"
       },
       {
@@ -1253,77 +1183,42 @@
       }
     ],
     "risk": {
-      "score": 25,
+      "score": 38,
       "level": "medium",
       "assessment_state": "complete",
-      "model_version": "multi_v1",
+      "model_version": "baseline_v1",
       "contributions": {
-        "suricata": 15,
-        "virustotal": 5,
-        "opentip": 5,
-        "urlscan": 0,
-        "hybrid_analysis": 0,
-        "otx": 0,
-        "threatfox": 0
+        "suricata": 30,
+        "virustotal": 8
       },
       "contribution_details": [
         {
           "source": "suricata",
-          "points": 15,
-          "max_points": 30,
-          "reason": "N=5 (min(2N,20)=10) + severity 2 (5)"
+          "points": 30,
+          "max_points": 60,
+          "reason": "N=5 уникальных наблюдений (min(4N,40)=20) + severity 2 (10)"
         },
         {
           "source": "virustotal",
-          "points": 5,
-          "max_points": 25,
-          "reason": "direct VT: M=1, P=0 -> min(5M+2P,25)=5"
-        },
-        {
-          "source": "opentip",
-          "points": 5,
-          "max_points": 20,
-          "reason": "подтверждённая зона OpenTIP yellow -> 5"
-        },
-        {
-          "source": "urlscan",
-          "points": 0,
-          "max_points": 10,
-          "reason": "вердикт unknown, вклад 0"
-        },
-        {
-          "source": "hybrid_analysis",
-          "points": 0,
-          "max_points": 15,
-          "reason": "объект не найден (not_found), вердикт unknown"
-        },
-        {
-          "source": "otx",
-          "points": 0,
-          "max_points": 0,
-          "reason": "контекст (not_found/unknown) — в score v1 не входит"
-        },
-        {
-          "source": "threatfox",
-          "points": 0,
-          "max_points": 0,
-          "reason": "контекст (not_found/unknown) — в score v1 не входит"
+          "points": 8,
+          "max_points": 40,
+          "reason": "direct VT: M=1, P=0 -> min(8M+4P,40)=8"
         }
       ],
       "coverage": {
         "configured": 6,
-        "applicable": 6,
+        "applicable": 3,
         "attempted": 6,
         "successful": 6,
-        "informative": 6,
+        "informative": 3,
         "scoring_configured": 4,
-        "scoring_applicable": 4,
-        "scoring_attempted": 4,
-        "scoring_successful": 4,
-        "scoring_informative": 4,
+        "scoring_applicable": 1,
+        "scoring_attempted": 1,
+        "scoring_successful": 1,
+        "scoring_informative": 1,
         "freshness": "fresh"
       },
-      "basis": "Полнота в рамках применимых источников: 4/4 scoring-источников информативны"
+      "basis": "Полнота в рамках применимых источников: 1/1 scoring-источников информативны"
     },
     "recommendations": [
       {
@@ -1415,7 +1310,7 @@
         "status": "executed",
         "error_code": null,
         "simulated": false,
-        "reason": "Запись в отчёт и журнал: уровень medium, score 25",
+        "reason": "Запись в отчёт и журнал: уровень medium, score 38",
         "notification_status": "not_requested"
       },
       {
@@ -1773,77 +1668,42 @@
       }
     ],
     "risk": {
-      "score": 2,
+      "score": 4,
       "level": "low",
       "assessment_state": "complete",
-      "model_version": "multi_v1",
+      "model_version": "baseline_v1",
       "contributions": {
-        "suricata": 2,
-        "virustotal": 0,
-        "opentip": 0,
-        "urlscan": 0,
-        "hybrid_analysis": 0,
-        "otx": 0,
-        "threatfox": 0
+        "suricata": 4,
+        "virustotal": 0
       },
       "contribution_details": [
         {
           "source": "suricata",
-          "points": 2,
-          "max_points": 30,
-          "reason": "N=1 (min(2N,20)=2) + severity нет (0)"
+          "points": 4,
+          "max_points": 60,
+          "reason": "N=1 уникальных наблюдений (min(4N,40)=4) + severity нет (0)"
         },
         {
           "source": "virustotal",
           "points": 0,
-          "max_points": 25,
-          "reason": "direct VT: M=0, P=0 -> min(5M+2P,25)=0"
-        },
-        {
-          "source": "opentip",
-          "points": 0,
-          "max_points": 20,
-          "reason": "неизвестная зона OpenTIP 'green' -> 0 (unknown)"
-        },
-        {
-          "source": "urlscan",
-          "points": 0,
-          "max_points": 10,
-          "reason": "объект не найден (not_found), вердикт unknown"
-        },
-        {
-          "source": "hybrid_analysis",
-          "points": 0,
-          "max_points": 15,
-          "reason": "объект не найден (not_found), вердикт unknown"
-        },
-        {
-          "source": "otx",
-          "points": 0,
-          "max_points": 0,
-          "reason": "контекст (ok/related) — в score v1 не входит"
-        },
-        {
-          "source": "threatfox",
-          "points": 0,
-          "max_points": 0,
-          "reason": "контекст (not_found/unknown) — в score v1 не входит"
+          "max_points": 40,
+          "reason": "direct VT: M=0, P=0 -> min(8M+4P,40)=0"
         }
       ],
       "coverage": {
         "configured": 6,
-        "applicable": 6,
+        "applicable": 3,
         "attempted": 6,
         "successful": 6,
-        "informative": 6,
+        "informative": 3,
         "scoring_configured": 4,
-        "scoring_applicable": 4,
-        "scoring_attempted": 4,
-        "scoring_successful": 4,
-        "scoring_informative": 4,
+        "scoring_applicable": 1,
+        "scoring_attempted": 1,
+        "scoring_successful": 1,
+        "scoring_informative": 1,
         "freshness": "fresh"
       },
-      "basis": "Полнота в рамках применимых источников: 4/4 scoring-источников информативны"
+      "basis": "Полнота в рамках применимых источников: 1/1 scoring-источников информативны"
     },
     "recommendations": [
       {
@@ -1949,7 +1809,7 @@
         "status": "executed",
         "error_code": null,
         "simulated": false,
-        "reason": "Запись в отчёт и журнал: уровень low, score 2",
+        "reason": "Запись в отчёт и журнал: уровень low, score 4",
         "notification_status": "not_requested"
       }
     ]
@@ -2150,74 +2010,39 @@
       "score": 0,
       "level": "low",
       "assessment_state": "complete",
-      "model_version": "multi_v1",
+      "model_version": "baseline_v1",
       "contributions": {
         "suricata": 0,
-        "virustotal": 0,
-        "opentip": 0,
-        "urlscan": 0,
-        "hybrid_analysis": 0,
-        "otx": 0,
-        "threatfox": 0
+        "virustotal": 0
       },
       "contribution_details": [
         {
           "source": "suricata",
           "points": 0,
-          "max_points": 30,
-          "reason": "N=0 (min(2N,20)=0) + severity нет (0)"
+          "max_points": 60,
+          "reason": "N=0 уникальных наблюдений (min(4N,40)=0) + severity нет (0)"
         },
         {
           "source": "virustotal",
           "points": 0,
-          "max_points": 25,
+          "max_points": 40,
           "reason": "объект не найден (not_found), вердикт unknown"
-        },
-        {
-          "source": "opentip",
-          "points": 0,
-          "max_points": 20,
-          "reason": "объект не найден (not_found), вердикт unknown"
-        },
-        {
-          "source": "urlscan",
-          "points": 0,
-          "max_points": 10,
-          "reason": "статус unsupported, вклад 0"
-        },
-        {
-          "source": "hybrid_analysis",
-          "points": 0,
-          "max_points": 15,
-          "reason": "объект не найден (not_found), вердикт unknown"
-        },
-        {
-          "source": "otx",
-          "points": 0,
-          "max_points": 0,
-          "reason": "контекст (not_found/unknown) — в score v1 не входит"
-        },
-        {
-          "source": "threatfox",
-          "points": 0,
-          "max_points": 0,
-          "reason": "контекст (not_found/unknown) — в score v1 не входит"
         }
       ],
       "coverage": {
         "configured": 6,
-        "applicable": 5,
+        "applicable": 3,
         "attempted": 6,
         "successful": 5,
-        "informative": 5,
+        "informative": 3,
         "scoring_configured": 4,
-        "scoring_applicable": 3,
-        "scoring_attempted": 3,
-        "scoring_successful": 3,
-        "scoring_informative": 3,
+        "scoring_applicable": 1,
+        "scoring_attempted": 1,
+        "scoring_successful": 1,
+        "scoring_informative": 1,
         "freshness": "fresh"
       },
-      "basis": "Полнота в рамках применимых источников: 3/3 scoring-источников информативны"
+      "basis": "Полнота в рамках применимых источников: 1/1 scoring-источников информативны"
     },
     "recommendations": [
       {
@@ -2524,74 +2349,39 @@
       "score": 0,
       "level": "low",
       "assessment_state": "complete",
-      "model_version": "multi_v1",
+      "model_version": "baseline_v1",
       "contributions": {
         "suricata": 0,
-        "virustotal": 0,
-        "opentip": 0,
-        "urlscan": 0,
-        "hybrid_analysis": 0,
-        "otx": 0,
-        "threatfox": 0
+        "virustotal": 0
       },
       "contribution_details": [
         {
           "source": "suricata",
           "points": 0,
-          "max_points": 30,
-          "reason": "N=0 (min(2N,20)=0) + severity нет (0)"
+          "max_points": 60,
+          "reason": "N=0 уникальных наблюдений (min(4N,40)=0) + severity нет (0)"
         },
         {
           "source": "virustotal",
           "points": 0,
-          "max_points": 25,
+          "max_points": 40,
           "reason": "объект не найден (not_found), вердикт unknown"
-        },
-        {
-          "source": "opentip",
-          "points": 0,
-          "max_points": 20,
-          "reason": "объект не найден (not_found), вердикт unknown"
-        },
-        {
-          "source": "urlscan",
-          "points": 0,
-          "max_points": 10,
-          "reason": "статус unsupported, вклад 0"
-        },
-        {
-          "source": "hybrid_analysis",
-          "points": 0,
-          "max_points": 15,
-          "reason": "объект не найден (not_found), вердикт unknown"
-        },
-        {
-          "source": "otx",
-          "points": 0,
-          "max_points": 0,
-          "reason": "контекст (not_found/unknown) — в score v1 не входит"
-        },
-        {
-          "source": "threatfox",
-          "points": 0,
-          "max_points": 0,
-          "reason": "контекст (not_found/unknown) — в score v1 не входит"
         }
       ],
       "coverage": {
         "configured": 6,
-        "applicable": 5,
+        "applicable": 3,
         "attempted": 6,
         "successful": 5,
-        "informative": 5,
+        "informative": 3,
         "scoring_configured": 4,
-        "scoring_applicable": 3,
-        "scoring_attempted": 3,
-        "scoring_successful": 3,
-        "scoring_informative": 3,
+        "scoring_applicable": 1,
+        "scoring_attempted": 1,
+        "scoring_successful": 1,
+        "scoring_informative": 1,
         "freshness": "fresh"
       },
-      "basis": "Полнота в рамках применимых источников: 3/3 scoring-источников информативны"
+      "basis": "Полнота в рамках применимых источников: 1/1 scoring-источников информативны"
     },
     "recommendations": [
       {
@@ -2713,14 +2503,24 @@
       {
         "provider": "virustotal",
         "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "status": "not_found",
-        "verdict": "unknown",
-        "directness": "none",
+        "status": "ok",
+        "verdict": "malicious",
+        "directness": "direct",
         "checked_at": "2026-12-12T12:00:00+00:00",
-        "data_as_of": null,
-        "evidence_ids": [],
+        "data_as_of": "2026-12-12T09:45:00+00:00",
+        "evidence_ids": [
+          "demo:virustotal:sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ],
         "details": {
-          "fixture": true
+          "last_analysis_date": "2026-12-12T09:45:00+00:00",
+          "fixture": true,
+          "permalink": "https://example.com/demo/virustotal/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "last_analysis_stats": {
+            "malicious": 4,
+            "suspicious": 0,
+            "harmless": 50,
+            "undetected": 38
+          }
         },
         "error_code": null,
         "cache_state": "bypass",
@@ -2745,14 +2545,18 @@
       {
         "provider": "opentip",
         "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "status": "not_found",
-        "verdict": "unknown",
-        "directness": "none",
+        "status": "ok",
+        "verdict": "malicious",
+        "directness": "direct",
         "checked_at": "2026-12-12T12:00:00+00:00",
         "data_as_of": null,
-        "evidence_ids": [],
+        "evidence_ids": [
+          "demo:opentip:sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ],
         "details": {
-          "fixture": true
+          "zone": "red",
+          "fixture": true,
+          "permalink": "https://example.com/demo/opentip/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
         },
         "error_code": null,
         "cache_state": "bypass",
@@ -2762,13 +2566,23 @@
       {
         "provider": "hybrid_analysis",
         "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-        "status": "not_found",
-        "verdict": "unknown",
-        "directness": "none",
+        "status": "ok",
+        "verdict": "malicious",
+        "directness": "direct",
         "checked_at": "2026-12-12T12:00:00+00:00",
         "data_as_of": null,
-        "evidence_ids": [],
+        "evidence_ids": [
+          "demo:hybrid_analysis:sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ],
         "details": {
+          "report_verdicts": [
+            "malicious"
+          ],
+          "analyzed_at": "2026-12-11T18:00:00+00:00",
+          "permalink": "https://www.hybrid-analysis.com/sample/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "malware_families": [
+            "demo_dropper"
+          ],
           "fixture": true
         },
         "error_code": null,
@@ -2815,11 +2629,20 @@
       {
         "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "source": "virustotal",
+        "kind": "last_analysis_date",
+        "timestamp": "2026-12-12T09:45:00+00:00",
+        "time_kind": "analyzed",
+        "reference": "https://example.com/demo/virustotal/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "description": "virustotal: last_analysis_date (malicious)"
+      },
+      {
+        "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "source": "virustotal",
         "kind": "retrieved",
         "timestamp": "2026-12-12T12:00:00+00:00",
         "time_kind": "retrieved",
         "reference": null,
-        "description": "Получение сведений virustotal: not_found"
+        "description": "Получение сведений virustotal: ok"
       },
       {
         "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -2837,7 +2660,7 @@
         "timestamp": "2026-12-12T12:00:00+00:00",
         "time_kind": "retrieved",
         "reference": null,
-        "description": "Получение сведений opentip: not_found"
+        "description": "Получение сведений opentip: ok"
       },
       {
         "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -2846,7 +2669,7 @@
         "timestamp": "2026-12-12T12:00:00+00:00",
         "time_kind": "retrieved",
         "reference": null,
-        "description": "Получение сведений hybrid_analysis: not_found"
+        "description": "Получение сведений hybrid_analysis: ok"
       },
       {
         "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
@@ -2881,77 +2704,42 @@
       }
     ],
     "risk": {
-      "score": 0,
-      "level": "low",
+      "score": 32,
+      "level": "medium",
       "assessment_state": "complete",
-      "model_version": "multi_v1",
+      "model_version": "baseline_v1",
       "contributions": {
         "suricata": 0,
-        "virustotal": 0,
-        "opentip": 0,
-        "urlscan": 0,
-        "hybrid_analysis": 0,
-        "otx": 0,
-        "threatfox": 0
+        "virustotal": 32
       },
       "contribution_details": [
         {
           "source": "suricata",
           "points": 0,
-          "max_points": 30,
-          "reason": "N=0 (min(2N,20)=0) + severity нет (0)"
+          "max_points": 60,
+          "reason": "N=0 уникальных наблюдений (min(4N,40)=0) + severity нет (0)"
         },
         {
           "source": "virustotal",
-          "points": 0,
-          "max_points": 25,
-          "reason": "объект не найден (not_found), вердикт unknown"
-        },
-        {
-          "source": "opentip",
-          "points": 0,
-          "max_points": 20,
-          "reason": "объект не найден (not_found), вердикт unknown"
-        },
-        {
-          "source": "urlscan",
-          "points": 0,
-          "max_points": 10,
-          "reason": "статус unsupported, вклад 0"
-        },
-        {
-          "source": "hybrid_analysis",
-          "points": 0,
-          "max_points": 15,
-          "reason": "объект не найден (not_found), вердикт unknown"
-        },
-        {
-          "source": "otx",
-          "points": 0,
-          "max_points": 0,
-          "reason": "контекст (not_found/unknown) — в score v1 не входит"
-        },
-        {
-          "source": "threatfox",
-          "points": 0,
-          "max_points": 0,
-          "reason": "контекст (not_found/unknown) — в score v1 не входит"
+          "points": 32,
+          "max_points": 40,
+          "reason": "direct VT: M=4, P=0 -> min(8M+4P,40)=32"
         }
       ],
       "coverage": {
         "configured": 6,
-        "applicable": 5,
+        "applicable": 3,
         "attempted": 6,
         "successful": 5,
-        "informative": 5,
+        "informative": 3,
         "scoring_configured": 4,
-        "scoring_applicable": 3,
-        "scoring_attempted": 3,
-        "scoring_successful": 3,
-        "scoring_informative": 3,
+        "scoring_applicable": 1,
+        "scoring_attempted": 1,
+        "scoring_successful": 1,
+        "scoring_informative": 1,
         "freshness": "fresh"
       },
-      "basis": "Полнота в рамках применимых источников: 3/3 scoring-источников информативны"
+      "basis": "Полнота в рамках применимых источников: 1/1 scoring-источников информативны"
     },
     "recommendations": [
       {
@@ -2959,7 +2747,7 @@
         "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "target_system": "Windows / Sysmon",
         "purpose": "Проверка сетевых соединений, DNS-запросов и создания процессов с IOC",
-        "period_start": "2026-12-11T10:02:40+00:00",
+        "period_start": "2026-12-05T10:02:40+00:00",
         "period_end": "2026-12-12T11:02:40+00:00",
         "required_audit": "Sysmon Event ID 1, 3, 22 (при включённом сетевом аудите)",
         "query_example": "Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational'; Id=1, 3} | Where-Object { $_.Message -like '*e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855*' } | Select-Object TimeCreated, Id, Message",
@@ -2975,7 +2763,7 @@
         "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "target_system": "Active Directory / Windows Security Log",
         "purpose": "Проверка интерактивных и сетевых входов, Kerberos TGT/TGS с узла-источника",
-        "period_start": "2026-12-11T10:02:40+00:00",
+        "period_start": "2026-12-05T10:02:40+00:00",
         "period_end": "2026-12-12T11:02:40+00:00",
         "required_audit": "Audit Logon Events (4624/4625), Audit Kerberos Service Ticket Operations (4768/4769)",
         "query_example": "Get-WinEvent -FilterHashtable @{LogName=\"Security\"; Id=4624,4625,4768,4769} | Where-Object { $_.Message -like \"*e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855*\" }",
@@ -2991,10 +2779,10 @@
         "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "target_system": "Linux (journald / auditd)",
         "purpose": "Проверка системных журналов и текущих сетевых соединений",
-        "period_start": "2026-12-11T10:02:40+00:00",
+        "period_start": "2026-12-05T10:02:40+00:00",
         "period_end": "2026-12-12T11:02:40+00:00",
         "required_audit": "journald, auditd (при наличии правил сетевого аудита)",
-        "query_example": "journalctl --since '2026-12-11T10:02:40+00:00' --until '2026-12-12T11:02:40+00:00' --no-pager | grep -F -- 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'; ss -tunap",
+        "query_example": "journalctl --since '2026-12-05T10:02:40+00:00' --until '2026-12-12T11:02:40+00:00' --no-pager | grep -F -- 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'; ss -tunap",
         "expected_fields": "_SYSTEMD_UNIT, _PID, _COMM, MESSAGE, timestamp",
         "interpretation": "Команды не выполняются TMH; ss показывает только текущее состояние",
         "limitations": "Ретроспектива ограничена глубиной journald/auditd",
@@ -3007,10 +2795,10 @@
         "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "target_system": "Firewall / Proxy / DNS / Suricata / Zeek",
         "purpose": "Сопоставление адресов, NAT-сессий, URL и DNS-запросов",
-        "period_start": "2026-12-11T10:02:40+00:00",
+        "period_start": "2026-12-05T10:02:40+00:00",
         "period_end": "2026-12-12T11:02:40+00:00",
         "required_audit": "Экспорт журналов perimeter DNS/Proxy/Firewall/IDS",
-        "query_example": "index=network \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\" earliest=1796983360 latest=1797073360",
+        "query_example": "index=network \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\" earliest=1796464960 latest=1797073360",
         "expected_fields": "src_ip, dst_ip, nat_ip, user, url, dns_query, action, _time",
         "interpretation": "Учитывать NAT и время сенсора; проверить направление соединения",
         "limitations": "Период ограничен retention периметровых журналов",
@@ -3023,10 +2811,10 @@
         "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "target_system": "Elastic/OpenSearch / EDR",
         "purpose": "Поиск IOC в нормализованных событиях SIEM/EDR",
-        "period_start": "2026-12-11T10:02:40+00:00",
+        "period_start": "2026-12-05T10:02:40+00:00",
         "period_end": "2026-12-12T11:02:40+00:00",
         "required_audit": "Доступ на чтение индексов SIEM/EDR",
-        "query_example": "\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\" AND @timestamp:[2026-12-11T10:02:40+00:00 TO 2026-12-12T11:02:40+00:00]",
+        "query_example": "\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\" AND @timestamp:[2026-12-05T10:02:40+00:00 TO 2026-12-12T11:02:40+00:00]",
         "expected_fields": "@timestamp, source.ip, destination.ip, dns.question.name, url.full, event.action",
         "interpretation": "Сопоставление полей ECS; для MaxPatrol/Wazuh адаптировать синтаксис под схему",
         "limitations": "Названия полей зависят от схемы парсинга",
@@ -3039,7 +2827,7 @@
         "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
         "target_system": "Почтовый шлюз",
         "purpose": "Поиск писем со ссылками, доменами или хешами вложений",
-        "period_start": "2026-12-11T10:02:40+00:00",
+        "period_start": "2026-12-05T10:02:40+00:00",
         "period_end": "2026-12-12T11:02:40+00:00",
         "required_audit": "Доступ к журналам MTA/Secure Email Gateway",
         "query_example": "Поиск по журналу доставки: содержимое/вложение содержит «e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855»",
@@ -3057,7 +2845,17 @@
         "status": "executed",
         "error_code": null,
         "simulated": false,
-        "reason": "Запись в отчёт и журнал: уровень low, score 0",
+        "reason": "Запись в отчёт и журнал: уровень medium, score 32",
+        "notification_status": "not_requested"
+      },
+      {
+        "type": "console_warning",
+        "planned_at": "2026-12-12T12:00:00+00:00",
+        "completed_at": "2026-12-12T12:00:00+00:00",
+        "status": "executed",
+        "error_code": null,
+        "simulated": false,
+        "reason": "Предупреждение в консоли: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 -> medium",
         "notification_status": "not_requested"
       }
     ]
@@ -3175,69 +2973,34 @@
       "score": 0,
       "level": "low",
       "assessment_state": "insufficient",
-      "model_version": "multi_v1",
+      "model_version": "baseline_v1",
       "contributions": {
         "suricata": 0,
-        "virustotal": 0,
-        "opentip": 0,
-        "urlscan": 0,
-        "hybrid_analysis": 0,
-        "otx": 0,
-        "threatfox": 0
+        "virustotal": 0
       },
       "contribution_details": [
         {
           "source": "suricata",
           "points": 0,
-          "max_points": 30,
-          "reason": "no_local_evidence: ручной/связанный IOC без локальных наблюдений, L=0"
+          "max_points": 60,
+          "reason": "N=0 уникальных наблюдений (min(4N,40)=0) + severity нет (0)"
         },
         {
           "source": "virustotal",
           "points": 0,
-          "max_points": 25,
+          "max_points": 40,
           "reason": "статус timeout, вклад 0"
-        },
-        {
-          "source": "opentip",
-          "points": 0,
-          "max_points": 20,
-          "reason": "статус timeout, вклад 0"
-        },
-        {
-          "source": "urlscan",
-          "points": 0,
-          "max_points": 10,
-          "reason": "статус timeout, вклад 0"
-        },
-        {
-          "source": "hybrid_analysis",
-          "points": 0,
-          "max_points": 15,
-          "reason": "статус timeout, вклад 0"
-        },
-        {
-          "source": "otx",
-          "points": 0,
-          "max_points": 0,
-          "reason": "контекст (timeout/unknown) — в score v1 не входит"
-        },
-        {
-          "source": "threatfox",
-          "points": 0,
-          "max_points": 0,
-          "reason": "контекст (timeout/unknown) — в score v1 не входит"
         }
       ],
       "coverage": {
         "configured": 6,
-        "applicable": 6,
+        "applicable": 3,
         "attempted": 6,
         "successful": 0,
         "informative": 0,
         "scoring_configured": 4,
-        "scoring_applicable": 4,
-        "scoring_attempted": 4,
+        "scoring_applicable": 1,
+        "scoring_attempted": 1,
         "scoring_successful": 0,
         "scoring_informative": 0,
         "freshness": "fresh"

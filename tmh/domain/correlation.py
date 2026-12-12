@@ -65,7 +65,11 @@ def correlate(
 
     for ioc_id, finding in by_id.items():
         related_events = [events_by_id[eid] for eid in finding.event_ids if eid in events_by_id]
-        finding.alert_count = sum(1 for e in related_events if e.type == EventType.ALERT)
+        finding.alert_count = sum(
+            1
+            for e in related_events
+            if e.type == EventType.ALERT and e.fields.get("counted") is not False
+        )
         finding.anomaly_count = anomaly_counts.get(ioc_id, 0)
         severities = [e.severity for e in related_events if e.severity is not None]
         finding.max_severity = min(severities) if severities else None
@@ -103,6 +107,8 @@ def _with_local_window(ioc: IOC, events_by_id: dict[str, Event], event_ids: tupl
 
 
 def _attach_event(finding: Finding, event: Event) -> None:
+    if event.fields.get("counted") is False:
+        return
     finding.event_ids.append(event.id)
     if event.type == EventType.ALERT:
         finding.alert_count += 1

@@ -98,7 +98,11 @@ class VirusTotalProvider(BaseProvider):
                 details[dst_key] = dt
         related: tuple[RelatedIOC, ...] = ()
         if deep and self.capabilities.supports_deep:
-            related = self._fetch_relationships(collection, object_id, ioc, headers, max_related)
+            related, rel_notes = self._fetch_relationships(
+                collection, object_id, ioc, headers, max_related
+            )
+            if rel_notes:
+                details["relationship_notes"] = rel_notes
         return self._result(
             ioc,
             ProviderStatus.OK,
@@ -118,23 +122,30 @@ class VirusTotalProvider(BaseProvider):
         ioc: IOC,
         headers: dict[str, str],
         max_related: int,
-    ) -> tuple[RelatedIOC, ...]:
+    ) -> tuple[tuple[RelatedIOC, ...], list[str]]:
         related: list[RelatedIOC] = []
+        notes: list[str] = []
         for rel in DEEP_RELATIONSHIPS.get(ioc.type, ()):
             if len(related) >= max_related:
+                notes.append(f"достигнут лимит {max_related} связей")
                 self.budget.truncated_notes.append(
                     f"{self.name}: достигнут лимит {max_related} связей"
                 )
                 break
             url = f"{self.base_url}/{collection}/{object_id}/relationships/{rel}"
-            self.budget.record(self.name)
-            payload, error = self._request_json("GET", url, headers=headers, ioc=ioc)
-            if error is not None or not isinstance(payload, dict):
+            payload, error = self._request_json(
+                "GET", url, headers=headers, ioc=ioc, optional_context=True
+            )
+            if error is not None:
+                notes.append(f"{rel}: {error.status.value} ({error.error_code})")
+                continue
+            if not isinstance(payload, dict):
                 continue
             items = payload.get("data", [])
             if not isinstance(items, list):
                 continue
             if len(items) + len(related) > max_related:
+                notes.append(f"связи {rel} усечены до {max_related}")
                 self.budget.truncated_notes.append(
                     f"{self.name}: связи {rel} усечены до {max_related}"
                 )
@@ -142,7 +153,7 @@ class VirusTotalProvider(BaseProvider):
                 parsed = _parse_related(item, RELATION_MAP.get(rel, "associated_with"), self.name)
                 if parsed is not None and parsed.ioc.id != ioc.id:
                     related.append(parsed)
-        return tuple(related)
+        return tuple(related), notes
 
 
 def _vt_verdict(stats: Any) -> Verdict:

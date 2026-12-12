@@ -26,12 +26,25 @@ def test_cli_help_and_no_args(capsys: pytest.CaptureFixture[str]) -> None:
 def test_cli_config_errors(tmp_path: Path) -> None:
     assert cli.main(["--demo", "--medium-risk", "80", "--high-risk", "50"]) == 2
     assert cli.main(["--demo", "--config", str(tmp_path / "missing.json")]) == 2
-    assert cli.main(["--live"]) == 3
+    assert cli.main(["--live"]) == 2
+    assert cli.main(["--live", "--logs", "examples/eve.json"]) == 2
+    assert cli.main(["--live", "--ioc-file", "examples/ioc.txt"]) == 2
 
 
 def test_full_demo_end_to_end(tmp_path: Path) -> None:
     out = tmp_path / "demo"
-    rc = cli.main(["--demo", "--full", "--ioc-file", "examples/ioc.txt", "--output", str(out)])
+    rc = cli.main(
+        [
+            "--demo",
+            "--full",
+            "--risk-model",
+            "multi_v1",
+            "--ioc-file",
+            "examples/ioc.txt",
+            "--output",
+            str(out),
+        ]
+    )
     assert rc == 0
 
     manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
@@ -47,10 +60,13 @@ def test_full_demo_end_to_end(tmp_path: Path) -> None:
 
     report = json.loads((out / "report.json").read_text(encoding="utf-8"))
     by_id = {f["ioc"]["id"]: f for f in report["findings"]}
-    assert by_id["ip:203.0.113.10"]["risk"]["score"] == 100
+    assert by_id["ip:203.0.113.10"]["risk"]["score"] == 85
     assert by_id["ip:203.0.113.10"]["risk"]["level"] == "critical"
     assert by_id["ip:198.51.100.20"]["risk"]["score"] == 56
     assert by_id["ip:198.51.100.44"]["risk"]["score"] == 25
+    sha256_id = "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    assert by_id[sha256_id]["risk"]["score"] == 55
+    assert by_id[sha256_id]["risk"]["level"] == "high"
     assert by_id["domain:update-sync.example.com"]["anomaly_count"] == 1
     assert by_id["ip:192.0.2.50"]["risk"]["assessment_state"] == "insufficient"
     assert by_id["ip:192.0.2.50"]["risk"]["score"] == 0
@@ -58,7 +74,7 @@ def test_full_demo_end_to_end(tmp_path: Path) -> None:
     raw_csv = (out / "report.csv").read_text(encoding="utf-8-sig")
     rows = list(csv.DictReader(io.StringIO(raw_csv)))
     csv_by_id = {f"{r['ioc_type']}:{r['ioc_value']}": r for r in rows}
-    assert int(csv_by_id["ip:203.0.113.10"]["risk_score"]) == 100
+    assert int(csv_by_id["ip:203.0.113.10"]["risk_score"]) == 85
     assert csv_by_id["ip:192.0.2.50"]["assessment_state"] == "insufficient"
 
     for png in (

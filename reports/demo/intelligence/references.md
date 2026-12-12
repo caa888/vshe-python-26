@@ -71,10 +71,13 @@
 
 ## `sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`
 
-- **virustotal**: статус `not_found`, вердикт `unknown`
+- **virustotal**: статус `ok`, вердикт `malicious`
+  - Отчёт провайдера: <https://example.com/demo/virustotal/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855>
 - **urlscan**: статус `unsupported`, вердикт `unknown`
-- **opentip**: статус `not_found`, вердикт `unknown`
-- **hybrid_analysis**: статус `not_found`, вердикт `unknown`
+- **opentip**: статус `ok`, вердикт `malicious`
+  - Отчёт провайдера: <https://example.com/demo/opentip/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855>
+- **hybrid_analysis**: статус `ok`, вердикт `malicious`
+  - Отчёт провайдера: <https://www.hybrid-analysis.com/sample/e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855>
 - **otx**: статус `not_found`, вердикт `unknown`
 - **threatfox**: статус `not_found`, вердикт `unknown`
 

@@ -10,12 +10,15 @@ from tmh.domain.models import (
     Contribution,
     Coverage,
     Finding,
+    IOCType,
+    Mode,
     ProviderResult,
     ProviderStatus,
     RiskAssessment,
     RiskLevel,
     Verdict,
 )
+from tmh.domain.privacy import OutboundPolicy
 
 
 @dataclass(frozen=True)
@@ -45,6 +48,7 @@ CONTEXT_PROVIDERS = ("otx", "threatfox")
 ALL_PROVIDERS = SCORING_PROVIDERS + CONTEXT_PROVIDERS
 
 OPENTIP_ZONE_POINTS = {"red": 20, "orange": 10, "yellow": 5}
+OPENTIP_HASH_ZONE_POINTS = {"red": 20, "yellow": 5}
 
 
 def _non_negative_int(value: Any) -> int:
@@ -127,6 +131,9 @@ def score_multi(
     has_local_observations: bool,
     severity: int | None,
     results_by_provider: dict[str, ProviderResult],
+    ioc_type: IOCType | None = None,
+    u_applicable: bool = True,
+    h_applicable: bool = True,
 ) -> tuple[int, list[Contribution]]:
     s = _severity_points(severity, {1: 10, 2: 5, 3: 2})
     local_pts = min(2 * max(0, n), 20) + s if has_local_observations else 0
@@ -170,11 +177,14 @@ def score_multi(
         base, reason = _provider_contribution(k)
         if base == -1:
             zone = str(k.details.get("zone", "")).lower()
-            if zone in OPENTIP_ZONE_POINTS:
-                k_pts = OPENTIP_ZONE_POINTS[zone]
-                k_reason = f"подтверждённая зона OpenTIP {zone} -> {k_pts}"
+            zone_map = (
+                OPENTIP_HASH_ZONE_POINTS if (ioc_type and ioc_type.is_hash) else OPENTIP_ZONE_POINTS
+            )
+            if zone in zone_map:
+                k_pts = zone_map[zone]
+                k_reason = f"подтверждённая зона OpenTIP {zone} ({k.details.get('object_kind', 'host')}) -> {k_pts}"
             else:
-                k_reason = f"неизвестная зона OpenTIP {zone!r} -> 0 (unknown)"
+                k_reason = f"неизвестная/неприменимая зона OpenTIP {zone!r} -> 0 (unknown)"
         else:
             k_reason = reason
     contributions.append(
@@ -184,7 +194,9 @@ def score_multi(
     u = results_by_provider.get("urlscan")
     u_pts = 0
     u_reason = "urlscan не опрошен"
-    if u is not None:
+    if not u_applicable:
+        u_reason = "не applicable: lookup URL не разрешён политикой (allow_full_urls=false)"
+    elif u is not None:
         base, reason = _provider_contribution(u)
         if base == -1:
             verdicts = u.details.get("report_verdicts")
@@ -204,7 +216,9 @@ def score_multi(
     h = results_by_provider.get("hybrid_analysis")
     h_pts = 0
     h_reason = "Hybrid Analysis не опрошен"
-    if h is not None:
+    if not h_applicable:
+        h_reason = "не applicable: IOC не является хешем или lookup хешей запрещён (allow_file_hashes=false)"
+    elif h is not None:
         base, reason = _provider_contribution(h)
         if base == -1:
             reports = h.details.get("report_verdicts")
@@ -266,9 +280,12 @@ def assess_finding(
     thresholds: RiskThresholds | None = None,
     enabled_scoring_providers: tuple[str, ...] = SCORING_PROVIDERS,
     enabled_context_providers: tuple[str, ...] = CONTEXT_PROVIDERS,
+    policy: OutboundPolicy | None = None,
+    mode: Mode | None = None,
 ) -> RiskAssessment:
     th = thresholds or RiskThresholds()
     results_by_provider = {r.provider: r for r in finding.provider_results}
+    ioc_type = finding.ioc.type
     n = finding.suspicious_observations
     has_local = bool(finding.event_ids)
 
@@ -282,9 +299,25 @@ def assess_finding(
 
     def is_applicable(provider: str) -> bool:
         res = results_by_provider.get(provider)
-        if res is None:
-            return True
-        return res.status != ProviderStatus.UNSUPPORTED
+        if res is not None and res.status == ProviderStatus.UNSUPPORTED:
+            return False
+        if provider == "urlscan":
+            if res is not None and res.details.get("coarser_match") == "host_only_lookup":
+                return False
+            if (
+                policy is not None
+                and mode != Mode.DEMO
+                and not policy.is_scoring_type_allowed(IOCType.URL)
+            ):
+                return False
+        if provider == "hybrid_analysis":
+            if not ioc_type.is_hash:
+                return False
+            if policy is not None and mode != Mode.DEMO and not policy.allow_file_hashes:
+                return False
+            if res is not None and res.details.get("scoring_eligible") is False:
+                return False
+        return True
 
     scoring_applicable = tuple(p for p in applicable if is_applicable(p))
     scoring_results = [
@@ -304,6 +337,9 @@ def assess_finding(
             has_local_observations=has_local,
             severity=finding.max_severity,
             results_by_provider=results_by_provider,
+            ioc_type=ioc_type,
+            u_applicable="urlscan" in scoring_applicable,
+            h_applicable="hybrid_analysis" in scoring_applicable,
         )
 
     context_results = [

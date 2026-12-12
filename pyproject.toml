@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "threat-monitor-hunter"
-version = "1.0.0"
+version = "1.1.0"
 description = "Passive Suricata EVE / PCAP / Zeek threat analysis, TI enrichment and offline reporting"
 readme = "README.md"
 requires-python = ">=3.12"

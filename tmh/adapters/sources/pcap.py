@@ -1,14 +1,15 @@
 from __future__ import annotations
 
 import contextlib
+import csv
 import hashlib
-import json
 import shutil
 import subprocess
 from pathlib import Path
 from typing import Any
 
 from tmh.application.ports import CollectorOutput, SourceStats
+from tmh.domain.community_id import compute_community_id
 from tmh.domain.models import Event, EventType
 from tmh.domain.validation import InvalidIOCError, normalize_domain, normalize_ip, parse_timestamp
 
@@ -19,27 +20,23 @@ PCAP_FIELDS = [
     "eth.src",
     "eth.dst",
     "vlan.id",
+    "arp.src.proto_ipv4",
+    "arp.dst.proto_ipv4",
     "ip.src",
     "ip.dst",
     "ipv6.src",
     "ipv6.dst",
-    "arp.src.proto_ipv4",
-    "arp.dst.proto_ipv4",
-    "arp.opcode",
     "tcp.srcport",
     "tcp.dstport",
-    "tcp.flags.syn",
-    "tcp.flags.ack",
+    "tcp.flags",
+    "tcp.stream",
     "udp.srcport",
     "udp.dstport",
-    "dns.id",
     "dns.qry.name",
     "dns.flags.response",
     "http.host",
     "http.request.uri",
     "tls.handshake.extensions_server_name",
-    "dhcp.option.hostname",
-    "dhcp.option.requested_ip_address",
 ]
 
 
@@ -51,7 +48,22 @@ class PcapCollector:
         self.timeout_seconds = timeout_seconds
 
     def build_command(self, path: Path) -> list[str]:
-        args = [self.tshark_bin, "-n", "-r", str(path), "-T", "ek"]
+        args = [
+            self.tshark_bin,
+            "-n",
+            "-r",
+            str(path),
+            "-T",
+            "fields",
+            "-E",
+            "header=y",
+            "-E",
+            "separator=\t",
+            "-E",
+            "quote=d",
+            "-E",
+            "occurrence=f",
+        ]
         for field in PCAP_FIELDS:
             args.extend(["-e", field])
         return args
@@ -96,18 +108,21 @@ class PcapCollector:
             )
             try:
                 assert proc.stdout is not None
-                for line in proc.stdout:
-                    stripped = line.strip()
-                    if not stripped or '"layers"' not in stripped:
+                reader = csv.reader(proc.stdout, delimiter="\t", quotechar='"')
+                header: list[str] | None = None
+                for row in reader:
+                    if not row:
+                        continue
+                    if header is None:
+                        header = row
                         continue
                     if len(events) >= max_events:
                         truncated = True
                         proc.terminate()
                         break
+                    record = dict(zip(header, row, strict=False))
                     try:
-                        payload = json.loads(stripped)
-                        layers = payload.get("layers", {})
-                        event = self._normalize_packet(layers, path, digest.hexdigest())
+                        event = self._normalize_packet(record, path, digest.hexdigest())
                     except (ValueError, TypeError):
                         continue
                     if event is not None:
@@ -143,58 +158,56 @@ class PcapCollector:
             ),
         )
 
-    def _normalize_packet(self, layers: dict[str, Any], path: Path, digest: str) -> Event | None:
-        frame_no = _first(layers.get("frame.number"))
-        ts = parse_timestamp(_first(layers.get("frame.time_epoch")))
+    def _normalize_packet(self, record: dict[str, str], path: Path, digest: str) -> Event | None:
+        frame_no = record.get("frame.number") or None
+        ts = parse_timestamp(record.get("frame.time_epoch"))
         if ts is None:
             return None
-        src_ip = _safe_ip(_first(layers.get("ip.src")) or _first(layers.get("ipv6.src")))
-        dst_ip = _safe_ip(_first(layers.get("ip.dst")) or _first(layers.get("ipv6.dst")))
-        arp_src = _safe_ip(_first(layers.get("arp.src.proto_ipv4")))
-        arp_dst = _safe_ip(_first(layers.get("arp.dst.proto_ipv4")))
+        src_ip = _safe_ip(record.get("ip.src") or record.get("ipv6.src"))
+        dst_ip = _safe_ip(record.get("ip.dst") or record.get("ipv6.dst"))
+        arp_src = _safe_ip(record.get("arp.src.proto_ipv4"))
+        arp_dst = _safe_ip(record.get("arp.dst.proto_ipv4"))
         if src_ip is None and arp_src:
             src_ip, dst_ip = arp_src, arp_dst
-        tcp_sport = _first(layers.get("tcp.srcport"))
-        udp_sport = _first(layers.get("udp.srcport"))
+        tcp_sport = record.get("tcp.srcport") or None
+        udp_sport = record.get("udp.srcport") or None
         src_port = _int_or_none(tcp_sport or udp_sport)
-        dst_port = _int_or_none(
-            _first(layers.get("tcp.dstport")) or _first(layers.get("udp.dstport"))
-        )
+        dst_port = _int_or_none(record.get("tcp.dstport") or record.get("udp.dstport"))
         proto = "TCP" if tcp_sport else ("UDP" if udp_sport else ("ARP" if arp_src else None))
 
         event_type = EventType.PACKET
-        dns_query = _first(layers.get("dns.qry.name"))
-        dns_resp = _first(layers.get("dns.flags.response"))
+        dns_query = record.get("dns.qry.name") or None
+        dns_resp = record.get("dns.flags.response")
         dns_type = None
         if dns_query:
             event_type = EventType.DNS
-            dns_type = "answer" if dns_resp == "1" else "query"
+            dns_type = "answer" if dns_resp in {"1", "True", "true"} else "query"
             with contextlib.suppress(InvalidIOCError):
                 dns_query = normalize_domain(dns_query)
-        elif layers.get("http.host") or layers.get("http.request.uri"):
+        elif record.get("http.host") or record.get("http.request.uri"):
             event_type = EventType.HTTP
-        elif layers.get("tls.handshake.extensions_server_name"):
+        elif record.get("tls.handshake.extensions_server_name"):
             event_type = EventType.TLS
         elif arp_src:
             event_type = EventType.ARP
-        elif layers.get("dhcp.option.hostname") or layers.get("dhcp.option.requested_ip_address"):
-            event_type = EventType.DHCP
 
-        syn = _first(layers.get("tcp.flags.syn"))
-        ack = _first(layers.get("tcp.flags.ack"))
+        flags_raw = record.get("tcp.flags") or ""
+        tcp_flags = _parse_flags(flags_raw)
         fields: dict[str, Any] = {
             "input_sha256": digest,
-            "frame_len": _int_or_none(_first(layers.get("frame.len"))),
-            "eth_src": _first(layers.get("eth.src")),
-            "eth_dst": _first(layers.get("eth.dst")),
-            "vlan_id": _int_or_none(_first(layers.get("vlan.id"))),
-            "arp_opcode": _first(layers.get("arp.opcode")),
-            "dhcp_hostname": _first(layers.get("dhcp.option.hostname")),
-            "dhcp_requested_ip": _safe_ip(_first(layers.get("dhcp.option.requested_ip_address"))),
-            "tcp_initiation": syn == "1" and ack in {None, "0"},
+            "frame_len": _int_or_none(record.get("frame.len")),
+            "eth_src": record.get("eth.src") or None,
+            "eth_dst": record.get("eth.dst") or None,
+            "vlan_id": _int_or_none(record.get("vlan.id")),
+            "tcp_stream": _int_or_none(record.get("tcp.stream")),
+            "tcp_flags": flags_raw or None,
+            "tcp_initiation": tcp_flags is not None
+            and (tcp_flags & 0x02) != 0
+            and (tcp_flags & 0x10) == 0,
         }
+        community_id = compute_community_id(src_ip, dst_ip, proto, src_port, dst_port, seed=0)
         return Event(
-            id=f"pcap:{path.stem}:{frame_no or len(digest)}",
+            id=f"pcap:{path.stem}:{frame_no or 'unknown'}",
             timestamp=ts,
             source=self.source_name,
             sensor_id=path.stem,
@@ -205,22 +218,21 @@ class PcapCollector:
             src_port=src_port,
             dst_port=dst_port,
             protocol=proto,
+            community_id=community_id,
             dns_query=dns_query,
             dns_type=dns_type,
-            dns_id=_first(layers.get("dns.id")),
-            http_host=_first(layers.get("http.host")),
-            http_path=_first(layers.get("http.request.uri")),
-            tls_sni=_first(layers.get("tls.handshake.extensions_server_name")),
+            http_host=record.get("http.host") or None,
+            http_path=record.get("http.request.uri") or None,
+            tls_sni=record.get("tls.handshake.extensions_server_name") or None,
             fields=fields,
         )
 
 
-def _first(value: Any) -> str | None:
-    if isinstance(value, list) and value:
-        return str(value[0])
-    if isinstance(value, str):
-        return value
-    return None
+def _parse_flags(raw: str) -> int | None:
+    try:
+        return int(raw, 16) if raw else None
+    except ValueError:
+        return None
 
 
 def _safe_ip(value: str | None) -> str | None:
@@ -233,7 +245,7 @@ def _safe_ip(value: str | None) -> str | None:
 
 
 def _int_or_none(value: str | None) -> int | None:
-    if value is None:
+    if not value:
         return None
     try:
         return int(value)

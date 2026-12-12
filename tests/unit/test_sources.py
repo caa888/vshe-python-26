@@ -61,9 +61,44 @@ def test_pcap_missing_tshark_graceful(tmp_path: Path) -> None:
 
 
 def test_pcap_command_is_controlled() -> None:
+    from tmh.adapters.sources.pcap import PCAP_FIELDS
+
     cmd = PcapCollector().build_command(Path("/tmp/test.pcap"))
     assert cmd[:4] == ["tshark", "-n", "-r", "/tmp/test.pcap"]
-    assert "-e" in cmd and "frame.number" in cmd
+    assert cmd[4:6] == ["-T", "fields"]
+    assert "separator=\t" in cmd and "header=y" in cmd and "occurrence=f" in cmd
+    extracted = [cmd[i + 1] for i, arg in enumerate(cmd) if arg == "-e"]
+    assert extracted == PCAP_FIELDS
+    assert "frame.number" in extracted and "tcp.flags" in extracted and "tcp.stream" in extracted
+    assert "-V" not in cmd and "-x" not in cmd
+
+
+def test_pcap_tshark_tsv_parsing() -> None:
+    from datetime import UTC
+
+    pcap = Path("examples/capture.pcap")
+    collector = PcapCollector()
+    row = {
+        "frame.number": "7",
+        "frame.time_epoch": "1765533600.000000",
+        "frame.len": "78",
+        "eth.src": "02:00:00:00:08:11",
+        "eth.dst": "02:00:00:00:08:12",
+        "vlan.id": "8",
+        "ip.src": "192.168.8.11",
+        "ip.dst": "192.168.8.12",
+        "tcp.srcport": "52222",
+        "tcp.dstport": "22",
+        "tcp.flags": "0x0002",
+        "tcp.stream": "3",
+    }
+    event = collector._normalize_packet(row, pcap, "abc")
+    assert event is not None
+    assert event.src_port == 52222 and event.dst_port == 22
+    assert event.fields["vlan_id"] == 8
+    assert event.fields["tcp_initiation"] is True
+    assert event.community_id is not None and event.community_id.startswith("1:")
+    assert event.timestamp.tzinfo == UTC
 
 
 def test_zeek_and_inventory(tmp_path: Path) -> None:
