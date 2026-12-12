@@ -1,0 +1,48 @@
+{% macro svg_world_map(markers, arcs, world, risk_colors) -%}
+<svg class="svg-map" viewBox="0 0 1000 500" role="img" aria-label="Географическая карта IOC" xmlns="http://www.w3.org/2000/svg">
+  <g>
+    {% for feat in world.features %}
+      {% set geom = feat.geometry %}
+      {% if geom.type == 'Polygon' %}
+        {% for ring in geom.coordinates %}
+          <path d="M {% for pt in ring %}{{ '%.1f'|format((pt[0] + 180) / 360 * 1000) }} {{ '%.1f'|format((90 - pt[1]) / 180 * 500) }} {{ 'L' if not loop.first else '' }} {% endfor %} Z"><title>{{ feat.properties.name }}</title></path>
+        {% endfor %}
+      {% elif geom.type == 'MultiPolygon' %}
+        {% for poly in geom.coordinates %}
+          {% for ring in poly %}
+            <path d="M {% for pt in ring %}{{ '%.1f'|format((pt[0] + 180) / 360 * 1000) }} {{ '%.1f'|format((90 - pt[1]) / 180 * 500) }} {{ 'L' if not loop.first else '' }} {% endfor %} Z"><title>{{ feat.properties.name }}</title></path>
+          {% endfor %}
+        {% endfor %}
+      {% endif %}
+    {% endfor %}
+  </g>
+  <g>
+    {% for arc in arcs %}
+      {% set x1 = (arc.src_lon + 180) / 360 * 1000 %}
+      {% set y1 = (90 - arc.src_lat) / 180 * 500 %}
+      {% set x2 = (arc.dst_lon + 180) / 360 * 1000 %}
+      {% set y2 = (90 - arc.dst_lat) / 180 * 500 %}
+      {% set mx = (x1 + x2) / 2 %}
+      {% set my = (y1 + y2) / 2 - 40 %}
+      <path class="arc" d="M {{ '%.1f'|format(x1) }} {{ '%.1f'|format(y1) }} Q {{ '%.1f'|format(mx) }} {{ '%.1f'|format(my) }} {{ '%.1f'|format(x2) }} {{ '%.1f'|format(y2) }}"><title>{{ arc.label }}</title></path>
+    {% endfor %}
+  </g>
+  <g>
+    {% for m in markers %}
+      {% set cx = (m.longitude + 180) / 360 * 1000 %}
+      {% set cy = (90 - m.latitude) / 180 * 500 %}
+      {% set r = [5, (3 + m.observations * 1.5)]|max %}
+      {% set r = [r, 18]|min %}
+      {% if m.origin == 'related' %}
+        <polygon class="marker" tabindex="0" points="{{ '%.1f'|format(cx) }},{{ '%.1f'|format(cy - r) }} {{ '%.1f'|format(cx + r) }},{{ '%.1f'|format(cy) }} {{ '%.1f'|format(cx) }},{{ '%.1f'|format(cy + r) }} {{ '%.1f'|format(cx - r) }},{{ '%.1f'|format(cy) }}" fill="#9b59b6" data-ip="{{ m.ip }}"><title>{{ m.ip }} (related) — {{ m.city or m.country }}</title></polygon>
+      {% else %}
+        <circle class="marker" tabindex="0" cx="{{ '%.1f'|format(cx) }}" cy="{{ '%.1f'|format(cy) }}" r="{{ '%.1f'|format(r) }}" fill="{{ risk_colors.get(m.risk_level, '#7f8c8d') }}" data-ip="{{ m.ip }}"><title>{{ m.ip }} — {{ m.city or m.country }} ({{ m.observations }} набл.)</title></circle>
+      {% endif %}
+    {% endfor %}
+  </g>
+</svg>
+{%- endmacro %}
+
+{% macro status_badge(status) -%}
+<span class="badge {{ status }}">{{ status }}</span>
+{%- endmacro %}

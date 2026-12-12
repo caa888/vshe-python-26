@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality-and-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Ruff lint
+        run: ruff check tmh tests examples
+
+      - name: Ruff format check
+        run: ruff format --check tmh tests examples
+
+      - name: Mypy (domain & application)
+        run: mypy tmh/domain tmh/application tmh/settings.py
+
+      - name: Pytest with coverage
+        run: python -m pytest --cov=tmh --cov-report=term-missing --cov-fail-under=70 -v
+
+      - name: Dependency vulnerability audit
+        run: pip-audit -r requirements.txt
+
+      - name: Secret scan (Gitleaks)
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  docker-offline-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build runtime image
+        run: docker build --target runtime -t tmh:ci .
+
+      - name: Prepare workspace
+        run: |
+          mkdir -p workspace/input workspace/profiles workspace/cache workspace/reports
+          sudo chown -R 10001:10001 workspace
+
+      - name: Offline DEMO in network-isolated container
+        run: |
+          docker compose run --rm threat-monitor-offline --demo --full --output /workspace/reports/ci-demo
+          test -f workspace/reports/ci-demo/manifest.json
+          test -f workspace/reports/ci-demo/report.json
+          test -f workspace/reports/ci-demo/report.csv
+          test -f workspace/reports/ci-demo/charts/top_indicators.png
+          test -f workspace/reports/ci-demo/charts/risk_levels.png
+          test -f workspace/reports/ci-demo/report.html
+          test -f workspace/reports/ci-demo/monitoring.log
+
+      - name: Run pytest inside container with network_mode none
+        run: |
+          docker build --target test -t tmh:test .
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges:true --tmpfs /tmp tmh:test -q

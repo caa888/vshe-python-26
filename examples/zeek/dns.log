@@ -1,0 +1,1 @@
+{"ts": 1797070000.0, "uid": "CDemoDNS0001", "id.orig_h": "192.168.8.11", "id.orig_p": 53000, "id.resp_h": "192.168.10.10", "id.resp_p": 53, "proto": "udp", "query": "update-sync.example.com", "qtype_name": "A", "trans_id": 5000, "answers": ["203.0.113.10"]}

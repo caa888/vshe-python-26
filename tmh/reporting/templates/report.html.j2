@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>TMH — Отчёт {{ report.case_id }}</title>
+  <style>{{ css | safe }}</style>
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <h1>Threat Monitor &amp; Hunter</h1>
+    <div class="muted">Кейс <code>{{ report.case_id }}</code> · запуск <code>{{ report.run_id }}</code></div>
+  </div>
+  <div class="badges">
+    <span class="badge">Режим: {{ report.mode }}</span>
+    <span class="badge">Модель: {{ report.risk_model }}</span>
+    <span class="badge">Окно: {{ report.time_range.risk_window_start or '—' }} — {{ report.time_range.risk_window_end or '—' }}</span>
+    <button class="action" id="theme-toggle" type="button">Светлая тема</button>
+  </div>
+</header>
+<nav class="tabs" role="tablist" aria-label="Разделы отчёта">
+  {% set tabs = [
+    ("tab-overview", "Overview"),
+    ("tab-iocs", "IOC Explorer"),
+    ("tab-intel", "Threat Intelligence"),
+    ("tab-rel", "Relationships"),
+    ("tab-topology", "Network Topology"),
+    ("tab-threatmap", "Threat Map"),
+    ("tab-geo", "Global IOC Map"),
+    ("tab-timeline", "Timeline & Replay"),
+    ("tab-hunting", "Threat Hunting"),
+    ("tab-response", "Response"),
+    ("tab-sources", "Data Sources & Coverage"),
+    ("tab-evidence", "Evidence & Limitations"),
+    ("tab-export", "Export")
+  ] %}
+  {% for tid, label in tabs %}
+    <button type="button" role="tab" id="btn-{{ tid }}" data-target="{{ tid }}" aria-controls="{{ tid }}" aria-selected="{{ 'true' if loop.first else 'false' }}">{{ label }}</button>
+  {% endfor %}
+</nav>
+<main>
+  <section class="panel active" id="tab-overview" role="tabpanel" aria-labelledby="btn-tab-overview">
+    <h2>Обзор кейса</h2>
+    <div class="notice">Risk Score — учебный приоритет расследования, а не CVSS и не доказательство компрометации. Реагирование выполняется только в режиме имитации.</div>
+    <div class="grid">
+      <div class="card"><div class="muted">Всего IOC</div><div class="kpi">{{ report.summary.total_iocs }}</div></div>
+      <div class="card"><div class="muted">Узлов сети</div><div class="kpi">{{ graph.hosts|length }}</div></div>
+      <div class="card"><div class="muted">Suricata alerts</div><div class="kpi">{{ report.summary.total_alerts }}</div></div>
+      <div class="card"><div class="muted">DNS-аномалии</div><div class="kpi">{{ report.summary.total_anomalies }}</div></div>
+    </div>
+    <div class="split">
+      <div class="card">
+        <h3>Распределение риска</h3>
+        <table>
+          <thead><tr><th>Уровень</th><th>Количество</th></tr></thead>
+          <tbody>
+          {% for level, count in report.summary.risk_levels.items() %}
+            <tr><td><span class="badge {{ level }}">{{ level }}</span></td><td>{{ count }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h3>Приоритеты расследования</h3>
+        <ul>
+        {% for f in findings[:5] %}
+          <li><code>{{ f.ioc.id | defang }}</code> — {{ f.risk.level if f.risk else 'n/a' }} ({{ f.risk.score if f.risk else 0 }}), {{ f.alert_count }} alert, {{ f.anomaly_count }} аномалий</li>
+        {% else %}
+          <li class="muted">Подозрительных IOC не выявлено</li>
+        {% endfor %}
+        </ul>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="card"><h3>Топ-5 IOC</h3><img class="chart" src="data:image/png;base64,{{ charts.top_indicators }}" alt="Топ-5 подозрительных IOC"></div>
+      <div class="card"><h3>Уровни риска</h3><img class="chart" src="data:image/png;base64,{{ charts.risk_levels }}" alt="Распределение по уровням риска"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="tab-iocs" role="tabpanel" aria-labelledby="btn-tab-iocs">
+    <h2>IOC Explorer</h2>
+    <div class="controls">
+      <input type="search" id="ioc-search" placeholder="Поиск по IP, домену, URL, хешу" aria-label="Поиск IOC">
+      <select id="ioc-level-filter" aria-label="Фильтр по уровню риска">
+        <option value="">Все уровни</option>
+        <option value="critical">critical</option>
+        <option value="high">high</option>
+        <option value="medium">medium</option>
+        <option value="low">low</option>
+      </select>
+      <select id="ioc-origin-filter" aria-label="Фильтр по происхождению">
+        <option value="">Все origin</option>
+        <option value="observed">observed</option>
+        <option value="manual">manual</option>
+        <option value="related">related</option>
+      </select>
+    </div>
+    <div class="split">
+      <div class="table-wrap">
+        <table id="ioc-table">
+          <thead>
+            <tr>
+              <th data-sort="ioc">IOC (defanged)</th>
+              <th>Тип</th>
+              <th>Origin</th>
+              <th data-sort="obs">Alerts</th>
+              <th>Аномалии</th>
+              <th data-sort="score">Риск</th>
+              <th>Состояние</th>
+              <th>Полнота</th>
+            </tr>
+          </thead>
+          <tbody id="ioc-tbody"></tbody>
+        </table>
+      </div>
+      <div class="card" id="ioc-detail"><p class="muted">Выберите IOC в таблице для просмотра карточки</p></div>
+    </div>
+  </section>
+
+  <section class="panel" id="tab-intel" role="tabpanel" aria-labelledby="btn-tab-intel">
+    <h2>Threat Intelligence: наблюдения и источники</h2>
+    {% for f in findings %}
+      <div class="card">
+        <h3><code>{{ f.ioc.id | defang }}</code></h3>
+        <h4>Sightings</h4>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Источник</th><th>Тип времени</th><th>Дата (UTC)</th><th>Описание</th></tr></thead>
+            <tbody>
+            {% for s in f.sightings %}
+              <tr><td>{{ s.source }}</td><td>{{ s.time_kind }}</td><td>{{ s.timestamp or 'неизвестна' }}</td><td>{{ s.description }}</td></tr>
+            {% else %}
+              <tr><td colspan="4" class="muted">Внешних сведений о датах нет</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <h4>Ссылки на отчёты провайдеров</h4>
+        <ul>
+        {% for p in f.providers %}
+          {% if p.details.permalink %}
+            <li>{{ p.provider }}: <a href="{{ p.details.permalink }}" target="_blank" rel="noopener noreferrer">{{ p.details.permalink }}</a> <span class="muted">(внешняя ссылка, открывается по нажатию)</span></li>
+          {% endif %}
+        {% endfor %}
+        </ul>
+      </div>
+    {% endfor %}
+  </section>
+
+  <section class="panel" id="tab-rel" role="tabpanel" aria-labelledby="btn-tab-rel">
+    <h2>Связи IOC</h2>
+    <p><a class="action" href="intelligence/ioc_graph.html">Открыть интерактивный граф связей</a> · <a href="intelligence/ioc_graph.png">PNG</a></p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Откуда</th><th>Куда</th><th>Тип связи</th><th>Источник</th><th>Прямота</th></tr></thead>
+        <tbody>
+        {% for rel in all_relationships %}
+          <tr><td><code>{{ rel.from_id | defang }}</code></td><td><code>{{ rel.to_id | defang }}</code></td><td>{{ rel.relation_type }}</td><td>{{ rel.source }}</td><td>{{ rel.directness }}</td></tr>
+        {% else %}
+          <tr><td colspan="5" class="muted">Связи отсутствуют</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" id="tab-topology" role="tabpanel" aria-labelledby="btn-tab-topology">
+    <h2>Network Topology</h2>
+    <p>
+      <a class="action" href="network/network.html">Открыть интерактивную схему</a> ·
+      <a href="network/network.svg">SVG</a> ·
+      <a href="network/network.drawio">draw.io</a> ·
+      <a href="network/topology.json">JSON</a>
+    </p>
+    {% if graph.truncated %}<div class="notice">Граф усечён до {{ graph.hosts|length }} узлов; скрыто {{ graph.hidden_nodes }} узлов. Полная таблица доступна в hosts.csv.</div>{% endif %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Узел</th><th>Зона</th><th>Роли</th><th>Источник роли</th><th>Статус</th></tr></thead>
+        <tbody>
+        {% for h in graph.hosts.values() %}
+          <tr><td><code>{{ h.addresses|join(', ') }}</code>{% if h.hostname %} ({{ h.hostname }}){% endif %}</td><td>{{ h.zone }}</td><td>{{ h.roles|join(', ') or 'generic host' }}</td><td>{{ h.role_source }}</td><td>{{ h.status }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" id="tab-threatmap" role="tabpanel" aria-labelledby="btn-tab-threatmap">
+    <h2>Threat Map</h2>
+    <p class="muted">Риск IOC не равен статусу хоста. Последующие соединения (SMB/SSH) после контакта с IOC — повод для проверки, а не доказательство заражения.</p>
+    <img class="chart" src="data:image/png;base64,{{ charts.threat_map }}" alt="Карта угроз сети">
+    <h3>Service Map (наблюдавшиеся порты)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Узел</th><th>Порт</th><th>Протокол</th><th>Подсказка сервиса</th><th>Событий</th></tr></thead>
+        <tbody>
+        {% for s in graph.services %}
+          <tr><td><code>{{ s.ip }}</code></td><td>{{ s.port }}</td><td>{{ s.protocol }}</td><td>{{ s.service_hint }} (наблюдавшийся порт)</td><td>{{ s.connection_count }}</td></tr>
+        {% else %}
+          <tr><td colspan="5" class="muted">Сервисы не наблюдались</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" id="tab-geo" role="tabpanel" aria-labelledby="btn-tab-geo">
+    <h2>Global IOC Map</h2>
+    <p><a class="action" href="geo/global_map.html">Открыть карту с фильтрами</a> · <a href="geo/globe.html">3D-глобус (с 2D fallback)</a> · <a href="geo/global_map.png">PNG</a></p>
+    {{ geo_svg | safe }}
+    {% if not geo_markers %}
+      <div class="notice">Нет IOC с координатами. Укажите локальную GeoLite2-базу (.mmdb) или город локальной зоны в профиле; случайные координаты не назначаются.</div>
+    {% endif %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>IP</th><th>Страна</th><th>Город</th><th>ASN</th><th>Точность (км)</th><th>Источник</th></tr></thead>
+        <tbody>
+        {% for m in geo_markers %}
+          <tr><td><code>{{ m.ip | defang }}</code></td><td>{{ m.country or 'unknown' }}</td><td>{{ m.city or ('условный центр страны' if m.is_country_centroid else 'unknown') }}</td><td>{{ m.asn or '—' }}</td><td>{{ m.accuracy_radius or '—' }}</td><td>{{ m.provider }}{{ ' (DEMO)' if m.synthetic_demo else '' }}</td></tr>
+        {% else %}
+          <tr><td colspan="6" class="muted">Геоданные отсутствуют</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" id="tab-timeline" role="tabpanel" aria-labelledby="btn-tab-timeline">
+    <h2>Timeline &amp; Replay</h2>
+    <p class="muted">Окно захвата: {{ timeline.capture_start }} — {{ timeline.capture_end }} ({{ timeline.timezone }}). Дата TI enrichment — время анализа, не момент атаки.</p>
+    <div class="replay-bar">
+      <button class="action" id="replay-start" type="button" title="В начало">⏮</button>
+      <button class="action" id="replay-prev" type="button" title="Шаг назад">◀</button>
+      <button class="action" id="replay-play" type="button">▶ Воспроизвести</button>
+      <button class="action" id="replay-next" type="button" title="Шаг вперёд">▶|</button>
+      <button class="action" id="replay-end" type="button" title="В конец">⏭</button>
+      <input type="range" id="replay-slider" min="0" max="0" value="0" aria-label="Ползунок времени">
+      <select id="replay-speed" aria-label="Скорость">
+        <option value="0.5">0.5x</option>
+        <option value="1" selected>1x</option>
+        <option value="2">2x</option>
+        <option value="5">5x</option>
+      </select>
+      <select id="replay-mode" aria-label="Режим">
+        <option value="cumulative">Накопление</option>
+        <option value="window">Текущее окно</option>
+      </select>
+    </div>
+    <div class="replay-bar">
+      <input type="datetime-local" id="replay-date" aria-label="Абсолютная дата и время">
+      <button class="action" id="replay-jump" type="button">Перейти к дате</button>
+      <strong id="replay-time"></strong>
+    </div>
+    <div class="card" id="replay-events"></div>
+  </section>
+
+  <section class="panel" id="tab-hunting" role="tabpanel" aria-labelledby="btn-tab-hunting">
+    <h2>Threat Hunting — рекомендации</h2>
+    <p class="muted">Команды являются текстовыми шаблонами и не выполняются TMH. Копирование — только по нажатию кнопки.</p>
+    {% for f in findings %}
+      {% for rec in f.recommendations %}
+        <div class="card">
+          <h3>{{ rec.target_system }} · <code>{{ f.ioc.id | defang }}</code></h3>
+          <p><strong>Цель:</strong> {{ rec.purpose }}<br>
+             <strong>Период:</strong> {{ rec.period_start }} — {{ rec.period_end }}<br>
+             <strong>Аудит:</strong> {{ rec.required_audit }}<br>
+             <strong>Поля:</strong> {{ rec.expected_fields }}<br>
+             <strong>Интерпретация:</strong> {{ rec.interpretation }}<br>
+             <strong>Ограничения:</strong> {{ rec.limitations }}</p>
+          <pre id="q-{{ loop.index }}-{{ rec.id }}">{{ rec.query_example }}</pre>
+          <button class="action" type="button" data-copy-target="q-{{ loop.index }}-{{ rec.id }}">Копировать запрос</button>
+        </div>
+      {% endfor %}
+    {% endfor %}
+  </section>
+
+  <section class="panel" id="tab-response" role="tabpanel" aria-labelledby="btn-tab-response">
+    <h2>Реагирование (имитация)</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>IOC</th><th>Действие</th><th>Статус</th><th>Имитация</th><th>Уведомление</th><th>Причина</th></tr></thead>
+        <tbody>
+        {% for f in findings %}
+          {% for a in f.actions %}
+            <tr><td><code>{{ f.ioc.id | defang }}</code></td><td>{{ a.type }}</td><td>{{ a.status }}</td><td>{{ 'да' if a.simulated else 'нет' }}</td><td>{{ a.notification_status }}</td><td>{{ a.reason }}</td></tr>
+          {% endfor %}
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" id="tab-sources" role="tabpanel" aria-labelledby="btn-tab-sources">
+    <h2>Data Sources &amp; Coverage</h2>
+    <div class="grid">
+      <div class="card"><h3>Статусы провайдеров</h3><img class="chart" src="data:image/png;base64,{{ charts.sources }}" alt="Статусы провайдеров"></div>
+      <div class="card"><h3>Корреляция</h3><img class="chart" src="data:image/png;base64,{{ charts.correlation }}" alt="Матрица корреляции"></div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>IOC</th><th>Scoring informative</th><th>Все informative</th><th>Freshness</th></tr></thead>
+        <tbody>
+        {% for f in findings %}
+          {% if f.risk %}
+          <tr><td><code>{{ f.ioc.id | defang }}</code></td><td>{{ f.risk.coverage.scoring_informative }}/{{ f.risk.coverage.scoring_applicable }}</td><td>{{ f.risk.coverage.informative }}/{{ f.risk.coverage.applicable }}</td><td>{{ f.risk.coverage.freshness }}</td></tr>
+          {% endif %}
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" id="tab-evidence" role="tabpanel" aria-labelledby="btn-tab-evidence">
+    <h2>Evidence &amp; Limitations</h2>
+    <div class="card">
+      <h3>Контрольные суммы входов (SHA256)</h3>
+      <ul>{% for src, sha in input_checksums.items() %}<li><code>{{ src }}</code>: <code>{{ sha or 'недоступен' }}</code></li>{% endfor %}</ul>
+    </div>
+    <div class="card">
+      <h3>Счётчики и ошибки источников</h3>
+      <pre>{{ source_stats_json }}</pre>
+    </div>
+    <div class="card">
+      <h3>Ограничения</h3>
+      <ul>{% for item in report.limitations %}<li>{{ item }}</li>{% endfor %}</ul>
+    </div>
+  </section>
+
+  <section class="panel" id="tab-export" role="tabpanel" aria-labelledby="btn-tab-export">
+    <h2>Экспорт артефактов</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Артефакт</th><th>Статус</th><th>Размер</th><th>SHA256</th></tr></thead>
+        <tbody>
+        {% for art in artifacts %}
+          <tr>
+            <td>{% if art.status == 'generated' %}<a href="{{ art.path }}">{{ art.path }}</a>{% else %}{{ art.path }}{% endif %}</td>
+            <td>{{ art.status }}{% if art.reason %} ({{ art.reason }}){% endif %}</td>
+            <td>{{ art.size_bytes or '—' }}</td>
+            <td><code>{{ art.sha256 or '—' }}</code></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<footer>TMH v{{ version }} · Автономный отчёт без внешних ресурсов и фоновых запросов · Сформирован {{ generated_at }}</footer>
+<script type="application/json" id="tmh-report-data">{{ report_json | safe }}</script>
+<script type="application/json" id="tmh-timeline-data">{{ timeline_json | safe }}</script>
+<script>{{ js | safe }}</script>
+</body>
+</html>

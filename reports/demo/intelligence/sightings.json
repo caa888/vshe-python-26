@@ -1,0 +1,488 @@
+[
+  {
+    "ioc_id": "ip:203.0.113.10",
+    "source": "virustotal",
+    "kind": "last_analysis_date",
+    "timestamp": "2026-12-12T10:00:00+00:00",
+    "time_kind": "analyzed",
+    "reference": "https://example.com/demo/virustotal/203.0.113.10",
+    "description": "virustotal: last_analysis_date (malicious)"
+  },
+  {
+    "ioc_id": "ip:203.0.113.10",
+    "source": "virustotal",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений virustotal: ok"
+  },
+  {
+    "ioc_id": "ip:203.0.113.10",
+    "source": "urlscan",
+    "kind": "scan_date",
+    "timestamp": "2026-12-11T14:20:00+00:00",
+    "time_kind": "analyzed",
+    "reference": "https://urlscan.io/result/00000000-0000-4000-8000-000000000010/",
+    "description": "urlscan: scan_date (malicious)"
+  },
+  {
+    "ioc_id": "ip:203.0.113.10",
+    "source": "urlscan",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений urlscan: ok"
+  },
+  {
+    "ioc_id": "ip:203.0.113.10",
+    "source": "opentip",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений opentip: ok"
+  },
+  {
+    "ioc_id": "ip:203.0.113.10",
+    "source": "hybrid_analysis",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений hybrid_analysis: ok"
+  },
+  {
+    "ioc_id": "ip:203.0.113.10",
+    "source": "otx",
+    "kind": "published",
+    "timestamp": "2026-11-20T12:00:00+00:00",
+    "time_kind": "published",
+    "reference": "https://otx.alienvault.com/indicator/IPv4/203.0.113.10",
+    "description": "otx: published (related)"
+  },
+  {
+    "ioc_id": "ip:203.0.113.10",
+    "source": "otx",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений otx: ok"
+  },
+  {
+    "ioc_id": "ip:203.0.113.10",
+    "source": "threatfox",
+    "kind": "first_seen",
+    "timestamp": "2026-11-18T00:00:00+00:00",
+    "time_kind": "first_seen",
+    "reference": "https://threatfox.abuse.ch/ioc/1/",
+    "description": "threatfox: first_seen (malicious)"
+  },
+  {
+    "ioc_id": "ip:203.0.113.10",
+    "source": "threatfox",
+    "kind": "last_seen",
+    "timestamp": "2026-12-11T00:00:00+00:00",
+    "time_kind": "last_seen",
+    "reference": "https://threatfox.abuse.ch/ioc/1/",
+    "description": "threatfox: last_seen (malicious)"
+  },
+  {
+    "ioc_id": "ip:203.0.113.10",
+    "source": "threatfox",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений threatfox: ok"
+  },
+  {
+    "ioc_id": "ip:198.51.100.20",
+    "source": "virustotal",
+    "kind": "last_analysis_date",
+    "timestamp": "2026-12-11T09:30:00+00:00",
+    "time_kind": "analyzed",
+    "reference": "https://example.com/demo/virustotal/198.51.100.20",
+    "description": "virustotal: last_analysis_date (malicious)"
+  },
+  {
+    "ioc_id": "ip:198.51.100.20",
+    "source": "virustotal",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений virustotal: ok"
+  },
+  {
+    "ioc_id": "ip:198.51.100.20",
+    "source": "urlscan",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений urlscan: not_found"
+  },
+  {
+    "ioc_id": "ip:198.51.100.20",
+    "source": "opentip",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений opentip: ok"
+  },
+  {
+    "ioc_id": "ip:198.51.100.20",
+    "source": "hybrid_analysis",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений hybrid_analysis: not_found"
+  },
+  {
+    "ioc_id": "ip:198.51.100.20",
+    "source": "otx",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений otx: not_found"
+  },
+  {
+    "ioc_id": "ip:198.51.100.20",
+    "source": "threatfox",
+    "kind": "first_seen",
+    "timestamp": "2026-12-01T00:00:00+00:00",
+    "time_kind": "first_seen",
+    "reference": "https://threatfox.abuse.ch/ioc/2/",
+    "description": "threatfox: first_seen (suspicious)"
+  },
+  {
+    "ioc_id": "ip:198.51.100.20",
+    "source": "threatfox",
+    "kind": "last_seen",
+    "timestamp": "2026-12-10T00:00:00+00:00",
+    "time_kind": "last_seen",
+    "reference": "https://threatfox.abuse.ch/ioc/2/",
+    "description": "threatfox: last_seen (suspicious)"
+  },
+  {
+    "ioc_id": "ip:198.51.100.20",
+    "source": "threatfox",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений threatfox: ok"
+  },
+  {
+    "ioc_id": "ip:198.51.100.44",
+    "source": "virustotal",
+    "kind": "last_analysis_date",
+    "timestamp": "2026-12-10T08:15:00+00:00",
+    "time_kind": "analyzed",
+    "reference": "https://example.com/demo/virustotal/198.51.100.44",
+    "description": "virustotal: last_analysis_date (suspicious)"
+  },
+  {
+    "ioc_id": "ip:198.51.100.44",
+    "source": "virustotal",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений virustotal: ok"
+  },
+  {
+    "ioc_id": "ip:198.51.100.44",
+    "source": "urlscan",
+    "kind": "scan_date",
+    "timestamp": "2026-12-10T07:00:00+00:00",
+    "time_kind": "analyzed",
+    "reference": "https://urlscan.io/result/00000000-0000-4000-8000-000000000044/",
+    "description": "urlscan: scan_date (unknown)"
+  },
+  {
+    "ioc_id": "ip:198.51.100.44",
+    "source": "urlscan",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений urlscan: ok"
+  },
+  {
+    "ioc_id": "ip:198.51.100.44",
+    "source": "opentip",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений opentip: ok"
+  },
+  {
+    "ioc_id": "ip:198.51.100.44",
+    "source": "hybrid_analysis",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений hybrid_analysis: not_found"
+  },
+  {
+    "ioc_id": "ip:198.51.100.44",
+    "source": "otx",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений otx: not_found"
+  },
+  {
+    "ioc_id": "ip:198.51.100.44",
+    "source": "threatfox",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений threatfox: not_found"
+  },
+  {
+    "ioc_id": "domain:update-sync.example.com",
+    "source": "virustotal",
+    "kind": "last_analysis_date",
+    "timestamp": "2026-12-12T11:00:00+00:00",
+    "time_kind": "analyzed",
+    "reference": "https://example.com/demo/virustotal/update-sync.example.com",
+    "description": "virustotal: last_analysis_date (benign)"
+  },
+  {
+    "ioc_id": "domain:update-sync.example.com",
+    "source": "virustotal",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений virustotal: ok"
+  },
+  {
+    "ioc_id": "domain:update-sync.example.com",
+    "source": "urlscan",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений urlscan: not_found"
+  },
+  {
+    "ioc_id": "domain:update-sync.example.com",
+    "source": "opentip",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений opentip: ok"
+  },
+  {
+    "ioc_id": "domain:update-sync.example.com",
+    "source": "hybrid_analysis",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений hybrid_analysis: not_found"
+  },
+  {
+    "ioc_id": "domain:update-sync.example.com",
+    "source": "otx",
+    "kind": "published",
+    "timestamp": "2026-12-05T12:00:00+00:00",
+    "time_kind": "published",
+    "reference": "https://otx.alienvault.com/indicator/domain/update-sync.example.com",
+    "description": "otx: published (related)"
+  },
+  {
+    "ioc_id": "domain:update-sync.example.com",
+    "source": "otx",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений otx: ok"
+  },
+  {
+    "ioc_id": "domain:update-sync.example.com",
+    "source": "threatfox",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений threatfox: not_found"
+  },
+  {
+    "ioc_id": "md5:d41d8cd98f00b204e9800998ecf8427e",
+    "source": "virustotal",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений virustotal: not_found"
+  },
+  {
+    "ioc_id": "md5:d41d8cd98f00b204e9800998ecf8427e",
+    "source": "urlscan",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений urlscan: unsupported"
+  },
+  {
+    "ioc_id": "md5:d41d8cd98f00b204e9800998ecf8427e",
+    "source": "opentip",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений opentip: not_found"
+  },
+  {
+    "ioc_id": "md5:d41d8cd98f00b204e9800998ecf8427e",
+    "source": "hybrid_analysis",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений hybrid_analysis: not_found"
+  },
+  {
+    "ioc_id": "md5:d41d8cd98f00b204e9800998ecf8427e",
+    "source": "otx",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений otx: not_found"
+  },
+  {
+    "ioc_id": "md5:d41d8cd98f00b204e9800998ecf8427e",
+    "source": "threatfox",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений threatfox: not_found"
+  },
+  {
+    "ioc_id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709",
+    "source": "virustotal",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений virustotal: not_found"
+  },
+  {
+    "ioc_id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709",
+    "source": "urlscan",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений urlscan: unsupported"
+  },
+  {
+    "ioc_id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709",
+    "source": "opentip",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений opentip: not_found"
+  },
+  {
+    "ioc_id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709",
+    "source": "hybrid_analysis",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений hybrid_analysis: not_found"
+  },
+  {
+    "ioc_id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709",
+    "source": "otx",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений otx: not_found"
+  },
+  {
+    "ioc_id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709",
+    "source": "threatfox",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений threatfox: not_found"
+  },
+  {
+    "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "virustotal",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений virustotal: not_found"
+  },
+  {
+    "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "urlscan",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений urlscan: unsupported"
+  },
+  {
+    "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "opentip",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений opentip: not_found"
+  },
+  {
+    "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "hybrid_analysis",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений hybrid_analysis: not_found"
+  },
+  {
+    "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "otx",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений otx: not_found"
+  },
+  {
+    "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "threatfox",
+    "kind": "retrieved",
+    "timestamp": "2026-12-12T12:00:00+00:00",
+    "time_kind": "retrieved",
+    "reference": null,
+    "description": "Получение сведений threatfox: not_found"
+  }
+]

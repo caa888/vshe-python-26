@@ -1,0 +1,54 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local workspace: keep only empty directory placeholders
+workspace/*
+!workspace/.gitkeep
+!workspace/input/
+!workspace/profiles/
+!workspace/cache/
+!workspace/reports/
+workspace/input/*
+!workspace/input/.gitkeep
+workspace/profiles/*
+!workspace/profiles/.gitkeep
+workspace/cache/*
+!workspace/cache/.gitkeep
+workspace/reports/*
+!workspace/reports/.gitkeep
+
+# GeoIP databases
+*.mmdb
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.eggs/
+
+# Tooling caches and reports
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+*.swp
+
+# Temporary atomic-write files
+*.tmp

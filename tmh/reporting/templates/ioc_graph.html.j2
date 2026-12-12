@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>TMH — IOC Graph ({{ case_id }})</title>
+  <style>{{ css | safe }}
+  #ioc-svg { width: 100%; height: 620px; background: #101822; border: 1px solid var(--border); border-radius: 8px; }
+  [data-theme="light"] #ioc-svg { background: #eef3f8; }
+  .ioc-node { cursor: pointer; }
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <h1>IOC Graph · <code>{{ case_id }}</code></h1>
+  <div class="badges">
+    <a class="action" href="../report.html">← К отчёту</a>
+    <button class="action" id="theme-toggle" type="button">Светлая тема</button>
+  </div>
+</header>
+<main>
+  <div class="controls">
+    <span class="badge">Сплошная линия — direct</span>
+    <span class="badge related">Пунктир / фиолетовый — indirect / related IOC</span>
+    <input type="search" id="ioc-graph-search" placeholder="Поиск узла" aria-label="Поиск узла графа">
+  </div>
+  <div class="split">
+    <svg id="ioc-svg" viewBox="0 0 1100 650" xmlns="http://www.w3.org/2000/svg"><g id="ioc-vp"></g></svg>
+    <div class="card" id="ioc-card"><h3>Узел графа</h3><p class="muted">Выберите узел</p></div>
+  </div>
+</main>
+<script type="application/json" id="tmh-ioc-graph">{{ graph_json | safe }}</script>
+<script>{{ js | safe }}</script>
+<script>
+(function () {
+  var data = JSON.parse(document.getElementById("tmh-ioc-graph").textContent);
+  var vp = document.getElementById("ioc-vp");
+  var card = document.getElementById("ioc-card");
+  var pos = {};
+  data.nodes.forEach(function (n, i) {
+    var cols = Math.max(1, Math.ceil(Math.sqrt(data.nodes.length)));
+    pos[n.id] = { x: 130 + (i % cols) * 220, y: 90 + Math.floor(i / cols) * 130 };
+  });
+  var colors = { critical: "#d64545", high: "#e67e22", medium: "#d4a017", low: "#2e9e5b", related: "#9b59b6", unknown: "#7f8c8d" };
+  data.edges.forEach(function (e) {
+    if (!pos[e.source] || !pos[e.target]) return;
+    var line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    line.setAttribute("x1", pos[e.source].x); line.setAttribute("y1", pos[e.source].y);
+    line.setAttribute("x2", pos[e.target].x); line.setAttribute("y2", pos[e.target].y);
+    line.setAttribute("stroke", e.directness === "direct" ? "#7f8c8d" : "#9b59b6");
+    line.setAttribute("stroke-width", "1.6");
+    if (e.directness !== "direct") line.setAttribute("stroke-dasharray", "5,4");
+    vp.appendChild(line);
+  });
+  var nodes = [];
+  data.nodes.forEach(function (n) {
+    var g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.setAttribute("class", "ioc-node"); g.setAttribute("tabindex", "0");
+    g.setAttribute("transform", "translate(" + pos[n.id].x + "," + pos[n.id].y + ")");
+    var c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    c.setAttribute("r", "32"); c.setAttribute("fill", colors[n.risk_level] || "#7f8c8d"); c.setAttribute("stroke", "#fff");
+    g.appendChild(c);
+    var t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    t.setAttribute("text-anchor", "middle"); t.setAttribute("y", "48"); t.setAttribute("fill", "#e6edf3"); t.setAttribute("font-size", "11");
+    t.textContent = String(n.label).replace(/\./g, "[.]").slice(0, 28); g.appendChild(t);
+    function open() {
+      while (card.firstChild) card.removeChild(card.firstChild);
+      var h = document.createElement("h3"); h.textContent = String(n.id).replace(/\./g, "[.]"); card.appendChild(h);
+      ["kind", "origin", "risk_level", "risk_score"].forEach(function (k) { var p = document.createElement("p"); p.textContent = k + ": " + (n[k] || "—"); card.appendChild(p); });
+    }
+    g.addEventListener("click", open);
+    g.addEventListener("keydown", function (ev) { if (ev.key === "Enter") open(); });
+    vp.appendChild(g); nodes.push({ g: g, n: n });
+  });
+  document.getElementById("ioc-graph-search").addEventListener("input", function (e) {
+    var q = e.target.value.toLowerCase();
+    nodes.forEach(function (x) { x.g.style.display = !q || x.n.id.toLowerCase().indexOf(q) !== -1 ? "" : "none"; });
+  });
+})();
+</script>
+</body>
+</html>

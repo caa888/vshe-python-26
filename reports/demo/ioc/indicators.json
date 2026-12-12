@@ -1,0 +1,154 @@
+{
+  "observed": [
+    {
+      "id": "ip:203.0.113.10",
+      "type": "ip",
+      "value": "203.0.113.10",
+      "origin": "observed",
+      "first_local_seen": "2026-12-12T10:00:30+00:00",
+      "last_local_seen": "2026-12-12T10:02:20+00:00",
+      "evidence_ids": [
+        "eve:eve:5",
+        "eve:eve:7",
+        "eve:eve:9",
+        "eve:eve:11",
+        "eve:eve:12",
+        "eve:eve:13",
+        "eve:eve:14",
+        "eve:eve:15",
+        "eve:eve:16",
+        "eve:eve:17",
+        "eve:eve:18",
+        "eve:eve:19"
+      ]
+    },
+    {
+      "id": "ip:198.51.100.20",
+      "type": "ip",
+      "value": "198.51.100.20",
+      "origin": "observed",
+      "first_local_seen": "2026-12-12T10:03:00+00:00",
+      "last_local_seen": "2026-12-12T10:04:45+00:00",
+      "evidence_ids": [
+        "eve:eve:21",
+        "eve:eve:22",
+        "eve:eve:23",
+        "eve:eve:24",
+        "eve:eve:25",
+        "eve:eve:26",
+        "eve:eve:27",
+        "eve:eve:28"
+      ]
+    },
+    {
+      "id": "ip:198.51.100.44",
+      "type": "ip",
+      "value": "198.51.100.44",
+      "origin": "observed",
+      "first_local_seen": "2026-12-12T10:05:00+00:00",
+      "last_local_seen": "2026-12-12T10:05:48+00:00",
+      "evidence_ids": [
+        "eve:eve:29",
+        "eve:eve:30",
+        "eve:eve:31",
+        "eve:eve:32",
+        "eve:eve:33"
+      ]
+    },
+    {
+      "id": "domain:update-sync.example.com",
+      "type": "domain",
+      "value": "update-sync.example.com",
+      "origin": "observed",
+      "first_local_seen": "2026-12-12T10:00:31+00:00",
+      "last_local_seen": "2026-12-12T10:06:57+00:00",
+      "evidence_ids": [
+        "eve:eve:34",
+        "eve:eve:37",
+        "eve:eve:40",
+        "eve:eve:42",
+        "eve:eve:43",
+        "eve:eve:44",
+        "eve:eve:45",
+        "eve:eve:46",
+        "eve:eve:47",
+        "eve:eve:48",
+        "eve:eve:49",
+        "eve:eve:50",
+        "eve:eve:51",
+        "eve:eve:52",
+        "eve:eve:53",
+        "eve:eve:54",
+        "eve:eve:55",
+        "eve:eve:56",
+        "eve:eve:57",
+        "eve:eve:58",
+        "eve:eve:59",
+        "eve:eve:60",
+        "eve:eve:61",
+        "eve:eve:62",
+        "eve:eve:63",
+        "eve:eve:64",
+        "eve:eve:65",
+        "eve:eve:66",
+        "eve:eve:67",
+        "eve:eve:68",
+        "eve:eve:69",
+        "eve:eve:70",
+        "eve:eve:71",
+        "eve:eve:72",
+        "eve:eve:73",
+        "eve:eve:6",
+        "eve:eve:8",
+        "eve:eve:10"
+      ]
+    },
+    {
+      "id": "md5:d41d8cd98f00b204e9800998ecf8427e",
+      "type": "md5",
+      "value": "d41d8cd98f00b204e9800998ecf8427e",
+      "origin": "observed",
+      "first_local_seen": "2026-12-12T10:02:40+00:00",
+      "last_local_seen": "2026-12-12T10:02:40+00:00",
+      "evidence_ids": [
+        "eve:eve:20"
+      ]
+    },
+    {
+      "id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709",
+      "type": "sha1",
+      "value": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+      "origin": "observed",
+      "first_local_seen": "2026-12-12T10:02:40+00:00",
+      "last_local_seen": "2026-12-12T10:02:40+00:00",
+      "evidence_ids": [
+        "eve:eve:20"
+      ]
+    },
+    {
+      "id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "type": "sha256",
+      "value": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": "observed",
+      "first_local_seen": "2026-12-12T10:02:40+00:00",
+      "last_local_seen": "2026-12-12T10:02:40+00:00",
+      "evidence_ids": [
+        "eve:eve:20"
+      ]
+    }
+  ],
+  "manual": [
+    {
+      "id": "ip:192.0.2.50",
+      "type": "ip",
+      "value": "192.0.2.50",
+      "origin": "manual",
+      "first_local_seen": null,
+      "last_local_seen": null,
+      "evidence_ids": []
+    }
+  ],
+  "related": [
+    "domain:update-sync.example.com"
+  ]
+}

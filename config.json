@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "analysis": {
+    "window_minutes": 60,
+    "dns_window_seconds": 60,
+    "dns_query_threshold": 30,
+    "max_indicators": 20,
+    "max_input_bytes": 104857600,
+    "max_events_per_source": 200000
+  },
+  "risk": {
+    "model": "multi_v1",
+    "medium": 20,
+    "high": 50,
+    "critical": 75
+  },
+  "providers": {
+    "virustotal": true,
+    "urlscan": true,
+    "opentip": true,
+    "hybrid_analysis": true,
+    "otx": true,
+    "threatfox": true
+  },
+  "http": {
+    "connect_timeout_seconds": 5,
+    "read_timeout_seconds": 15,
+    "max_retries": 1,
+    "max_requests_per_run": 100,
+    "max_response_bytes": 5242880
+  },
+  "enrichment": {
+    "cache_ttl_hours": 24,
+    "max_depth": 1,
+    "max_related_per_ioc": 20
+  },
+  "privacy": {
+    "outbound_policy": "allowlist",
+    "allow_full_urls": false,
+    "allow_file_hashes": false
+  },
+  "response": {
+    "simulate_blocking": true,
+    "telegram_enabled": false,
+    "retrospective_days": {
+      "low": 1,
+      "medium": 7,
+      "high": 30,
+      "critical": 90
+    }
+  },
+  "limits": {
+    "graph_nodes": 500,
+    "gif_frames": 120
+  },
+  "output": {
+    "format": "both",
+    "theme": "dark"
+  }
+}

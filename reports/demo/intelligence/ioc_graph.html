@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>TMH — IOC Graph (case-20261212-120000-bbc3fd41)</title>
+  <style>:root {
+  --bg: #0f1419;
+  --panel: #171e26;
+  --panel-alt: #1f2935;
+  --text: #e6edf3;
+  --muted: #8b98a5;
+  --border: #2d3a48;
+  --accent: #4da3ff;
+  --low: #2e9e5b;
+  --medium: #d4a017;
+  --high: #e67e22;
+  --critical: #d64545;
+  --unknown: #7f8c8d;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+}
+[data-theme="light"] {
+  --bg: #f4f6f8;
+  --panel: #ffffff;
+  --panel-alt: #eef2f6;
+  --text: #1c2430;
+  --muted: #5b6875;
+  --border: #d0d7de;
+  --accent: #0969da;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover, a:focus { text-decoration: underline; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+header.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+.topbar h1 { margin: 0; font-size: 18px; }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--panel-alt);
+}
+.badge.low { background: rgba(46,158,91,.18); color: #5bd68d; border-color: var(--low); }
+.badge.medium { background: rgba(212,160,23,.18); color: #f0c040; border-color: var(--medium); }
+.badge.high { background: rgba(230,126,34,.18); color: #ff9f43; border-color: var(--high); }
+.badge.critical { background: rgba(214,69,69,.18); color: #ff6b6b; border-color: var(--critical); }
+.badge.related { background: rgba(155,89,182,.2); color: #c39bd3; border-color: #9b59b6; }
+nav.tabs {
+  display: flex;
+  overflow-x: auto;
+  gap: 4px;
+  padding: 8px 16px 0;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+nav.tabs button {
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  border-bottom: 3px solid transparent;
+  padding: 10px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: 13px;
+}
+nav.tabs button[aria-selected="true"] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+main { padding: 20px; max-width: 1500px; margin: 0 auto; }
+section.panel { display: none; }
+section.panel.active { display: block; }
+h2 { margin-top: 0; font-size: 20px; }
+h3 { font-size: 16px; margin-bottom: 8px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px; }
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+.kpi { font-size: 28px; font-weight: 700; margin: 4px 0; }
+.muted { color: var(--muted); font-size: 12px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; align-items: center; }
+input, select, button.action {
+  background: var(--panel-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-size: 13px;
+}
+button.action { cursor: pointer; }
+button.action:hover { border-color: var(--accent); }
+.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { background: var(--panel-alt); cursor: pointer; user-select: none; position: sticky; top: 0; }
+tr:last-child td { border-bottom: none; }
+tr.row-clickable { cursor: pointer; }
+tr.row-clickable:hover, tr.row-clickable:focus { background: var(--panel-alt); }
+code, pre { font-family: var(--mono); font-size: 12px; }
+code { background: var(--panel-alt); padding: 2px 5px; border-radius: 4px; word-break: break-all; }
+pre {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.split { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr); gap: 16px; }
+@media (max-width: 900px) { .split { grid-template-columns: 1fr; } }
+.svg-map { width: 100%; height: auto; background: #12202e; border-radius: 8px; border: 1px solid var(--border); }
+[data-theme="light"] .svg-map { background: #dce6f0; }
+.svg-map path { fill: #26384a; stroke: #4a6076; stroke-width: 0.4; }
+[data-theme="light"] .svg-map path { fill: #f8fafc; stroke: #94a3b8; }
+.svg-map .marker { cursor: pointer; stroke: #fff; stroke-width: 1; }
+.svg-map .marker:focus { outline: 2px solid var(--accent); }
+.svg-map .arc { fill: none; stroke: var(--critical); stroke-width: 1.2; opacity: .55; }
+.replay-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 10px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+.replay-bar input[type="range"] { flex: 1 1 220px; }
+.event-item { padding: 8px 10px; border-bottom: 1px solid var(--border); display: grid; grid-template-columns: 170px 1fr; gap: 10px; }
+.event-item:last-child { border-bottom: none; }
+.event-item.active { background: rgba(77,163,255,.12); border-left: 3px solid var(--accent); }
+img.chart { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); background: #fff; }
+.notice { padding: 10px 14px; border-left: 4px solid var(--medium); background: rgba(212,160,23,.1); border-radius: 4px; margin-bottom: 12px; }
+footer { padding: 16px 20px; color: var(--muted); font-size: 12px; text-align: center; border-top: 1px solid var(--border); }
+
+  #ioc-svg { width: 100%; height: 620px; background: #101822; border: 1px solid var(--border); border-radius: 8px; }
+  [data-theme="light"] #ioc-svg { background: #eef3f8; }
+  .ioc-node { cursor: pointer; }
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <h1>IOC Graph · <code>case-20261212-120000-bbc3fd41</code></h1>
+  <div class="badges">
+    <a class="action" href="../report.html">← К отчёту</a>
+    <button class="action" id="theme-toggle" type="button">Светлая тема</button>
+  </div>
+</header>
+<main>
+  <div class="controls">
+    <span class="badge">Сплошная линия — direct</span>
+    <span class="badge related">Пунктир / фиолетовый — indirect / related IOC</span>
+    <input type="search" id="ioc-graph-search" placeholder="Поиск узла" aria-label="Поиск узла графа">
+  </div>
+  <div class="split">
+    <svg id="ioc-svg" viewBox="0 0 1100 650" xmlns="http://www.w3.org/2000/svg"><g id="ioc-vp"></g></svg>
+    <div class="card" id="ioc-card"><h3>Узел графа</h3><p class="muted">Выберите узел</p></div>
+  </div>
+</main>
+<script type="application/json" id="tmh-ioc-graph">{"nodes": [{"id": "ip:203.0.113.10", "kind": "ip", "label": "203.0.113.10", "origin": "observed", "risk_level": "critical", "risk_score": 100}, {"id": "host:192.168.8.11", "kind": "host", "label": "host:192.168.8.11", "origin": "internal"}, {"id": "domain:update-sync.example.com", "kind": "domain", "label": "update-sync.example.com", "origin": "observed", "risk_level": "low", "risk_score": 2}, {"id": "ip:198.51.100.20", "kind": "ip", "label": "198.51.100.20", "origin": "observed", "risk_level": "high", "risk_score": 56}, {"id": "host:192.168.8.12", "kind": "host", "label": "host:192.168.8.12", "origin": "internal"}, {"id": "ip:198.51.100.44", "kind": "ip", "label": "198.51.100.44", "origin": "observed", "risk_level": "medium", "risk_score": 25}, {"id": "md5:d41d8cd98f00b204e9800998ecf8427e", "kind": "md5", "label": "d41d8cd98f00b204e9800998ecf8427e", "origin": "observed", "risk_level": "low", "risk_score": 0}, {"id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709", "kind": "sha1", "label": "da39a3ee5e6b4b0d3255bfef95601890afd80709", "origin": "observed", "risk_level": "low", "risk_score": 0}, {"id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "kind": "sha256", "label": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "origin": "observed", "risk_level": "low", "risk_score": 0}, {"id": "ip:192.0.2.50", "kind": "ip", "label": "192.0.2.50", "origin": "manual", "risk_level": "low", "risk_score": 0}], "edges": [{"source": "local", "target": "host:192.168.8.11", "relation_type": "observed_on", "directness": "direct", "reference": null}, {"source": "virustotal", "target": "domain:update-sync.example.com", "relation_type": "resolved_to", "directness": "indirect", "reference": "demo:virustotal:ip:203.0.113.10"}, {"source": "local", "target": "host:192.168.8.11", "relation_type": "observed_on", "directness": "direct", "reference": null}, {"source": "local", "target": "host:192.168.8.12", "relation_type": "observed_on", "directness": "direct", "reference": null}, {"source": "local", "target": "host:192.168.8.11", "relation_type": "observed_on", "directness": "direct", "reference": null}, {"source": "local", "target": "host:192.168.8.11", "relation_type": "observed_on", "directness": "direct", "reference": null}, {"source": "local", "target": "host:192.168.8.11", "relation_type": "observed_on", "directness": "direct", "reference": null}, {"source": "local", "target": "host:192.168.8.11", "relation_type": "observed_on", "directness": "direct", "reference": null}], "truncated": false}</script>
+<script>(function () {
+  "use strict";
+
+  function loadData(id) {
+    var el = document.getElementById(id);
+    if (!el) return null;
+    try { return JSON.parse(el.textContent || "null"); } catch (e) { return null; }
+  }
+
+  function el(tag, attrs, text) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        if (k === "class") node.className = attrs[k];
+        else if (k.slice(0, 2) === "on") node.addEventListener(k.slice(2), attrs[k]);
+        else node.setAttribute(k, attrs[k]);
+      });
+    }
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function initTheme() {
+    var saved = "dark";
+    try { saved = localStorage.getItem("tmh-theme") || "dark"; } catch (e) {}
+    document.documentElement.setAttribute("data-theme", saved);
+    var btn = document.getElementById("theme-toggle");
+    if (btn) {
+      btn.textContent = saved === "dark" ? "Светлая тема" : "Тёмная тема";
+      btn.addEventListener("click", function () {
+        var cur = document.documentElement.getAttribute("data-theme");
+        var next = cur === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        btn.textContent = next === "dark" ? "Светлая тема" : "Тёмная тема";
+        try { localStorage.setItem("tmh-theme", next); } catch (e) {}
+      });
+    }
+  }
+
+  function initTabs() {
+    var tabs = Array.prototype.slice.call(document.querySelectorAll("nav.tabs button"));
+    var panels = Array.prototype.slice.call(document.querySelectorAll("section.panel"));
+    if (!tabs.length) return;
+    function activate(id, focus) {
+      tabs.forEach(function (t) {
+        var on = t.getAttribute("data-target") === id;
+        t.setAttribute("aria-selected", on ? "true" : "false");
+        t.tabIndex = on ? 0 : -1;
+        if (on && focus) t.focus();
+      });
+      panels.forEach(function (p) {
+        p.classList.toggle("active", p.id === id);
+      });
+    }
+    tabs.forEach(function (t, idx) {
+      t.addEventListener("click", function () { activate(t.getAttribute("data-target"), false); });
+      t.addEventListener("keydown", function (ev) {
+        if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") {
+          ev.preventDefault();
+          var next = (idx + (ev.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+          activate(tabs[next].getAttribute("data-target"), true);
+        }
+      });
+    });
+    var hash = window.location.hash.slice(1);
+    var initial = tabs.some(function (t) { return t.getAttribute("data-target") === hash; })
+      ? hash : tabs[0].getAttribute("data-target");
+    activate(initial, false);
+  }
+
+  function defang(s) {
+    return String(s || "").replace(/https:\/\//g, "hxxps://").replace(/http:\/\//g, "hxxp://").replace(/\./g, "[.]");
+  }
+
+  function riskBadge(level) {
+    return el("span", { "class": "badge " + (level || "") }, level || "n/a");
+  }
+
+  function initIOCExplorer() {
+    var data = loadData("tmh-report-data");
+    var tbody = document.getElementById("ioc-tbody");
+    if (!data || !tbody) return;
+    var search = document.getElementById("ioc-search");
+    var levelFilter = document.getElementById("ioc-level-filter");
+    var originFilter = document.getElementById("ioc-origin-filter");
+    var detail = document.getElementById("ioc-detail");
+    var sortKey = "score";
+    var sortDir = -1;
+
+    function getVal(f, key) {
+      if (key === "score") return f.risk ? f.risk.score : 0;
+      if (key === "obs") return f.alert_count + f.anomaly_count;
+      if (key === "ioc") return f.ioc.id;
+      return f.ioc[key] || "";
+    }
+
+    function render() {
+      var q = (search && search.value || "").toLowerCase();
+      var lv = levelFilter ? levelFilter.value : "";
+      var og = originFilter ? originFilter.value : "";
+      var list = (data.findings || []).filter(function (f) {
+        if (lv && (!f.risk || f.risk.level !== lv)) return false;
+        if (og && f.ioc.origin !== og) return false;
+        if (q && f.ioc.id.toLowerCase().indexOf(q) === -1) return false;
+        return true;
+      });
+      list.sort(function (a, b) {
+        var va = getVal(a, sortKey), vb = getVal(b, sortKey);
+        return (va < vb ? -1 : va > vb ? 1 : 0) * sortDir;
+      });
+      while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+      if (!list.length) {
+        var trEmpty = el("tr");
+        var tdEmpty = el("td", { colspan: "8", "class": "muted" }, "Нет IOC, соответствующих фильтру");
+        trEmpty.appendChild(tdEmpty);
+        tbody.appendChild(trEmpty);
+        return;
+      }
+      list.forEach(function (f) {
+        var tr = el("tr", { "class": "row-clickable", tabindex: "0" });
+        var r = f.risk || {};
+        var cov = r.coverage ? (r.coverage.scoring_informative + "/" + r.coverage.scoring_applicable) : "n/a";
+        tr.appendChild(el("td", {}, defang(f.ioc.value)));
+        tr.appendChild(el("td", {}, f.ioc.type));
+        tr.appendChild(el("td", {}, f.ioc.origin));
+        tr.appendChild(el("td", {}, String(f.alert_count)));
+        tr.appendChild(el("td", {}, String(f.anomaly_count)));
+        var tdRisk = el("td");
+        tdRisk.appendChild(riskBadge(r.level));
+        tdRisk.appendChild(document.createTextNode(" " + (r.score !== undefined ? r.score : 0)));
+        tr.appendChild(tdRisk);
+        tr.appendChild(el("td", {}, r.assessment_state || "n/a"));
+        tr.appendChild(el("td", {}, cov));
+        function open() { renderDetail(f); }
+        tr.addEventListener("click", open);
+        tr.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); open(); } });
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderDetail(f) {
+      if (!detail) return;
+      while (detail.firstChild) detail.removeChild(detail.firstChild);
+      var r = f.risk || {};
+      detail.appendChild(el("h3", {}, "Карточка IOC: " + defang(f.ioc.id)));
+      detail.appendChild(el("p", { "class": "muted" }, "Origin: " + f.ioc.origin + " | Первое локальное: " + (f.ioc.first_local_seen || "—") + " | Последнее: " + (f.ioc.last_local_seen || "—")));
+      var scoreP = el("p");
+      scoreP.appendChild(riskBadge(r.level));
+      scoreP.appendChild(document.createTextNode(" Score: " + (r.score || 0) + "/100 (" + (r.model_version || "") + ", " + (r.assessment_state || "") + ")"));
+      detail.appendChild(scoreP);
+      detail.appendChild(el("p", {}, "Основание: " + (r.basis || "—")));
+      if (r.contribution_details && r.contribution_details.length) {
+        var ul = el("ul");
+        r.contribution_details.forEach(function (c) {
+          ul.appendChild(el("li", {}, c.source + ": +" + c.points + " (макс " + c.max_points + ") — " + c.reason));
+        });
+        detail.appendChild(ul);
+      }
+      detail.appendChild(el("h4", {}, "Провайдеры"));
+      var pWrap = el("div", { "class": "table-wrap" });
+      var tbl = el("table");
+      var head = el("tr");
+      ["Провайдер", "Статус", "Вердикт", "Связь", "Кэш"].forEach(function (h) { head.appendChild(el("th", {}, h)); });
+      tbl.appendChild(head);
+      (f.providers || []).forEach(function (p) {
+        var tr = el("tr");
+        tr.appendChild(el("td", {}, p.provider));
+        tr.appendChild(el("td", {}, p.status + (p.error_code ? " (" + p.error_code + ")" : "")));
+        tr.appendChild(el("td", {}, p.verdict));
+        tr.appendChild(el("td", {}, p.directness));
+        tr.appendChild(el("td", {}, p.cache_state));
+        tbl.appendChild(tr);
+      });
+      pWrap.appendChild(tbl);
+      detail.appendChild(pWrap);
+      detail.appendChild(el("p", { "class": "muted" }, "Evidence IDs: " + (f.event_ids || []).join(", ")));
+    }
+
+    if (search) search.addEventListener("input", render);
+    if (levelFilter) levelFilter.addEventListener("change", render);
+    if (originFilter) originFilter.addEventListener("change", render);
+    Array.prototype.forEach.call(document.querySelectorAll("#ioc-table th[data-sort]"), function (th) {
+      th.addEventListener("click", function () {
+        var key = th.getAttribute("data-sort");
+        if (sortKey === key) sortDir = -sortDir; else { sortKey = key; sortDir = -1; }
+        render();
+      });
+    });
+    render();
+  }
+
+  function initReplay() {
+    var timeline = loadData("tmh-timeline-data");
+    var slider = document.getElementById("replay-slider");
+    var list = document.getElementById("replay-events");
+    if (!timeline || !slider || !list) return;
+    var items = (timeline.items || []).filter(function (i) { return i.timestamp; });
+    var idx = items.length ? items.length - 1 : 0;
+    var playing = false;
+    var timer = null;
+    var speedSel = document.getElementById("replay-speed");
+    var modeSel = document.getElementById("replay-mode");
+    var label = document.getElementById("replay-time");
+    var playBtn = document.getElementById("replay-play");
+    slider.max = String(Math.max(0, items.length - 1));
+
+    function render() {
+      while (list.firstChild) list.removeChild(list.firstChild);
+      slider.value = String(idx);
+      var cur = items[idx];
+      if (label) label.textContent = cur ? cur.timestamp : "Нет событий";
+      var cumulative = !modeSel || modeSel.value === "cumulative";
+      var visible = 0;
+      items.forEach(function (item, i) {
+        if (!cumulative && Math.abs(i - idx) > 3) return;
+        if (i > idx && cumulative) return;
+        visible++;
+        var div = el("div", { "class": "event-item" + (i === idx ? " active" : ""), tabindex: "0" });
+        div.appendChild(el("span", { "class": "muted" }, item.timestamp));
+        var body = el("div");
+        body.appendChild(el("strong", {}, "[" + item.kind + "] "));
+        body.appendChild(document.createTextNode(item.description));
+        if (item.evidence_ref) body.appendChild(el("div", { "class": "muted" }, "Источник: " + item.evidence_ref));
+        div.appendChild(body);
+        div.addEventListener("click", function () { idx = i; stop(); render(); });
+        list.appendChild(div);
+      });
+      if (!visible) list.appendChild(el("div", { "class": "notice" }, "Нет событий до выбранной отметки времени"));
+    }
+    function stop() {
+      playing = false;
+      if (timer) clearInterval(timer);
+      timer = null;
+      if (playBtn) playBtn.textContent = "▶ Воспроизвести";
+    }
+    if (playBtn) playBtn.addEventListener("click", function () {
+      if (playing) { stop(); return; }
+      if (!items.length) return;
+      playing = true;
+      playBtn.textContent = "⏸ Пауза";
+      var mult = speedSel ? parseFloat(speedSel.value) : 1;
+      timer = setInterval(function () {
+        if (idx >= items.length - 1) { idx = 0; }
+        else { idx++; }
+        render();
+      }, Math.max(80, 600 / mult));
+    });
+    var prev = document.getElementById("replay-prev");
+    var next = document.getElementById("replay-next");
+    var start = document.getElementById("replay-start");
+    var end = document.getElementById("replay-end");
+    if (prev) prev.addEventListener("click", function () { stop(); idx = Math.max(0, idx - 1); render(); });
+    if (next) next.addEventListener("click", function () { stop(); idx = Math.min(items.length - 1, idx + 1); render(); });
+    if (start) start.addEventListener("click", function () { stop(); idx = 0; render(); });
+    if (end) end.addEventListener("click", function () { stop(); idx = Math.max(0, items.length - 1); render(); });
+    slider.addEventListener("input", function () { stop(); idx = parseInt(slider.value, 10) || 0; render(); });
+    if (modeSel) modeSel.addEventListener("change", render);
+    var jump = document.getElementById("replay-jump");
+    if (jump) jump.addEventListener("click", function () {
+      var inp = document.getElementById("replay-date");
+      if (!inp || !inp.value) return;
+      var target = new Date(inp.value).getTime();
+      if (isNaN(target)) return;
+      stop();
+      idx = 0;
+      items.forEach(function (it, i) { if (new Date(it.timestamp).getTime() <= target) idx = i; });
+      render();
+    });
+    render();
+  }
+
+  function initCopyButtons() {
+    Array.prototype.forEach.call(document.querySelectorAll("button[data-copy-target]"), function (btn) {
+      btn.addEventListener("click", function () {
+        var target = document.getElementById(btn.getAttribute("data-copy-target"));
+        if (!target || !navigator.clipboard) return;
+        navigator.clipboard.writeText(target.textContent || "").then(function () {
+          var old = btn.textContent;
+          btn.textContent = "Скопировано";
+          setTimeout(function () { btn.textContent = old; }, 1500);
+        });
+      });
+    });
+  }
+
+  function initGenericFilter() {
+    var input = document.getElementById("generic-search");
+    var table = document.getElementById("generic-table");
+    if (!input || !table) return;
+    input.addEventListener("input", function () {
+      var q = input.value.toLowerCase();
+      Array.prototype.forEach.call(table.querySelectorAll("tbody tr"), function (tr) {
+        tr.style.display = tr.textContent.toLowerCase().indexOf(q) !== -1 ? "" : "none";
+      });
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    initTheme();
+    initTabs();
+    initIOCExplorer();
+    initReplay();
+    initCopyButtons();
+    initGenericFilter();
+  });
+})();
+</script>
+<script>
+(function () {
+  var data = JSON.parse(document.getElementById("tmh-ioc-graph").textContent);
+  var vp = document.getElementById("ioc-vp");
+  var card = document.getElementById("ioc-card");
+  var pos = {};
+  data.nodes.forEach(function (n, i) {
+    var cols = Math.max(1, Math.ceil(Math.sqrt(data.nodes.length)));
+    pos[n.id] = { x: 130 + (i % cols) * 220, y: 90 + Math.floor(i / cols) * 130 };
+  });
+  var colors = { critical: "#d64545", high: "#e67e22", medium: "#d4a017", low: "#2e9e5b", related: "#9b59b6", unknown: "#7f8c8d" };
+  data.edges.forEach(function (e) {
+    if (!pos[e.source] || !pos[e.target]) return;
+    var line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    line.setAttribute("x1", pos[e.source].x); line.setAttribute("y1", pos[e.source].y);
+    line.setAttribute("x2", pos[e.target].x); line.setAttribute("y2", pos[e.target].y);
+    line.setAttribute("stroke", e.directness === "direct" ? "#7f8c8d" : "#9b59b6");
+    line.setAttribute("stroke-width", "1.6");
+    if (e.directness !== "direct") line.setAttribute("stroke-dasharray", "5,4");
+    vp.appendChild(line);
+  });
+  var nodes = [];
+  data.nodes.forEach(function (n) {
+    var g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.setAttribute("class", "ioc-node"); g.setAttribute("tabindex", "0");
+    g.setAttribute("transform", "translate(" + pos[n.id].x + "," + pos[n.id].y + ")");
+    var c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    c.setAttribute("r", "32"); c.setAttribute("fill", colors[n.risk_level] || "#7f8c8d"); c.setAttribute("stroke", "#fff");
+    g.appendChild(c);
+    var t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    t.setAttribute("text-anchor", "middle"); t.setAttribute("y", "48"); t.setAttribute("fill", "#e6edf3"); t.setAttribute("font-size", "11");
+    t.textContent = String(n.label).replace(/\./g, "[.]").slice(0, 28); g.appendChild(t);
+    function open() {
+      while (card.firstChild) card.removeChild(card.firstChild);
+      var h = document.createElement("h3"); h.textContent = String(n.id).replace(/\./g, "[.]"); card.appendChild(h);
+      ["kind", "origin", "risk_level", "risk_score"].forEach(function (k) { var p = document.createElement("p"); p.textContent = k + ": " + (n[k] || "—"); card.appendChild(p); });
+    }
+    g.addEventListener("click", open);
+    g.addEventListener("keydown", function (ev) { if (ev.key === "Enter") open(); });
+    vp.appendChild(g); nodes.push({ g: g, n: n });
+  });
+  document.getElementById("ioc-graph-search").addEventListener("input", function (e) {
+    var q = e.target.value.toLowerCase();
+    nodes.forEach(function (x) { x.g.style.display = !q || x.n.id.toLowerCase().indexOf(q) !== -1 ? "" : "none"; });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>TMH — Timeline & Replay ({{ case_id }})</title>
+  <style>{{ css | safe }}</style>
+</head>
+<body>
+<header class="topbar">
+  <h1>Timeline &amp; Replay · <code>{{ case_id }}</code></h1>
+  <div class="badges">
+    <a class="action" href="../report.html">← К отчёту</a>
+    <button class="action" id="theme-toggle" type="button">Светлая тема</button>
+  </div>
+</header>
+<main>
+  <p class="muted">Окно захвата: {{ timeline.capture_start }} — {{ timeline.capture_end }} ({{ timeline.timezone }}). TI enrichment — время анализа, не момент атаки.</p>
+  <div class="replay-bar">
+    <button class="action" id="replay-start" type="button">⏮</button>
+    <button class="action" id="replay-prev" type="button">◀</button>
+    <button class="action" id="replay-play" type="button">▶ Воспроизвести</button>
+    <button class="action" id="replay-next" type="button">▶|</button>
+    <button class="action" id="replay-end" type="button">⏭</button>
+    <input type="range" id="replay-slider" min="0" max="0" value="0" aria-label="Ползунок времени">
+    <select id="replay-speed"><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option><option value="5">5x</option></select>
+    <select id="replay-mode"><option value="cumulative">Накопление</option><option value="window">Текущее окно</option></select>
+  </div>
+  <div class="replay-bar">
+    <input type="datetime-local" id="replay-date">
+    <button class="action" id="replay-jump" type="button">Перейти к дате</button>
+    <strong id="replay-time"></strong>
+  </div>
+  <div class="card" id="replay-events"></div>
+</main>
+<script type="application/json" id="tmh-timeline-data">{{ timeline_json | safe }}</script>
+<script>{{ js | safe }}</script>
+</body>
+</html>

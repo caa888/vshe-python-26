@@ -1,0 +1,3352 @@
+[
+  {
+    "ioc": {
+      "id": "ip:203.0.113.10",
+      "type": "ip",
+      "value": "203.0.113.10",
+      "origin": "observed",
+      "first_local_seen": "2026-12-12T10:00:30+00:00",
+      "last_local_seen": "2026-12-12T10:02:20+00:00",
+      "evidence_ids": [
+        "eve:eve:5",
+        "eve:eve:7",
+        "eve:eve:9",
+        "eve:eve:11",
+        "eve:eve:12",
+        "eve:eve:13",
+        "eve:eve:14",
+        "eve:eve:15",
+        "eve:eve:16",
+        "eve:eve:17",
+        "eve:eve:18",
+        "eve:eve:19"
+      ]
+    },
+    "event_ids": [
+      "eve:eve:5",
+      "eve:eve:7",
+      "eve:eve:9",
+      "eve:eve:11",
+      "eve:eve:12",
+      "eve:eve:13",
+      "eve:eve:14",
+      "eve:eve:15",
+      "eve:eve:16",
+      "eve:eve:17",
+      "eve:eve:18",
+      "eve:eve:19"
+    ],
+    "host_ids": [
+      "host:192.168.8.11"
+    ],
+    "alert_count": 12,
+    "anomaly_count": 0,
+    "severity": 1,
+    "providers": [
+      {
+        "provider": "virustotal",
+        "ioc_id": "ip:203.0.113.10",
+        "status": "ok",
+        "verdict": "malicious",
+        "directness": "direct",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": "2026-12-12T10:00:00+00:00",
+        "evidence_ids": [
+          "demo:virustotal:ip:203.0.113.10"
+        ],
+        "details": {
+          "last_analysis_date": "2026-12-12T10:00:00+00:00",
+          "fixture": true,
+          "permalink": "https://example.com/demo/virustotal/203.0.113.10",
+          "last_analysis_stats": {
+            "malicious": 8,
+            "suspicious": 0,
+            "harmless": 55,
+            "undetected": 29
+          }
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": [
+          {
+            "ioc": {
+              "id": "domain:update-sync.example.com",
+              "type": "domain",
+              "value": "update-sync.example.com",
+              "origin": "related",
+              "first_local_seen": null,
+              "last_local_seen": null,
+              "evidence_ids": []
+            },
+            "relation_type": "resolved_to",
+            "directness": "indirect",
+            "reference": "https://example.com/demo/virustotal/203.0.113.10",
+            "observed_at": null
+          }
+        ]
+      },
+      {
+        "provider": "urlscan",
+        "ioc_id": "ip:203.0.113.10",
+        "status": "ok",
+        "verdict": "malicious",
+        "directness": "direct",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [
+          "demo:urlscan:ip:203.0.113.10"
+        ],
+        "details": {
+          "report_verdicts": [
+            "malicious",
+            "malicious"
+          ],
+          "scan_date": "2026-12-11T14:20:00+00:00",
+          "permalink": "https://urlscan.io/result/00000000-0000-4000-8000-000000000010/",
+          "fixture": true
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "opentip",
+        "ioc_id": "ip:203.0.113.10",
+        "status": "ok",
+        "verdict": "malicious",
+        "directness": "direct",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [
+          "demo:opentip:ip:203.0.113.10"
+        ],
+        "details": {
+          "zone": "red",
+          "fixture": true,
+          "permalink": "https://example.com/demo/opentip/203.0.113.10"
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "hybrid_analysis",
+        "ioc_id": "ip:203.0.113.10",
+        "status": "ok",
+        "verdict": "malicious",
+        "directness": "direct",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [
+          "demo:hybrid_analysis:ip:203.0.113.10"
+        ],
+        "details": {
+          "report_verdicts": [
+            "malicious",
+            "suspicious"
+          ],
+          "analyzed_at": "2026-12-09T16:45:00+00:00",
+          "permalink": "https://www.hybrid-analysis.com/sample/0000000000000000000000000000000000000000000000000000000000000010",
+          "malware_families": [
+            "demo_loader"
+          ],
+          "fixture": true
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "otx",
+        "ioc_id": "ip:203.0.113.10",
+        "status": "ok",
+        "verdict": "related",
+        "directness": "direct",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [
+          "demo:otx:ip:203.0.113.10"
+        ],
+        "details": {
+          "pulse_count": 3,
+          "pulses": [
+            {
+              "id": "demo-pulse-1",
+              "name": "DEMO Synthetic C2 Infrastructure",
+              "author": "demo_analyst",
+              "created": "2026-11-20T12:00:00+00:00",
+              "modified": "2026-12-01T12:00:00+00:00",
+              "tags": [
+                "demo",
+                "synthetic"
+              ]
+            }
+          ],
+          "published_at": "2026-11-20T12:00:00+00:00",
+          "permalink": "https://otx.alienvault.com/indicator/IPv4/203.0.113.10",
+          "fixture": true
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "threatfox",
+        "ioc_id": "ip:203.0.113.10",
+        "status": "ok",
+        "verdict": "malicious",
+        "directness": "direct",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [
+          "demo:threatfox:ip:203.0.113.10"
+        ],
+        "details": {
+          "confidence_level": 100,
+          "malware_families": [
+            "DemoBot"
+          ],
+          "first_seen": "2026-11-18T00:00:00+00:00",
+          "last_seen": "2026-12-11T00:00:00+00:00",
+          "permalink": "https://threatfox.abuse.ch/ioc/1/",
+          "fixture": true
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      }
+    ],
+    "sightings": [
+      {
+        "ioc_id": "ip:203.0.113.10",
+        "source": "virustotal",
+        "kind": "last_analysis_date",
+        "timestamp": "2026-12-12T10:00:00+00:00",
+        "time_kind": "analyzed",
+        "reference": "https://example.com/demo/virustotal/203.0.113.10",
+        "description": "virustotal: last_analysis_date (malicious)"
+      },
+      {
+        "ioc_id": "ip:203.0.113.10",
+        "source": "virustotal",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений virustotal: ok"
+      },
+      {
+        "ioc_id": "ip:203.0.113.10",
+        "source": "urlscan",
+        "kind": "scan_date",
+        "timestamp": "2026-12-11T14:20:00+00:00",
+        "time_kind": "analyzed",
+        "reference": "https://urlscan.io/result/00000000-0000-4000-8000-000000000010/",
+        "description": "urlscan: scan_date (malicious)"
+      },
+      {
+        "ioc_id": "ip:203.0.113.10",
+        "source": "urlscan",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений urlscan: ok"
+      },
+      {
+        "ioc_id": "ip:203.0.113.10",
+        "source": "opentip",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений opentip: ok"
+      },
+      {
+        "ioc_id": "ip:203.0.113.10",
+        "source": "hybrid_analysis",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений hybrid_analysis: ok"
+      },
+      {
+        "ioc_id": "ip:203.0.113.10",
+        "source": "otx",
+        "kind": "published",
+        "timestamp": "2026-11-20T12:00:00+00:00",
+        "time_kind": "published",
+        "reference": "https://otx.alienvault.com/indicator/IPv4/203.0.113.10",
+        "description": "otx: published (related)"
+      },
+      {
+        "ioc_id": "ip:203.0.113.10",
+        "source": "otx",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений otx: ok"
+      },
+      {
+        "ioc_id": "ip:203.0.113.10",
+        "source": "threatfox",
+        "kind": "first_seen",
+        "timestamp": "2026-11-18T00:00:00+00:00",
+        "time_kind": "first_seen",
+        "reference": "https://threatfox.abuse.ch/ioc/1/",
+        "description": "threatfox: first_seen (malicious)"
+      },
+      {
+        "ioc_id": "ip:203.0.113.10",
+        "source": "threatfox",
+        "kind": "last_seen",
+        "timestamp": "2026-12-11T00:00:00+00:00",
+        "time_kind": "last_seen",
+        "reference": "https://threatfox.abuse.ch/ioc/1/",
+        "description": "threatfox: last_seen (malicious)"
+      },
+      {
+        "ioc_id": "ip:203.0.113.10",
+        "source": "threatfox",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений threatfox: ok"
+      }
+    ],
+    "relationships": [
+      {
+        "from_id": "ip:203.0.113.10",
+        "to_id": "domain:update-sync.example.com",
+        "relation_type": "resolved_to",
+        "source": "virustotal",
+        "directness": "indirect",
+        "observed_at": null,
+        "evidence_ids": [
+          "demo:virustotal:ip:203.0.113.10"
+        ]
+      },
+      {
+        "from_id": "ip:203.0.113.10",
+        "to_id": "host:192.168.8.11",
+        "relation_type": "observed_on",
+        "source": "local",
+        "directness": "direct",
+        "observed_at": "2026-12-12T10:02:20+00:00",
+        "evidence_ids": [
+          "eve:eve:5",
+          "eve:eve:7",
+          "eve:eve:9",
+          "eve:eve:11",
+          "eve:eve:12",
+          "eve:eve:13",
+          "eve:eve:14",
+          "eve:eve:15",
+          "eve:eve:16",
+          "eve:eve:17",
+          "eve:eve:18",
+          "eve:eve:19"
+        ]
+      }
+    ],
+    "risk": {
+      "score": 100,
+      "level": "critical",
+      "assessment_state": "complete",
+      "model_version": "multi_v1",
+      "contributions": {
+        "suricata": 30,
+        "virustotal": 25,
+        "opentip": 20,
+        "urlscan": 10,
+        "hybrid_analysis": 15,
+        "otx": 0,
+        "threatfox": 0
+      },
+      "contribution_details": [
+        {
+          "source": "suricata",
+          "points": 30,
+          "max_points": 30,
+          "reason": "N=12 (min(2N,20)=20) + severity 1 (10)"
+        },
+        {
+          "source": "virustotal",
+          "points": 25,
+          "max_points": 25,
+          "reason": "direct VT: M=8, P=0 -> min(5M+2P,25)=25"
+        },
+        {
+          "source": "opentip",
+          "points": 20,
+          "max_points": 20,
+          "reason": "подтверждённая зона OpenTIP red -> 20"
+        },
+        {
+          "source": "urlscan",
+          "points": 10,
+          "max_points": 10,
+          "reason": "максимум по 2 релевантным отчётам (direct) -> 10"
+        },
+        {
+          "source": "hybrid_analysis",
+          "points": 15,
+          "max_points": 15,
+          "reason": "максимум по 2 отчётам (direct) -> 15"
+        },
+        {
+          "source": "otx",
+          "points": 0,
+          "max_points": 0,
+          "reason": "контекст (ok/related) — в score v1 не входит"
+        },
+        {
+          "source": "threatfox",
+          "points": 0,
+          "max_points": 0,
+          "reason": "контекст (ok/malicious) — в score v1 не входит"
+        }
+      ],
+      "coverage": {
+        "configured": 6,
+        "applicable": 6,
+        "attempted": 6,
+        "successful": 6,
+        "informative": 6,
+        "scoring_configured": 4,
+        "scoring_applicable": 4,
+        "scoring_attempted": 4,
+        "scoring_successful": 4,
+        "scoring_informative": 4,
+        "freshness": "fresh"
+      },
+      "basis": "Полнота в рамках применимых источников: 4/4 scoring-источников информативны"
+    },
+    "recommendations": [
+      {
+        "id": "hunt-sysmon-ip:203.0.113.10",
+        "ioc_id": "ip:203.0.113.10",
+        "target_system": "Windows / Sysmon",
+        "purpose": "Проверка сетевых соединений, DNS-запросов и создания процессов с IOC",
+        "period_start": "2026-09-13T10:02:20+00:00",
+        "period_end": "2026-12-12T11:02:20+00:00",
+        "required_audit": "Sysmon Event ID 1, 3, 22 (при включённом сетевом аудите)",
+        "query_example": "Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational'; Id=3, 22} | Where-Object { $_.Message -like '*203.0.113.10*' } | Select-Object TimeCreated, Id, Message",
+        "expected_fields": "UtcTime, EventID, SourceIp, DestinationIp, DestinationHostname, QueryName, Image, Hashes",
+        "interpretation": "Сопоставить родительский процесс и учётную запись; одиночный DNS-запрос не доказывает компрометацию",
+        "limitations": "Требуется установленный Sysmon и достаточный срок хранения журнала",
+        "references": [
+          "https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon"
+        ]
+      },
+      {
+        "id": "hunt-ad-ip:203.0.113.10",
+        "ioc_id": "ip:203.0.113.10",
+        "target_system": "Active Directory / Windows Security Log",
+        "purpose": "Проверка интерактивных и сетевых входов, Kerberos TGT/TGS с узла-источника",
+        "period_start": "2026-09-13T10:02:20+00:00",
+        "period_end": "2026-12-12T11:02:20+00:00",
+        "required_audit": "Audit Logon Events (4624/4625), Audit Kerberos Service Ticket Operations (4768/4769)",
+        "query_example": "Get-WinEvent -FilterHashtable @{LogName=\"Security\"; Id=4624,4625,4768,4769} | Where-Object { $_.Message -like \"*203.0.113.10*\" }",
+        "expected_fields": "EventID, IpAddress, TargetUserName, ServiceName, LogonType, TimeCreated",
+        "interpretation": "Множественные 4625 после IOC — повод проверить перебор/использование учётных данных",
+        "limitations": "XML-поля различаются между версиями Windows Server; проверить схему события",
+        "references": [
+          "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4624"
+        ]
+      },
+      {
+        "id": "hunt-linux-ip:203.0.113.10",
+        "ioc_id": "ip:203.0.113.10",
+        "target_system": "Linux (journald / auditd)",
+        "purpose": "Проверка системных журналов и текущих сетевых соединений",
+        "period_start": "2026-09-13T10:02:20+00:00",
+        "period_end": "2026-12-12T11:02:20+00:00",
+        "required_audit": "journald, auditd (при наличии правил сетевого аудита)",
+        "query_example": "journalctl --since '2026-09-13T10:02:20+00:00' --until '2026-12-12T11:02:20+00:00' --no-pager | grep -F -- '203.0.113.10'; ss -tunap",
+        "expected_fields": "_SYSTEMD_UNIT, _PID, _COMM, MESSAGE, timestamp",
+        "interpretation": "Команды не выполняются TMH; ss показывает только текущее состояние",
+        "limitations": "Ретроспектива ограничена глубиной journald/auditd",
+        "references": [
+          "https://www.freedesktop.org/software/systemd/man/latest/journalctl.html"
+        ]
+      },
+      {
+        "id": "hunt-netsec-ip:203.0.113.10",
+        "ioc_id": "ip:203.0.113.10",
+        "target_system": "Firewall / Proxy / DNS / Suricata / Zeek",
+        "purpose": "Сопоставление адресов, NAT-сессий, URL и DNS-запросов",
+        "period_start": "2026-09-13T10:02:20+00:00",
+        "period_end": "2026-12-12T11:02:20+00:00",
+        "required_audit": "Экспорт журналов perimeter DNS/Proxy/Firewall/IDS",
+        "query_example": "index=network \"203.0.113.10\" earliest=1789293740 latest=1797073340",
+        "expected_fields": "src_ip, dst_ip, nat_ip, user, url, dns_query, action, _time",
+        "interpretation": "Учитывать NAT и время сенсора; проверить направление соединения",
+        "limitations": "Период ограничен retention периметровых журналов",
+        "references": [
+          "https://docs.splunk.com/Documentation/Splunk/latest/SearchReference"
+        ]
+      },
+      {
+        "id": "hunt-siem-ip:203.0.113.10",
+        "ioc_id": "ip:203.0.113.10",
+        "target_system": "Elastic/OpenSearch / EDR",
+        "purpose": "Поиск IOC в нормализованных событиях SIEM/EDR",
+        "period_start": "2026-09-13T10:02:20+00:00",
+        "period_end": "2026-12-12T11:02:20+00:00",
+        "required_audit": "Доступ на чтение индексов SIEM/EDR",
+        "query_example": "\"203.0.113.10\" AND @timestamp:[2026-09-13T10:02:20+00:00 TO 2026-12-12T11:02:20+00:00]",
+        "expected_fields": "@timestamp, source.ip, destination.ip, dns.question.name, url.full, event.action",
+        "interpretation": "Сопоставление полей ECS; для MaxPatrol/Wazuh адаптировать синтаксис под схему",
+        "limitations": "Названия полей зависят от схемы парсинга",
+        "references": [
+          "https://www.elastic.co/guide/en/ecs/current/index.html"
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "type": "log",
+        "planned_at": "2026-12-12T12:00:00+00:00",
+        "completed_at": "2026-12-12T12:00:00+00:00",
+        "status": "executed",
+        "error_code": null,
+        "simulated": false,
+        "reason": "Запись в отчёт и журнал: уровень critical, score 100",
+        "notification_status": "not_requested"
+      },
+      {
+        "type": "console_warning",
+        "planned_at": "2026-12-12T12:00:00+00:00",
+        "completed_at": "2026-12-12T12:00:00+00:00",
+        "status": "executed",
+        "error_code": null,
+        "simulated": false,
+        "reason": "Предупреждение в консоли: ip:203.0.113.10 -> critical",
+        "notification_status": "not_requested"
+      },
+      {
+        "type": "notify",
+        "planned_at": "2026-12-12T12:00:00+00:00",
+        "completed_at": null,
+        "status": "simulated",
+        "error_code": null,
+        "simulated": true,
+        "reason": "Уведомление пропущено: требуется --notify и telegram_enabled=true; фактический статус: simulated_demo_offline",
+        "notification_status": "simulated_demo_offline"
+      },
+      {
+        "type": "simulate_block",
+        "planned_at": "2026-12-12T12:00:00+00:00",
+        "completed_at": "2026-12-12T12:00:00+00:00",
+        "status": "simulated",
+        "error_code": null,
+        "simulated": true,
+        "reason": "ИМИТАЦИЯ: блокировка IP ip:203.0.113.10 в локальной политике (сетевое состояние не изменяется)",
+        "notification_status": "not_requested"
+      }
+    ]
+  },
+  {
+    "ioc": {
+      "id": "ip:198.51.100.20",
+      "type": "ip",
+      "value": "198.51.100.20",
+      "origin": "observed",
+      "first_local_seen": "2026-12-12T10:03:00+00:00",
+      "last_local_seen": "2026-12-12T10:04:45+00:00",
+      "evidence_ids": [
+        "eve:eve:21",
+        "eve:eve:22",
+        "eve:eve:23",
+        "eve:eve:24",
+        "eve:eve:25",
+        "eve:eve:26",
+        "eve:eve:27",
+        "eve:eve:28"
+      ]
+    },
+    "event_ids": [
+      "eve:eve:21",
+      "eve:eve:22",
+      "eve:eve:23",
+      "eve:eve:24",
+      "eve:eve:25",
+      "eve:eve:26",
+      "eve:eve:27",
+      "eve:eve:28"
+    ],
+    "host_ids": [
+      "host:192.168.8.12"
+    ],
+    "alert_count": 8,
+    "anomaly_count": 0,
+    "severity": 1,
+    "providers": [
+      {
+        "provider": "virustotal",
+        "ioc_id": "ip:198.51.100.20",
+        "status": "ok",
+        "verdict": "malicious",
+        "directness": "direct",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": "2026-12-11T09:30:00+00:00",
+        "evidence_ids": [
+          "demo:virustotal:ip:198.51.100.20"
+        ],
+        "details": {
+          "last_analysis_date": "2026-12-11T09:30:00+00:00",
+          "fixture": true,
+          "permalink": "https://example.com/demo/virustotal/198.51.100.20",
+          "last_analysis_stats": {
+            "malicious": 2,
+            "suspicious": 0,
+            "harmless": 60,
+            "undetected": 30
+          }
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "urlscan",
+        "ioc_id": "ip:198.51.100.20",
+        "status": "not_found",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {
+          "fixture": true
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "opentip",
+        "ioc_id": "ip:198.51.100.20",
+        "status": "ok",
+        "verdict": "malicious",
+        "directness": "direct",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [
+          "demo:opentip:ip:198.51.100.20"
+        ],
+        "details": {
+          "zone": "red",
+          "fixture": true,
+          "permalink": "https://example.com/demo/opentip/198.51.100.20"
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "hybrid_analysis",
+        "ioc_id": "ip:198.51.100.20",
+        "status": "not_found",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {
+          "fixture": true
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "otx",
+        "ioc_id": "ip:198.51.100.20",
+        "status": "not_found",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {
+          "fixture": true
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "threatfox",
+        "ioc_id": "ip:198.51.100.20",
+        "status": "ok",
+        "verdict": "suspicious",
+        "directness": "direct",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [
+          "demo:threatfox:ip:198.51.100.20"
+        ],
+        "details": {
+          "confidence_level": 50,
+          "malware_families": [],
+          "first_seen": "2026-12-01T00:00:00+00:00",
+          "last_seen": "2026-12-10T00:00:00+00:00",
+          "permalink": "https://threatfox.abuse.ch/ioc/2/",
+          "fixture": true
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      }
+    ],
+    "sightings": [
+      {
+        "ioc_id": "ip:198.51.100.20",
+        "source": "virustotal",
+        "kind": "last_analysis_date",
+        "timestamp": "2026-12-11T09:30:00+00:00",
+        "time_kind": "analyzed",
+        "reference": "https://example.com/demo/virustotal/198.51.100.20",
+        "description": "virustotal: last_analysis_date (malicious)"
+      },
+      {
+        "ioc_id": "ip:198.51.100.20",
+        "source": "virustotal",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений virustotal: ok"
+      },
+      {
+        "ioc_id": "ip:198.51.100.20",
+        "source": "urlscan",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений urlscan: not_found"
+      },
+      {
+        "ioc_id": "ip:198.51.100.20",
+        "source": "opentip",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений opentip: ok"
+      },
+      {
+        "ioc_id": "ip:198.51.100.20",
+        "source": "hybrid_analysis",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений hybrid_analysis: not_found"
+      },
+      {
+        "ioc_id": "ip:198.51.100.20",
+        "source": "otx",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений otx: not_found"
+      },
+      {
+        "ioc_id": "ip:198.51.100.20",
+        "source": "threatfox",
+        "kind": "first_seen",
+        "timestamp": "2026-12-01T00:00:00+00:00",
+        "time_kind": "first_seen",
+        "reference": "https://threatfox.abuse.ch/ioc/2/",
+        "description": "threatfox: first_seen (suspicious)"
+      },
+      {
+        "ioc_id": "ip:198.51.100.20",
+        "source": "threatfox",
+        "kind": "last_seen",
+        "timestamp": "2026-12-10T00:00:00+00:00",
+        "time_kind": "last_seen",
+        "reference": "https://threatfox.abuse.ch/ioc/2/",
+        "description": "threatfox: last_seen (suspicious)"
+      },
+      {
+        "ioc_id": "ip:198.51.100.20",
+        "source": "threatfox",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений threatfox: ok"
+      }
+    ],
+    "relationships": [
+      {
+        "from_id": "ip:198.51.100.20",
+        "to_id": "host:192.168.8.12",
+        "relation_type": "observed_on",
+        "source": "local",
+        "directness": "direct",
+        "observed_at": "2026-12-12T10:04:45+00:00",
+        "evidence_ids": [
+          "eve:eve:21",
+          "eve:eve:22",
+          "eve:eve:23",
+          "eve:eve:24",
+          "eve:eve:25",
+          "eve:eve:26",
+          "eve:eve:27",
+          "eve:eve:28"
+        ]
+      }
+    ],
+    "risk": {
+      "score": 56,
+      "level": "high",
+      "assessment_state": "complete",
+      "model_version": "multi_v1",
+      "contributions": {
+        "suricata": 26,
+        "virustotal": 10,
+        "opentip": 20,
+        "urlscan": 0,
+        "hybrid_analysis": 0,
+        "otx": 0,
+        "threatfox": 0
+      },
+      "contribution_details": [
+        {
+          "source": "suricata",
+          "points": 26,
+          "max_points": 30,
+          "reason": "N=8 (min(2N,20)=16) + severity 1 (10)"
+        },
+        {
+          "source": "virustotal",
+          "points": 10,
+          "max_points": 25,
+          "reason": "direct VT: M=2, P=0 -> min(5M+2P,25)=10"
+        },
+        {
+          "source": "opentip",
+          "points": 20,
+          "max_points": 20,
+          "reason": "подтверждённая зона OpenTIP red -> 20"
+        },
+        {
+          "source": "urlscan",
+          "points": 0,
+          "max_points": 10,
+          "reason": "объект не найден (not_found), вердикт unknown"
+        },
+        {
+          "source": "hybrid_analysis",
+          "points": 0,
+          "max_points": 15,
+          "reason": "объект не найден (not_found), вердикт unknown"
+        },
+        {
+          "source": "otx",
+          "points": 0,
+          "max_points": 0,
+          "reason": "контекст (not_found/unknown) — в score v1 не входит"
+        },
+        {
+          "source": "threatfox",
+          "points": 0,
+          "max_points": 0,
+          "reason": "контекст (ok/suspicious) — в score v1 не входит"
+        }
+      ],
+      "coverage": {
+        "configured": 6,
+        "applicable": 6,
+        "attempted": 6,
+        "successful": 6,
+        "informative": 6,
+        "scoring_configured": 4,
+        "scoring_applicable": 4,
+        "scoring_attempted": 4,
+        "scoring_successful": 4,
+        "scoring_informative": 4,
+        "freshness": "fresh"
+      },
+      "basis": "Полнота в рамках применимых источников: 4/4 scoring-источников информативны"
+    },
+    "recommendations": [
+      {
+        "id": "hunt-sysmon-ip:198.51.100.20",
+        "ioc_id": "ip:198.51.100.20",
+        "target_system": "Windows / Sysmon",
+        "purpose": "Проверка сетевых соединений, DNS-запросов и создания процессов с IOC",
+        "period_start": "2026-11-12T10:04:45+00:00",
+        "period_end": "2026-12-12T11:04:45+00:00",
+        "required_audit": "Sysmon Event ID 1, 3, 22 (при включённом сетевом аудите)",
+        "query_example": "Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational'; Id=3, 22} | Where-Object { $_.Message -like '*198.51.100.20*' } | Select-Object TimeCreated, Id, Message",
+        "expected_fields": "UtcTime, EventID, SourceIp, DestinationIp, DestinationHostname, QueryName, Image, Hashes",
+        "interpretation": "Сопоставить родительский процесс и учётную запись; одиночный DNS-запрос не доказывает компрометацию",
+        "limitations": "Требуется установленный Sysmon и достаточный срок хранения журнала",
+        "references": [
+          "https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon"
+        ]
+      },
+      {
+        "id": "hunt-ad-ip:198.51.100.20",
+        "ioc_id": "ip:198.51.100.20",
+        "target_system": "Active Directory / Windows Security Log",
+        "purpose": "Проверка интерактивных и сетевых входов, Kerberos TGT/TGS с узла-источника",
+        "period_start": "2026-11-12T10:04:45+00:00",
+        "period_end": "2026-12-12T11:04:45+00:00",
+        "required_audit": "Audit Logon Events (4624/4625), Audit Kerberos Service Ticket Operations (4768/4769)",
+        "query_example": "Get-WinEvent -FilterHashtable @{LogName=\"Security\"; Id=4624,4625,4768,4769} | Where-Object { $_.Message -like \"*198.51.100.20*\" }",
+        "expected_fields": "EventID, IpAddress, TargetUserName, ServiceName, LogonType, TimeCreated",
+        "interpretation": "Множественные 4625 после IOC — повод проверить перебор/использование учётных данных",
+        "limitations": "XML-поля различаются между версиями Windows Server; проверить схему события",
+        "references": [
+          "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4624"
+        ]
+      },
+      {
+        "id": "hunt-linux-ip:198.51.100.20",
+        "ioc_id": "ip:198.51.100.20",
+        "target_system": "Linux (journald / auditd)",
+        "purpose": "Проверка системных журналов и текущих сетевых соединений",
+        "period_start": "2026-11-12T10:04:45+00:00",
+        "period_end": "2026-12-12T11:04:45+00:00",
+        "required_audit": "journald, auditd (при наличии правил сетевого аудита)",
+        "query_example": "journalctl --since '2026-11-12T10:04:45+00:00' --until '2026-12-12T11:04:45+00:00' --no-pager | grep -F -- '198.51.100.20'; ss -tunap",
+        "expected_fields": "_SYSTEMD_UNIT, _PID, _COMM, MESSAGE, timestamp",
+        "interpretation": "Команды не выполняются TMH; ss показывает только текущее состояние",
+        "limitations": "Ретроспектива ограничена глубиной journald/auditd",
+        "references": [
+          "https://www.freedesktop.org/software/systemd/man/latest/journalctl.html"
+        ]
+      },
+      {
+        "id": "hunt-netsec-ip:198.51.100.20",
+        "ioc_id": "ip:198.51.100.20",
+        "target_system": "Firewall / Proxy / DNS / Suricata / Zeek",
+        "purpose": "Сопоставление адресов, NAT-сессий, URL и DNS-запросов",
+        "period_start": "2026-11-12T10:04:45+00:00",
+        "period_end": "2026-12-12T11:04:45+00:00",
+        "required_audit": "Экспорт журналов perimeter DNS/Proxy/Firewall/IDS",
+        "query_example": "index=network \"198.51.100.20\" earliest=1794477885 latest=1797073485",
+        "expected_fields": "src_ip, dst_ip, nat_ip, user, url, dns_query, action, _time",
+        "interpretation": "Учитывать NAT и время сенсора; проверить направление соединения",
+        "limitations": "Период ограничен retention периметровых журналов",
+        "references": [
+          "https://docs.splunk.com/Documentation/Splunk/latest/SearchReference"
+        ]
+      },
+      {
+        "id": "hunt-siem-ip:198.51.100.20",
+        "ioc_id": "ip:198.51.100.20",
+        "target_system": "Elastic/OpenSearch / EDR",
+        "purpose": "Поиск IOC в нормализованных событиях SIEM/EDR",
+        "period_start": "2026-11-12T10:04:45+00:00",
+        "period_end": "2026-12-12T11:04:45+00:00",
+        "required_audit": "Доступ на чтение индексов SIEM/EDR",
+        "query_example": "\"198.51.100.20\" AND @timestamp:[2026-11-12T10:04:45+00:00 TO 2026-12-12T11:04:45+00:00]",
+        "expected_fields": "@timestamp, source.ip, destination.ip, dns.question.name, url.full, event.action",
+        "interpretation": "Сопоставление полей ECS; для MaxPatrol/Wazuh адаптировать синтаксис под схему",
+        "limitations": "Названия полей зависят от схемы парсинга",
+        "references": [
+          "https://www.elastic.co/guide/en/ecs/current/index.html"
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "type": "log",
+        "planned_at": "2026-12-12T12:00:00+00:00",
+        "completed_at": "2026-12-12T12:00:00+00:00",
+        "status": "executed",
+        "error_code": null,
+        "simulated": false,
+        "reason": "Запись в отчёт и журнал: уровень high, score 56",
+        "notification_status": "not_requested"
+      },
+      {
+        "type": "console_warning",
+        "planned_at": "2026-12-12T12:00:00+00:00",
+        "completed_at": "2026-12-12T12:00:00+00:00",
+        "status": "executed",
+        "error_code": null,
+        "simulated": false,
+        "reason": "Предупреждение в консоли: ip:198.51.100.20 -> high",
+        "notification_status": "not_requested"
+      },
+      {
+        "type": "notify",
+        "planned_at": "2026-12-12T12:00:00+00:00",
+        "completed_at": null,
+        "status": "simulated",
+        "error_code": null,
+        "simulated": true,
+        "reason": "Уведомление пропущено: требуется --notify и telegram_enabled=true; фактический статус: simulated_demo_offline",
+        "notification_status": "simulated_demo_offline"
+      }
+    ]
+  },
+  {
+    "ioc": {
+      "id": "ip:198.51.100.44",
+      "type": "ip",
+      "value": "198.51.100.44",
+      "origin": "observed",
+      "first_local_seen": "2026-12-12T10:05:00+00:00",
+      "last_local_seen": "2026-12-12T10:05:48+00:00",
+      "evidence_ids": [
+        "eve:eve:29",
+        "eve:eve:30",
+        "eve:eve:31",
+        "eve:eve:32",
+        "eve:eve:33"
+      ]
+    },
+    "event_ids": [
+      "eve:eve:29",
+      "eve:eve:30",
+      "eve:eve:31",
+      "eve:eve:32",
+      "eve:eve:33"
+    ],
+    "host_ids": [
+      "host:192.168.8.11"
+    ],
+    "alert_count": 5,
+    "anomaly_count": 0,
+    "severity": 2,
+    "providers": [
+      {
+        "provider": "virustotal",
+        "ioc_id": "ip:198.51.100.44",
+        "status": "ok",
+        "verdict": "suspicious",
+        "directness": "direct",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": "2026-12-10T08:15:00+00:00",
+        "evidence_ids": [
+          "demo:virustotal:ip:198.51.100.44"
+        ],
+        "details": {
+          "last_analysis_date": "2026-12-10T08:15:00+00:00",
+          "fixture": true,
+          "permalink": "https://example.com/demo/virustotal/198.51.100.44",
+          "last_analysis_stats": {
+            "malicious": 1,
+            "suspicious": 0,
+            "harmless": 62,
+            "undetected": 29
+          }
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "urlscan",
+        "ioc_id": "ip:198.51.100.44",
+        "status": "ok",
+        "verdict": "unknown",
+        "directness": "direct",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [
+          "demo:urlscan:ip:198.51.100.44"
+        ],
+        "details": {
+          "report_verdicts": [
+            "unknown"
+          ],
+          "scan_date": "2026-12-10T07:00:00+00:00",
+          "permalink": "https://urlscan.io/result/00000000-0000-4000-8000-000000000044/",
+          "fixture": true
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "opentip",
+        "ioc_id": "ip:198.51.100.44",
+        "status": "ok",
+        "verdict": "suspicious",
+        "directness": "direct",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [
+          "demo:opentip:ip:198.51.100.44"
+        ],
+        "details": {
+          "zone": "yellow",
+          "fixture": true,
+          "permalink": "https://example.com/demo/opentip/198.51.100.44"
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "hybrid_analysis",
+        "ioc_id": "ip:198.51.100.44",
+        "status": "not_found",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {
+          "fixture": true
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "otx",
+        "ioc_id": "ip:198.51.100.44",
+        "status": "not_found",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {
+          "fixture": true
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "threatfox",
+        "ioc_id": "ip:198.51.100.44",
+        "status": "not_found",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {
+          "fixture": true
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      }
+    ],
+    "sightings": [
+      {
+        "ioc_id": "ip:198.51.100.44",
+        "source": "virustotal",
+        "kind": "last_analysis_date",
+        "timestamp": "2026-12-10T08:15:00+00:00",
+        "time_kind": "analyzed",
+        "reference": "https://example.com/demo/virustotal/198.51.100.44",
+        "description": "virustotal: last_analysis_date (suspicious)"
+      },
+      {
+        "ioc_id": "ip:198.51.100.44",
+        "source": "virustotal",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений virustotal: ok"
+      },
+      {
+        "ioc_id": "ip:198.51.100.44",
+        "source": "urlscan",
+        "kind": "scan_date",
+        "timestamp": "2026-12-10T07:00:00+00:00",
+        "time_kind": "analyzed",
+        "reference": "https://urlscan.io/result/00000000-0000-4000-8000-000000000044/",
+        "description": "urlscan: scan_date (unknown)"
+      },
+      {
+        "ioc_id": "ip:198.51.100.44",
+        "source": "urlscan",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений urlscan: ok"
+      },
+      {
+        "ioc_id": "ip:198.51.100.44",
+        "source": "opentip",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений opentip: ok"
+      },
+      {
+        "ioc_id": "ip:198.51.100.44",
+        "source": "hybrid_analysis",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений hybrid_analysis: not_found"
+      },
+      {
+        "ioc_id": "ip:198.51.100.44",
+        "source": "otx",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений otx: not_found"
+      },
+      {
+        "ioc_id": "ip:198.51.100.44",
+        "source": "threatfox",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений threatfox: not_found"
+      }
+    ],
+    "relationships": [
+      {
+        "from_id": "ip:198.51.100.44",
+        "to_id": "host:192.168.8.11",
+        "relation_type": "observed_on",
+        "source": "local",
+        "directness": "direct",
+        "observed_at": "2026-12-12T10:05:48+00:00",
+        "evidence_ids": [
+          "eve:eve:29",
+          "eve:eve:30",
+          "eve:eve:31",
+          "eve:eve:32",
+          "eve:eve:33"
+        ]
+      }
+    ],
+    "risk": {
+      "score": 25,
+      "level": "medium",
+      "assessment_state": "complete",
+      "model_version": "multi_v1",
+      "contributions": {
+        "suricata": 15,
+        "virustotal": 5,
+        "opentip": 5,
+        "urlscan": 0,
+        "hybrid_analysis": 0,
+        "otx": 0,
+        "threatfox": 0
+      },
+      "contribution_details": [
+        {
+          "source": "suricata",
+          "points": 15,
+          "max_points": 30,
+          "reason": "N=5 (min(2N,20)=10) + severity 2 (5)"
+        },
+        {
+          "source": "virustotal",
+          "points": 5,
+          "max_points": 25,
+          "reason": "direct VT: M=1, P=0 -> min(5M+2P,25)=5"
+        },
+        {
+          "source": "opentip",
+          "points": 5,
+          "max_points": 20,
+          "reason": "подтверждённая зона OpenTIP yellow -> 5"
+        },
+        {
+          "source": "urlscan",
+          "points": 0,
+          "max_points": 10,
+          "reason": "вердикт unknown, вклад 0"
+        },
+        {
+          "source": "hybrid_analysis",
+          "points": 0,
+          "max_points": 15,
+          "reason": "объект не найден (not_found), вердикт unknown"
+        },
+        {
+          "source": "otx",
+          "points": 0,
+          "max_points": 0,
+          "reason": "контекст (not_found/unknown) — в score v1 не входит"
+        },
+        {
+          "source": "threatfox",
+          "points": 0,
+          "max_points": 0,
+          "reason": "контекст (not_found/unknown) — в score v1 не входит"
+        }
+      ],
+      "coverage": {
+        "configured": 6,
+        "applicable": 6,
+        "attempted": 6,
+        "successful": 6,
+        "informative": 6,
+        "scoring_configured": 4,
+        "scoring_applicable": 4,
+        "scoring_attempted": 4,
+        "scoring_successful": 4,
+        "scoring_informative": 4,
+        "freshness": "fresh"
+      },
+      "basis": "Полнота в рамках применимых источников: 4/4 scoring-источников информативны"
+    },
+    "recommendations": [
+      {
+        "id": "hunt-sysmon-ip:198.51.100.44",
+        "ioc_id": "ip:198.51.100.44",
+        "target_system": "Windows / Sysmon",
+        "purpose": "Проверка сетевых соединений, DNS-запросов и создания процессов с IOC",
+        "period_start": "2026-12-05T10:05:48+00:00",
+        "period_end": "2026-12-12T11:05:48+00:00",
+        "required_audit": "Sysmon Event ID 1, 3, 22 (при включённом сетевом аудите)",
+        "query_example": "Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational'; Id=3, 22} | Where-Object { $_.Message -like '*198.51.100.44*' } | Select-Object TimeCreated, Id, Message",
+        "expected_fields": "UtcTime, EventID, SourceIp, DestinationIp, DestinationHostname, QueryName, Image, Hashes",
+        "interpretation": "Сопоставить родительский процесс и учётную запись; одиночный DNS-запрос не доказывает компрометацию",
+        "limitations": "Требуется установленный Sysmon и достаточный срок хранения журнала",
+        "references": [
+          "https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon"
+        ]
+      },
+      {
+        "id": "hunt-ad-ip:198.51.100.44",
+        "ioc_id": "ip:198.51.100.44",
+        "target_system": "Active Directory / Windows Security Log",
+        "purpose": "Проверка интерактивных и сетевых входов, Kerberos TGT/TGS с узла-источника",
+        "period_start": "2026-12-05T10:05:48+00:00",
+        "period_end": "2026-12-12T11:05:48+00:00",
+        "required_audit": "Audit Logon Events (4624/4625), Audit Kerberos Service Ticket Operations (4768/4769)",
+        "query_example": "Get-WinEvent -FilterHashtable @{LogName=\"Security\"; Id=4624,4625,4768,4769} | Where-Object { $_.Message -like \"*198.51.100.44*\" }",
+        "expected_fields": "EventID, IpAddress, TargetUserName, ServiceName, LogonType, TimeCreated",
+        "interpretation": "Множественные 4625 после IOC — повод проверить перебор/использование учётных данных",
+        "limitations": "XML-поля различаются между версиями Windows Server; проверить схему события",
+        "references": [
+          "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4624"
+        ]
+      },
+      {
+        "id": "hunt-linux-ip:198.51.100.44",
+        "ioc_id": "ip:198.51.100.44",
+        "target_system": "Linux (journald / auditd)",
+        "purpose": "Проверка системных журналов и текущих сетевых соединений",
+        "period_start": "2026-12-05T10:05:48+00:00",
+        "period_end": "2026-12-12T11:05:48+00:00",
+        "required_audit": "journald, auditd (при наличии правил сетевого аудита)",
+        "query_example": "journalctl --since '2026-12-05T10:05:48+00:00' --until '2026-12-12T11:05:48+00:00' --no-pager | grep -F -- '198.51.100.44'; ss -tunap",
+        "expected_fields": "_SYSTEMD_UNIT, _PID, _COMM, MESSAGE, timestamp",
+        "interpretation": "Команды не выполняются TMH; ss показывает только текущее состояние",
+        "limitations": "Ретроспектива ограничена глубиной journald/auditd",
+        "references": [
+          "https://www.freedesktop.org/software/systemd/man/latest/journalctl.html"
+        ]
+      },
+      {
+        "id": "hunt-netsec-ip:198.51.100.44",
+        "ioc_id": "ip:198.51.100.44",
+        "target_system": "Firewall / Proxy / DNS / Suricata / Zeek",
+        "purpose": "Сопоставление адресов, NAT-сессий, URL и DNS-запросов",
+        "period_start": "2026-12-05T10:05:48+00:00",
+        "period_end": "2026-12-12T11:05:48+00:00",
+        "required_audit": "Экспорт журналов perimeter DNS/Proxy/Firewall/IDS",
+        "query_example": "index=network \"198.51.100.44\" earliest=1796465148 latest=1797073548",
+        "expected_fields": "src_ip, dst_ip, nat_ip, user, url, dns_query, action, _time",
+        "interpretation": "Учитывать NAT и время сенсора; проверить направление соединения",
+        "limitations": "Период ограничен retention периметровых журналов",
+        "references": [
+          "https://docs.splunk.com/Documentation/Splunk/latest/SearchReference"
+        ]
+      },
+      {
+        "id": "hunt-siem-ip:198.51.100.44",
+        "ioc_id": "ip:198.51.100.44",
+        "target_system": "Elastic/OpenSearch / EDR",
+        "purpose": "Поиск IOC в нормализованных событиях SIEM/EDR",
+        "period_start": "2026-12-05T10:05:48+00:00",
+        "period_end": "2026-12-12T11:05:48+00:00",
+        "required_audit": "Доступ на чтение индексов SIEM/EDR",
+        "query_example": "\"198.51.100.44\" AND @timestamp:[2026-12-05T10:05:48+00:00 TO 2026-12-12T11:05:48+00:00]",
+        "expected_fields": "@timestamp, source.ip, destination.ip, dns.question.name, url.full, event.action",
+        "interpretation": "Сопоставление полей ECS; для MaxPatrol/Wazuh адаптировать синтаксис под схему",
+        "limitations": "Названия полей зависят от схемы парсинга",
+        "references": [
+          "https://www.elastic.co/guide/en/ecs/current/index.html"
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "type": "log",
+        "planned_at": "2026-12-12T12:00:00+00:00",
+        "completed_at": "2026-12-12T12:00:00+00:00",
+        "status": "executed",
+        "error_code": null,
+        "simulated": false,
+        "reason": "Запись в отчёт и журнал: уровень medium, score 25",
+        "notification_status": "not_requested"
+      },
+      {
+        "type": "console_warning",
+        "planned_at": "2026-12-12T12:00:00+00:00",
+        "completed_at": "2026-12-12T12:00:00+00:00",
+        "status": "executed",
+        "error_code": null,
+        "simulated": false,
+        "reason": "Предупреждение в консоли: ip:198.51.100.44 -> medium",
+        "notification_status": "not_requested"
+      }
+    ]
+  },
+  {
+    "ioc": {
+      "id": "domain:update-sync.example.com",
+      "type": "domain",
+      "value": "update-sync.example.com",
+      "origin": "observed",
+      "first_local_seen": "2026-12-12T10:00:31+00:00",
+      "last_local_seen": "2026-12-12T10:06:57+00:00",
+      "evidence_ids": [
+        "eve:eve:34",
+        "eve:eve:37",
+        "eve:eve:40",
+        "eve:eve:42",
+        "eve:eve:43",
+        "eve:eve:44",
+        "eve:eve:45",
+        "eve:eve:46",
+        "eve:eve:47",
+        "eve:eve:48",
+        "eve:eve:49",
+        "eve:eve:50",
+        "eve:eve:51",
+        "eve:eve:52",
+        "eve:eve:53",
+        "eve:eve:54",
+        "eve:eve:55",
+        "eve:eve:56",
+        "eve:eve:57",
+        "eve:eve:58",
+        "eve:eve:59",
+        "eve:eve:60",
+        "eve:eve:61",
+        "eve:eve:62",
+        "eve:eve:63",
+        "eve:eve:64",
+        "eve:eve:65",
+        "eve:eve:66",
+        "eve:eve:67",
+        "eve:eve:68",
+        "eve:eve:69",
+        "eve:eve:70",
+        "eve:eve:71",
+        "eve:eve:72",
+        "eve:eve:73",
+        "eve:eve:6",
+        "eve:eve:8",
+        "eve:eve:10"
+      ]
+    },
+    "event_ids": [
+      "eve:eve:34",
+      "eve:eve:37",
+      "eve:eve:40",
+      "eve:eve:42",
+      "eve:eve:43",
+      "eve:eve:44",
+      "eve:eve:45",
+      "eve:eve:46",
+      "eve:eve:47",
+      "eve:eve:48",
+      "eve:eve:49",
+      "eve:eve:50",
+      "eve:eve:51",
+      "eve:eve:52",
+      "eve:eve:53",
+      "eve:eve:54",
+      "eve:eve:55",
+      "eve:eve:56",
+      "eve:eve:57",
+      "eve:eve:58",
+      "eve:eve:59",
+      "eve:eve:60",
+      "eve:eve:61",
+      "eve:eve:62",
+      "eve:eve:63",
+      "eve:eve:64",
+      "eve:eve:65",
+      "eve:eve:66",
+      "eve:eve:67",
+      "eve:eve:68",
+      "eve:eve:69",
+      "eve:eve:70",
+      "eve:eve:71",
+      "eve:eve:72",
+      "eve:eve:73",
+      "eve:eve:6",
+      "eve:eve:8",
+      "eve:eve:10",
+      "eve:eve:35",
+      "eve:eve:36",
+      "eve:eve:38",
+      "eve:eve:39",
+      "eve:eve:41"
+    ],
+    "host_ids": [
+      "host:192.168.8.11"
+    ],
+    "alert_count": 0,
+    "anomaly_count": 1,
+    "severity": null,
+    "providers": [
+      {
+        "provider": "virustotal",
+        "ioc_id": "domain:update-sync.example.com",
+        "status": "ok",
+        "verdict": "benign",
+        "directness": "direct",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": "2026-12-12T11:00:00+00:00",
+        "evidence_ids": [
+          "demo:virustotal:domain:update-sync.example.com"
+        ],
+        "details": {
+          "last_analysis_date": "2026-12-12T11:00:00+00:00",
+          "fixture": true,
+          "permalink": "https://example.com/demo/virustotal/update-sync.example.com",
+          "last_analysis_stats": {
+            "malicious": 0,
+            "suspicious": 0,
+            "harmless": 70,
+            "undetected": 22
+          }
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "urlscan",
+        "ioc_id": "domain:update-sync.example.com",
+        "status": "not_found",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {
+          "fixture": true
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "opentip",
+        "ioc_id": "domain:update-sync.example.com",
+        "status": "ok",
+        "verdict": "benign",
+        "directness": "direct",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [
+          "demo:opentip:domain:update-sync.example.com"
+        ],
+        "details": {
+          "zone": "green",
+          "fixture": true,
+          "permalink": "https://example.com/demo/opentip/update-sync.example.com"
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "hybrid_analysis",
+        "ioc_id": "domain:update-sync.example.com",
+        "status": "not_found",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {
+          "fixture": true
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "otx",
+        "ioc_id": "domain:update-sync.example.com",
+        "status": "ok",
+        "verdict": "related",
+        "directness": "direct",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [
+          "demo:otx:domain:update-sync.example.com"
+        ],
+        "details": {
+          "pulse_count": 1,
+          "pulses": [
+            {
+              "id": "demo-pulse-2",
+              "name": "DEMO DNS Beaconing Research",
+              "author": "demo_analyst",
+              "created": "2026-12-05T12:00:00+00:00",
+              "modified": null,
+              "tags": [
+                "demo",
+                "dns"
+              ]
+            }
+          ],
+          "published_at": "2026-12-05T12:00:00+00:00",
+          "permalink": "https://otx.alienvault.com/indicator/domain/update-sync.example.com",
+          "fixture": true
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "threatfox",
+        "ioc_id": "domain:update-sync.example.com",
+        "status": "not_found",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {
+          "fixture": true
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      }
+    ],
+    "sightings": [
+      {
+        "ioc_id": "domain:update-sync.example.com",
+        "source": "virustotal",
+        "kind": "last_analysis_date",
+        "timestamp": "2026-12-12T11:00:00+00:00",
+        "time_kind": "analyzed",
+        "reference": "https://example.com/demo/virustotal/update-sync.example.com",
+        "description": "virustotal: last_analysis_date (benign)"
+      },
+      {
+        "ioc_id": "domain:update-sync.example.com",
+        "source": "virustotal",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений virustotal: ok"
+      },
+      {
+        "ioc_id": "domain:update-sync.example.com",
+        "source": "urlscan",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений urlscan: not_found"
+      },
+      {
+        "ioc_id": "domain:update-sync.example.com",
+        "source": "opentip",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений opentip: ok"
+      },
+      {
+        "ioc_id": "domain:update-sync.example.com",
+        "source": "hybrid_analysis",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений hybrid_analysis: not_found"
+      },
+      {
+        "ioc_id": "domain:update-sync.example.com",
+        "source": "otx",
+        "kind": "published",
+        "timestamp": "2026-12-05T12:00:00+00:00",
+        "time_kind": "published",
+        "reference": "https://otx.alienvault.com/indicator/domain/update-sync.example.com",
+        "description": "otx: published (related)"
+      },
+      {
+        "ioc_id": "domain:update-sync.example.com",
+        "source": "otx",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений otx: ok"
+      },
+      {
+        "ioc_id": "domain:update-sync.example.com",
+        "source": "threatfox",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений threatfox: not_found"
+      }
+    ],
+    "relationships": [
+      {
+        "from_id": "domain:update-sync.example.com",
+        "to_id": "host:192.168.8.11",
+        "relation_type": "observed_on",
+        "source": "local",
+        "directness": "direct",
+        "observed_at": "2026-12-12T10:06:57+00:00",
+        "evidence_ids": [
+          "eve:eve:34",
+          "eve:eve:37",
+          "eve:eve:40",
+          "eve:eve:42",
+          "eve:eve:43",
+          "eve:eve:44",
+          "eve:eve:45",
+          "eve:eve:46",
+          "eve:eve:47",
+          "eve:eve:48",
+          "eve:eve:49",
+          "eve:eve:50",
+          "eve:eve:51",
+          "eve:eve:52",
+          "eve:eve:53",
+          "eve:eve:54",
+          "eve:eve:55",
+          "eve:eve:56",
+          "eve:eve:57",
+          "eve:eve:58"
+        ]
+      }
+    ],
+    "risk": {
+      "score": 2,
+      "level": "low",
+      "assessment_state": "complete",
+      "model_version": "multi_v1",
+      "contributions": {
+        "suricata": 2,
+        "virustotal": 0,
+        "opentip": 0,
+        "urlscan": 0,
+        "hybrid_analysis": 0,
+        "otx": 0,
+        "threatfox": 0
+      },
+      "contribution_details": [
+        {
+          "source": "suricata",
+          "points": 2,
+          "max_points": 30,
+          "reason": "N=1 (min(2N,20)=2) + severity нет (0)"
+        },
+        {
+          "source": "virustotal",
+          "points": 0,
+          "max_points": 25,
+          "reason": "direct VT: M=0, P=0 -> min(5M+2P,25)=0"
+        },
+        {
+          "source": "opentip",
+          "points": 0,
+          "max_points": 20,
+          "reason": "неизвестная зона OpenTIP 'green' -> 0 (unknown)"
+        },
+        {
+          "source": "urlscan",
+          "points": 0,
+          "max_points": 10,
+          "reason": "объект не найден (not_found), вердикт unknown"
+        },
+        {
+          "source": "hybrid_analysis",
+          "points": 0,
+          "max_points": 15,
+          "reason": "объект не найден (not_found), вердикт unknown"
+        },
+        {
+          "source": "otx",
+          "points": 0,
+          "max_points": 0,
+          "reason": "контекст (ok/related) — в score v1 не входит"
+        },
+        {
+          "source": "threatfox",
+          "points": 0,
+          "max_points": 0,
+          "reason": "контекст (not_found/unknown) — в score v1 не входит"
+        }
+      ],
+      "coverage": {
+        "configured": 6,
+        "applicable": 6,
+        "attempted": 6,
+        "successful": 6,
+        "informative": 6,
+        "scoring_configured": 4,
+        "scoring_applicable": 4,
+        "scoring_attempted": 4,
+        "scoring_successful": 4,
+        "scoring_informative": 4,
+        "freshness": "fresh"
+      },
+      "basis": "Полнота в рамках применимых источников: 4/4 scoring-источников информативны"
+    },
+    "recommendations": [
+      {
+        "id": "hunt-sysmon-domain:update-sync.example.com",
+        "ioc_id": "domain:update-sync.example.com",
+        "target_system": "Windows / Sysmon",
+        "purpose": "Проверка сетевых соединений, DNS-запросов и создания процессов с IOC",
+        "period_start": "2026-12-11T10:06:57+00:00",
+        "period_end": "2026-12-12T11:06:57+00:00",
+        "required_audit": "Sysmon Event ID 1, 3, 22 (при включённом сетевом аудите)",
+        "query_example": "Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational'; Id=3, 22} | Where-Object { $_.Message -like '*update-sync.example.com*' } | Select-Object TimeCreated, Id, Message",
+        "expected_fields": "UtcTime, EventID, SourceIp, DestinationIp, DestinationHostname, QueryName, Image, Hashes",
+        "interpretation": "Сопоставить родительский процесс и учётную запись; одиночный DNS-запрос не доказывает компрометацию",
+        "limitations": "Требуется установленный Sysmon и достаточный срок хранения журнала",
+        "references": [
+          "https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon"
+        ]
+      },
+      {
+        "id": "hunt-ad-domain:update-sync.example.com",
+        "ioc_id": "domain:update-sync.example.com",
+        "target_system": "Active Directory / Windows Security Log",
+        "purpose": "Проверка интерактивных и сетевых входов, Kerberos TGT/TGS с узла-источника",
+        "period_start": "2026-12-11T10:06:57+00:00",
+        "period_end": "2026-12-12T11:06:57+00:00",
+        "required_audit": "Audit Logon Events (4624/4625), Audit Kerberos Service Ticket Operations (4768/4769)",
+        "query_example": "Get-WinEvent -FilterHashtable @{LogName=\"Security\"; Id=4624,4625,4768,4769} | Where-Object { $_.Message -like \"*update-sync.example.com*\" }",
+        "expected_fields": "EventID, IpAddress, TargetUserName, ServiceName, LogonType, TimeCreated",
+        "interpretation": "Множественные 4625 после IOC — повод проверить перебор/использование учётных данных",
+        "limitations": "XML-поля различаются между версиями Windows Server; проверить схему события",
+        "references": [
+          "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4624"
+        ]
+      },
+      {
+        "id": "hunt-linux-domain:update-sync.example.com",
+        "ioc_id": "domain:update-sync.example.com",
+        "target_system": "Linux (journald / auditd)",
+        "purpose": "Проверка системных журналов и текущих сетевых соединений",
+        "period_start": "2026-12-11T10:06:57+00:00",
+        "period_end": "2026-12-12T11:06:57+00:00",
+        "required_audit": "journald, auditd (при наличии правил сетевого аудита)",
+        "query_example": "journalctl --since '2026-12-11T10:06:57+00:00' --until '2026-12-12T11:06:57+00:00' --no-pager | grep -F -- 'update-sync.example.com'; ss -tunap",
+        "expected_fields": "_SYSTEMD_UNIT, _PID, _COMM, MESSAGE, timestamp",
+        "interpretation": "Команды не выполняются TMH; ss показывает только текущее состояние",
+        "limitations": "Ретроспектива ограничена глубиной journald/auditd",
+        "references": [
+          "https://www.freedesktop.org/software/systemd/man/latest/journalctl.html"
+        ]
+      },
+      {
+        "id": "hunt-netsec-domain:update-sync.example.com",
+        "ioc_id": "domain:update-sync.example.com",
+        "target_system": "Firewall / Proxy / DNS / Suricata / Zeek",
+        "purpose": "Сопоставление адресов, NAT-сессий, URL и DNS-запросов",
+        "period_start": "2026-12-11T10:06:57+00:00",
+        "period_end": "2026-12-12T11:06:57+00:00",
+        "required_audit": "Экспорт журналов perimeter DNS/Proxy/Firewall/IDS",
+        "query_example": "index=network \"update-sync.example.com\" earliest=1796983617 latest=1797073617",
+        "expected_fields": "src_ip, dst_ip, nat_ip, user, url, dns_query, action, _time",
+        "interpretation": "Учитывать NAT и время сенсора; проверить направление соединения",
+        "limitations": "Период ограничен retention периметровых журналов",
+        "references": [
+          "https://docs.splunk.com/Documentation/Splunk/latest/SearchReference"
+        ]
+      },
+      {
+        "id": "hunt-siem-domain:update-sync.example.com",
+        "ioc_id": "domain:update-sync.example.com",
+        "target_system": "Elastic/OpenSearch / EDR",
+        "purpose": "Поиск IOC в нормализованных событиях SIEM/EDR",
+        "period_start": "2026-12-11T10:06:57+00:00",
+        "period_end": "2026-12-12T11:06:57+00:00",
+        "required_audit": "Доступ на чтение индексов SIEM/EDR",
+        "query_example": "\"update\\-sync.example.com\" AND @timestamp:[2026-12-11T10:06:57+00:00 TO 2026-12-12T11:06:57+00:00]",
+        "expected_fields": "@timestamp, source.ip, destination.ip, dns.question.name, url.full, event.action",
+        "interpretation": "Сопоставление полей ECS; для MaxPatrol/Wazuh адаптировать синтаксис под схему",
+        "limitations": "Названия полей зависят от схемы парсинга",
+        "references": [
+          "https://www.elastic.co/guide/en/ecs/current/index.html"
+        ]
+      },
+      {
+        "id": "hunt-mail-domain:update-sync.example.com",
+        "ioc_id": "domain:update-sync.example.com",
+        "target_system": "Почтовый шлюз",
+        "purpose": "Поиск писем со ссылками, доменами или хешами вложений",
+        "period_start": "2026-12-11T10:06:57+00:00",
+        "period_end": "2026-12-12T11:06:57+00:00",
+        "required_audit": "Доступ к журналам MTA/Secure Email Gateway",
+        "query_example": "Поиск по журналу доставки: содержимое/вложение содержит «update-sync.example.com»",
+        "expected_fields": "timestamp, sender, recipients, subject, attachment_sha256, url, action",
+        "interpretation": "Проверить получателей и факт перехода/открытия вложения",
+        "limitations": "Не открывать вложения и ссылки на рабочей станции аналитика",
+        "references": []
+      }
+    ],
+    "actions": [
+      {
+        "type": "log",
+        "planned_at": "2026-12-12T12:00:00+00:00",
+        "completed_at": "2026-12-12T12:00:00+00:00",
+        "status": "executed",
+        "error_code": null,
+        "simulated": false,
+        "reason": "Запись в отчёт и журнал: уровень low, score 2",
+        "notification_status": "not_requested"
+      }
+    ]
+  },
+  {
+    "ioc": {
+      "id": "md5:d41d8cd98f00b204e9800998ecf8427e",
+      "type": "md5",
+      "value": "d41d8cd98f00b204e9800998ecf8427e",
+      "origin": "observed",
+      "first_local_seen": "2026-12-12T10:02:40+00:00",
+      "last_local_seen": "2026-12-12T10:02:40+00:00",
+      "evidence_ids": [
+        "eve:eve:20"
+      ]
+    },
+    "event_ids": [
+      "eve:eve:20"
+    ],
+    "host_ids": [
+      "host:192.168.8.11"
+    ],
+    "alert_count": 0,
+    "anomaly_count": 0,
+    "severity": null,
+    "providers": [
+      {
+        "provider": "virustotal",
+        "ioc_id": "md5:d41d8cd98f00b204e9800998ecf8427e",
+        "status": "not_found",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {
+          "fixture": true
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "urlscan",
+        "ioc_id": "md5:d41d8cd98f00b204e9800998ecf8427e",
+        "status": "unsupported",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {},
+        "error_code": "unsupported_ioc_type",
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "opentip",
+        "ioc_id": "md5:d41d8cd98f00b204e9800998ecf8427e",
+        "status": "not_found",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {
+          "fixture": true
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "hybrid_analysis",
+        "ioc_id": "md5:d41d8cd98f00b204e9800998ecf8427e",
+        "status": "not_found",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {
+          "fixture": true
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "otx",
+        "ioc_id": "md5:d41d8cd98f00b204e9800998ecf8427e",
+        "status": "not_found",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {
+          "fixture": true
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "threatfox",
+        "ioc_id": "md5:d41d8cd98f00b204e9800998ecf8427e",
+        "status": "not_found",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {
+          "fixture": true
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      }
+    ],
+    "sightings": [
+      {
+        "ioc_id": "md5:d41d8cd98f00b204e9800998ecf8427e",
+        "source": "virustotal",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений virustotal: not_found"
+      },
+      {
+        "ioc_id": "md5:d41d8cd98f00b204e9800998ecf8427e",
+        "source": "urlscan",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений urlscan: unsupported"
+      },
+      {
+        "ioc_id": "md5:d41d8cd98f00b204e9800998ecf8427e",
+        "source": "opentip",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений opentip: not_found"
+      },
+      {
+        "ioc_id": "md5:d41d8cd98f00b204e9800998ecf8427e",
+        "source": "hybrid_analysis",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений hybrid_analysis: not_found"
+      },
+      {
+        "ioc_id": "md5:d41d8cd98f00b204e9800998ecf8427e",
+        "source": "otx",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений otx: not_found"
+      },
+      {
+        "ioc_id": "md5:d41d8cd98f00b204e9800998ecf8427e",
+        "source": "threatfox",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений threatfox: not_found"
+      }
+    ],
+    "relationships": [
+      {
+        "from_id": "md5:d41d8cd98f00b204e9800998ecf8427e",
+        "to_id": "host:192.168.8.11",
+        "relation_type": "observed_on",
+        "source": "local",
+        "directness": "direct",
+        "observed_at": "2026-12-12T10:02:40+00:00",
+        "evidence_ids": [
+          "eve:eve:20"
+        ]
+      }
+    ],
+    "risk": {
+      "score": 0,
+      "level": "low",
+      "assessment_state": "complete",
+      "model_version": "multi_v1",
+      "contributions": {
+        "suricata": 0,
+        "virustotal": 0,
+        "opentip": 0,
+        "urlscan": 0,
+        "hybrid_analysis": 0,
+        "otx": 0,
+        "threatfox": 0
+      },
+      "contribution_details": [
+        {
+          "source": "suricata",
+          "points": 0,
+          "max_points": 30,
+          "reason": "N=0 (min(2N,20)=0) + severity нет (0)"
+        },
+        {
+          "source": "virustotal",
+          "points": 0,
+          "max_points": 25,
+          "reason": "объект не найден (not_found), вердикт unknown"
+        },
+        {
+          "source": "opentip",
+          "points": 0,
+          "max_points": 20,
+          "reason": "объект не найден (not_found), вердикт unknown"
+        },
+        {
+          "source": "urlscan",
+          "points": 0,
+          "max_points": 10,
+          "reason": "статус unsupported, вклад 0"
+        },
+        {
+          "source": "hybrid_analysis",
+          "points": 0,
+          "max_points": 15,
+          "reason": "объект не найден (not_found), вердикт unknown"
+        },
+        {
+          "source": "otx",
+          "points": 0,
+          "max_points": 0,
+          "reason": "контекст (not_found/unknown) — в score v1 не входит"
+        },
+        {
+          "source": "threatfox",
+          "points": 0,
+          "max_points": 0,
+          "reason": "контекст (not_found/unknown) — в score v1 не входит"
+        }
+      ],
+      "coverage": {
+        "configured": 6,
+        "applicable": 5,
+        "attempted": 6,
+        "successful": 5,
+        "informative": 5,
+        "scoring_configured": 4,
+        "scoring_applicable": 3,
+        "scoring_attempted": 3,
+        "scoring_successful": 3,
+        "scoring_informative": 3,
+        "freshness": "fresh"
+      },
+      "basis": "Полнота в рамках применимых источников: 3/3 scoring-источников информативны"
+    },
+    "recommendations": [
+      {
+        "id": "hunt-sysmon-md5:d41d8cd98f00b204e9800998ecf8427e",
+        "ioc_id": "md5:d41d8cd98f00b204e9800998ecf8427e",
+        "target_system": "Windows / Sysmon",
+        "purpose": "Проверка сетевых соединений, DNS-запросов и создания процессов с IOC",
+        "period_start": "2026-12-11T10:02:40+00:00",
+        "period_end": "2026-12-12T11:02:40+00:00",
+        "required_audit": "Sysmon Event ID 1, 3, 22 (при включённом сетевом аудите)",
+        "query_example": "Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational'; Id=3, 22} | Where-Object { $_.Message -like '*d41d8cd98f00b204e9800998ecf8427e*' } | Select-Object TimeCreated, Id, Message",
+        "expected_fields": "UtcTime, EventID, SourceIp, DestinationIp, DestinationHostname, QueryName, Image, Hashes",
+        "interpretation": "Сопоставить родительский процесс и учётную запись; одиночный DNS-запрос не доказывает компрометацию",
+        "limitations": "Требуется установленный Sysmon и достаточный срок хранения журнала",
+        "references": [
+          "https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon"
+        ]
+      },
+      {
+        "id": "hunt-ad-md5:d41d8cd98f00b204e9800998ecf8427e",
+        "ioc_id": "md5:d41d8cd98f00b204e9800998ecf8427e",
+        "target_system": "Active Directory / Windows Security Log",
+        "purpose": "Проверка интерактивных и сетевых входов, Kerberos TGT/TGS с узла-источника",
+        "period_start": "2026-12-11T10:02:40+00:00",
+        "period_end": "2026-12-12T11:02:40+00:00",
+        "required_audit": "Audit Logon Events (4624/4625), Audit Kerberos Service Ticket Operations (4768/4769)",
+        "query_example": "Get-WinEvent -FilterHashtable @{LogName=\"Security\"; Id=4624,4625,4768,4769} | Where-Object { $_.Message -like \"*d41d8cd98f00b204e9800998ecf8427e*\" }",
+        "expected_fields": "EventID, IpAddress, TargetUserName, ServiceName, LogonType, TimeCreated",
+        "interpretation": "Множественные 4625 после IOC — повод проверить перебор/использование учётных данных",
+        "limitations": "XML-поля различаются между версиями Windows Server; проверить схему события",
+        "references": [
+          "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4624"
+        ]
+      },
+      {
+        "id": "hunt-linux-md5:d41d8cd98f00b204e9800998ecf8427e",
+        "ioc_id": "md5:d41d8cd98f00b204e9800998ecf8427e",
+        "target_system": "Linux (journald / auditd)",
+        "purpose": "Проверка системных журналов и текущих сетевых соединений",
+        "period_start": "2026-12-11T10:02:40+00:00",
+        "period_end": "2026-12-12T11:02:40+00:00",
+        "required_audit": "journald, auditd (при наличии правил сетевого аудита)",
+        "query_example": "journalctl --since '2026-12-11T10:02:40+00:00' --until '2026-12-12T11:02:40+00:00' --no-pager | grep -F -- 'd41d8cd98f00b204e9800998ecf8427e'; ss -tunap",
+        "expected_fields": "_SYSTEMD_UNIT, _PID, _COMM, MESSAGE, timestamp",
+        "interpretation": "Команды не выполняются TMH; ss показывает только текущее состояние",
+        "limitations": "Ретроспектива ограничена глубиной journald/auditd",
+        "references": [
+          "https://www.freedesktop.org/software/systemd/man/latest/journalctl.html"
+        ]
+      },
+      {
+        "id": "hunt-netsec-md5:d41d8cd98f00b204e9800998ecf8427e",
+        "ioc_id": "md5:d41d8cd98f00b204e9800998ecf8427e",
+        "target_system": "Firewall / Proxy / DNS / Suricata / Zeek",
+        "purpose": "Сопоставление адресов, NAT-сессий, URL и DNS-запросов",
+        "period_start": "2026-12-11T10:02:40+00:00",
+        "period_end": "2026-12-12T11:02:40+00:00",
+        "required_audit": "Экспорт журналов perimeter DNS/Proxy/Firewall/IDS",
+        "query_example": "index=network \"d41d8cd98f00b204e9800998ecf8427e\" earliest=1796983360 latest=1797073360",
+        "expected_fields": "src_ip, dst_ip, nat_ip, user, url, dns_query, action, _time",
+        "interpretation": "Учитывать NAT и время сенсора; проверить направление соединения",
+        "limitations": "Период ограничен retention периметровых журналов",
+        "references": [
+          "https://docs.splunk.com/Documentation/Splunk/latest/SearchReference"
+        ]
+      },
+      {
+        "id": "hunt-siem-md5:d41d8cd98f00b204e9800998ecf8427e",
+        "ioc_id": "md5:d41d8cd98f00b204e9800998ecf8427e",
+        "target_system": "Elastic/OpenSearch / EDR",
+        "purpose": "Поиск IOC в нормализованных событиях SIEM/EDR",
+        "period_start": "2026-12-11T10:02:40+00:00",
+        "period_end": "2026-12-12T11:02:40+00:00",
+        "required_audit": "Доступ на чтение индексов SIEM/EDR",
+        "query_example": "\"d41d8cd98f00b204e9800998ecf8427e\" AND @timestamp:[2026-12-11T10:02:40+00:00 TO 2026-12-12T11:02:40+00:00]",
+        "expected_fields": "@timestamp, source.ip, destination.ip, dns.question.name, url.full, event.action",
+        "interpretation": "Сопоставление полей ECS; для MaxPatrol/Wazuh адаптировать синтаксис под схему",
+        "limitations": "Названия полей зависят от схемы парсинга",
+        "references": [
+          "https://www.elastic.co/guide/en/ecs/current/index.html"
+        ]
+      },
+      {
+        "id": "hunt-mail-md5:d41d8cd98f00b204e9800998ecf8427e",
+        "ioc_id": "md5:d41d8cd98f00b204e9800998ecf8427e",
+        "target_system": "Почтовый шлюз",
+        "purpose": "Поиск писем со ссылками, доменами или хешами вложений",
+        "period_start": "2026-12-11T10:02:40+00:00",
+        "period_end": "2026-12-12T11:02:40+00:00",
+        "required_audit": "Доступ к журналам MTA/Secure Email Gateway",
+        "query_example": "Поиск по журналу доставки: содержимое/вложение содержит «d41d8cd98f00b204e9800998ecf8427e»",
+        "expected_fields": "timestamp, sender, recipients, subject, attachment_sha256, url, action",
+        "interpretation": "Проверить получателей и факт перехода/открытия вложения",
+        "limitations": "Не открывать вложения и ссылки на рабочей станции аналитика",
+        "references": []
+      }
+    ],
+    "actions": [
+      {
+        "type": "log",
+        "planned_at": "2026-12-12T12:00:00+00:00",
+        "completed_at": "2026-12-12T12:00:00+00:00",
+        "status": "executed",
+        "error_code": null,
+        "simulated": false,
+        "reason": "Запись в отчёт и журнал: уровень low, score 0",
+        "notification_status": "not_requested"
+      }
+    ]
+  },
+  {
+    "ioc": {
+      "id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709",
+      "type": "sha1",
+      "value": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+      "origin": "observed",
+      "first_local_seen": "2026-12-12T10:02:40+00:00",
+      "last_local_seen": "2026-12-12T10:02:40+00:00",
+      "evidence_ids": [
+        "eve:eve:20"
+      ]
+    },
+    "event_ids": [
+      "eve:eve:20"
+    ],
+    "host_ids": [
+      "host:192.168.8.11"
+    ],
+    "alert_count": 0,
+    "anomaly_count": 0,
+    "severity": null,
+    "providers": [
+      {
+        "provider": "virustotal",
+        "ioc_id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709",
+        "status": "not_found",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {
+          "fixture": true
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "urlscan",
+        "ioc_id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709",
+        "status": "unsupported",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {},
+        "error_code": "unsupported_ioc_type",
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "opentip",
+        "ioc_id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709",
+        "status": "not_found",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {
+          "fixture": true
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "hybrid_analysis",
+        "ioc_id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709",
+        "status": "not_found",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {
+          "fixture": true
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "otx",
+        "ioc_id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709",
+        "status": "not_found",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {
+          "fixture": true
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "threatfox",
+        "ioc_id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709",
+        "status": "not_found",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {
+          "fixture": true
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      }
+    ],
+    "sightings": [
+      {
+        "ioc_id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709",
+        "source": "virustotal",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений virustotal: not_found"
+      },
+      {
+        "ioc_id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709",
+        "source": "urlscan",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений urlscan: unsupported"
+      },
+      {
+        "ioc_id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709",
+        "source": "opentip",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений opentip: not_found"
+      },
+      {
+        "ioc_id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709",
+        "source": "hybrid_analysis",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений hybrid_analysis: not_found"
+      },
+      {
+        "ioc_id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709",
+        "source": "otx",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений otx: not_found"
+      },
+      {
+        "ioc_id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709",
+        "source": "threatfox",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений threatfox: not_found"
+      }
+    ],
+    "relationships": [
+      {
+        "from_id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709",
+        "to_id": "host:192.168.8.11",
+        "relation_type": "observed_on",
+        "source": "local",
+        "directness": "direct",
+        "observed_at": "2026-12-12T10:02:40+00:00",
+        "evidence_ids": [
+          "eve:eve:20"
+        ]
+      }
+    ],
+    "risk": {
+      "score": 0,
+      "level": "low",
+      "assessment_state": "complete",
+      "model_version": "multi_v1",
+      "contributions": {
+        "suricata": 0,
+        "virustotal": 0,
+        "opentip": 0,
+        "urlscan": 0,
+        "hybrid_analysis": 0,
+        "otx": 0,
+        "threatfox": 0
+      },
+      "contribution_details": [
+        {
+          "source": "suricata",
+          "points": 0,
+          "max_points": 30,
+          "reason": "N=0 (min(2N,20)=0) + severity нет (0)"
+        },
+        {
+          "source": "virustotal",
+          "points": 0,
+          "max_points": 25,
+          "reason": "объект не найден (not_found), вердикт unknown"
+        },
+        {
+          "source": "opentip",
+          "points": 0,
+          "max_points": 20,
+          "reason": "объект не найден (not_found), вердикт unknown"
+        },
+        {
+          "source": "urlscan",
+          "points": 0,
+          "max_points": 10,
+          "reason": "статус unsupported, вклад 0"
+        },
+        {
+          "source": "hybrid_analysis",
+          "points": 0,
+          "max_points": 15,
+          "reason": "объект не найден (not_found), вердикт unknown"
+        },
+        {
+          "source": "otx",
+          "points": 0,
+          "max_points": 0,
+          "reason": "контекст (not_found/unknown) — в score v1 не входит"
+        },
+        {
+          "source": "threatfox",
+          "points": 0,
+          "max_points": 0,
+          "reason": "контекст (not_found/unknown) — в score v1 не входит"
+        }
+      ],
+      "coverage": {
+        "configured": 6,
+        "applicable": 5,
+        "attempted": 6,
+        "successful": 5,
+        "informative": 5,
+        "scoring_configured": 4,
+        "scoring_applicable": 3,
+        "scoring_attempted": 3,
+        "scoring_successful": 3,
+        "scoring_informative": 3,
+        "freshness": "fresh"
+      },
+      "basis": "Полнота в рамках применимых источников: 3/3 scoring-источников информативны"
+    },
+    "recommendations": [
+      {
+        "id": "hunt-sysmon-sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709",
+        "ioc_id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709",
+        "target_system": "Windows / Sysmon",
+        "purpose": "Проверка сетевых соединений, DNS-запросов и создания процессов с IOC",
+        "period_start": "2026-12-11T10:02:40+00:00",
+        "period_end": "2026-12-12T11:02:40+00:00",
+        "required_audit": "Sysmon Event ID 1, 3, 22 (при включённом сетевом аудите)",
+        "query_example": "Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational'; Id=3, 22} | Where-Object { $_.Message -like '*da39a3ee5e6b4b0d3255bfef95601890afd80709*' } | Select-Object TimeCreated, Id, Message",
+        "expected_fields": "UtcTime, EventID, SourceIp, DestinationIp, DestinationHostname, QueryName, Image, Hashes",
+        "interpretation": "Сопоставить родительский процесс и учётную запись; одиночный DNS-запрос не доказывает компрометацию",
+        "limitations": "Требуется установленный Sysmon и достаточный срок хранения журнала",
+        "references": [
+          "https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon"
+        ]
+      },
+      {
+        "id": "hunt-ad-sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709",
+        "ioc_id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709",
+        "target_system": "Active Directory / Windows Security Log",
+        "purpose": "Проверка интерактивных и сетевых входов, Kerberos TGT/TGS с узла-источника",
+        "period_start": "2026-12-11T10:02:40+00:00",
+        "period_end": "2026-12-12T11:02:40+00:00",
+        "required_audit": "Audit Logon Events (4624/4625), Audit Kerberos Service Ticket Operations (4768/4769)",
+        "query_example": "Get-WinEvent -FilterHashtable @{LogName=\"Security\"; Id=4624,4625,4768,4769} | Where-Object { $_.Message -like \"*da39a3ee5e6b4b0d3255bfef95601890afd80709*\" }",
+        "expected_fields": "EventID, IpAddress, TargetUserName, ServiceName, LogonType, TimeCreated",
+        "interpretation": "Множественные 4625 после IOC — повод проверить перебор/использование учётных данных",
+        "limitations": "XML-поля различаются между версиями Windows Server; проверить схему события",
+        "references": [
+          "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4624"
+        ]
+      },
+      {
+        "id": "hunt-linux-sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709",
+        "ioc_id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709",
+        "target_system": "Linux (journald / auditd)",
+        "purpose": "Проверка системных журналов и текущих сетевых соединений",
+        "period_start": "2026-12-11T10:02:40+00:00",
+        "period_end": "2026-12-12T11:02:40+00:00",
+        "required_audit": "journald, auditd (при наличии правил сетевого аудита)",
+        "query_example": "journalctl --since '2026-12-11T10:02:40+00:00' --until '2026-12-12T11:02:40+00:00' --no-pager | grep -F -- 'da39a3ee5e6b4b0d3255bfef95601890afd80709'; ss -tunap",
+        "expected_fields": "_SYSTEMD_UNIT, _PID, _COMM, MESSAGE, timestamp",
+        "interpretation": "Команды не выполняются TMH; ss показывает только текущее состояние",
+        "limitations": "Ретроспектива ограничена глубиной journald/auditd",
+        "references": [
+          "https://www.freedesktop.org/software/systemd/man/latest/journalctl.html"
+        ]
+      },
+      {
+        "id": "hunt-netsec-sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709",
+        "ioc_id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709",
+        "target_system": "Firewall / Proxy / DNS / Suricata / Zeek",
+        "purpose": "Сопоставление адресов, NAT-сессий, URL и DNS-запросов",
+        "period_start": "2026-12-11T10:02:40+00:00",
+        "period_end": "2026-12-12T11:02:40+00:00",
+        "required_audit": "Экспорт журналов perimeter DNS/Proxy/Firewall/IDS",
+        "query_example": "index=network \"da39a3ee5e6b4b0d3255bfef95601890afd80709\" earliest=1796983360 latest=1797073360",
+        "expected_fields": "src_ip, dst_ip, nat_ip, user, url, dns_query, action, _time",
+        "interpretation": "Учитывать NAT и время сенсора; проверить направление соединения",
+        "limitations": "Период ограничен retention периметровых журналов",
+        "references": [
+          "https://docs.splunk.com/Documentation/Splunk/latest/SearchReference"
+        ]
+      },
+      {
+        "id": "hunt-siem-sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709",
+        "ioc_id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709",
+        "target_system": "Elastic/OpenSearch / EDR",
+        "purpose": "Поиск IOC в нормализованных событиях SIEM/EDR",
+        "period_start": "2026-12-11T10:02:40+00:00",
+        "period_end": "2026-12-12T11:02:40+00:00",
+        "required_audit": "Доступ на чтение индексов SIEM/EDR",
+        "query_example": "\"da39a3ee5e6b4b0d3255bfef95601890afd80709\" AND @timestamp:[2026-12-11T10:02:40+00:00 TO 2026-12-12T11:02:40+00:00]",
+        "expected_fields": "@timestamp, source.ip, destination.ip, dns.question.name, url.full, event.action",
+        "interpretation": "Сопоставление полей ECS; для MaxPatrol/Wazuh адаптировать синтаксис под схему",
+        "limitations": "Названия полей зависят от схемы парсинга",
+        "references": [
+          "https://www.elastic.co/guide/en/ecs/current/index.html"
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "type": "log",
+        "planned_at": "2026-12-12T12:00:00+00:00",
+        "completed_at": "2026-12-12T12:00:00+00:00",
+        "status": "executed",
+        "error_code": null,
+        "simulated": false,
+        "reason": "Запись в отчёт и журнал: уровень low, score 0",
+        "notification_status": "not_requested"
+      }
+    ]
+  },
+  {
+    "ioc": {
+      "id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "type": "sha256",
+      "value": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "origin": "observed",
+      "first_local_seen": "2026-12-12T10:02:40+00:00",
+      "last_local_seen": "2026-12-12T10:02:40+00:00",
+      "evidence_ids": [
+        "eve:eve:20"
+      ]
+    },
+    "event_ids": [
+      "eve:eve:20"
+    ],
+    "host_ids": [
+      "host:192.168.8.11"
+    ],
+    "alert_count": 0,
+    "anomaly_count": 0,
+    "severity": null,
+    "providers": [
+      {
+        "provider": "virustotal",
+        "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "not_found",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {
+          "fixture": true
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "urlscan",
+        "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "unsupported",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {},
+        "error_code": "unsupported_ioc_type",
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "opentip",
+        "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "not_found",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {
+          "fixture": true
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "hybrid_analysis",
+        "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "not_found",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {
+          "fixture": true
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "otx",
+        "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "not_found",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {
+          "fixture": true
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "threatfox",
+        "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "status": "not_found",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {
+          "fixture": true
+        },
+        "error_code": null,
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      }
+    ],
+    "sightings": [
+      {
+        "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "source": "virustotal",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений virustotal: not_found"
+      },
+      {
+        "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "source": "urlscan",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений urlscan: unsupported"
+      },
+      {
+        "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "source": "opentip",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений opentip: not_found"
+      },
+      {
+        "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "source": "hybrid_analysis",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений hybrid_analysis: not_found"
+      },
+      {
+        "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "source": "otx",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений otx: not_found"
+      },
+      {
+        "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "source": "threatfox",
+        "kind": "retrieved",
+        "timestamp": "2026-12-12T12:00:00+00:00",
+        "time_kind": "retrieved",
+        "reference": null,
+        "description": "Получение сведений threatfox: not_found"
+      }
+    ],
+    "relationships": [
+      {
+        "from_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "to_id": "host:192.168.8.11",
+        "relation_type": "observed_on",
+        "source": "local",
+        "directness": "direct",
+        "observed_at": "2026-12-12T10:02:40+00:00",
+        "evidence_ids": [
+          "eve:eve:20"
+        ]
+      }
+    ],
+    "risk": {
+      "score": 0,
+      "level": "low",
+      "assessment_state": "complete",
+      "model_version": "multi_v1",
+      "contributions": {
+        "suricata": 0,
+        "virustotal": 0,
+        "opentip": 0,
+        "urlscan": 0,
+        "hybrid_analysis": 0,
+        "otx": 0,
+        "threatfox": 0
+      },
+      "contribution_details": [
+        {
+          "source": "suricata",
+          "points": 0,
+          "max_points": 30,
+          "reason": "N=0 (min(2N,20)=0) + severity нет (0)"
+        },
+        {
+          "source": "virustotal",
+          "points": 0,
+          "max_points": 25,
+          "reason": "объект не найден (not_found), вердикт unknown"
+        },
+        {
+          "source": "opentip",
+          "points": 0,
+          "max_points": 20,
+          "reason": "объект не найден (not_found), вердикт unknown"
+        },
+        {
+          "source": "urlscan",
+          "points": 0,
+          "max_points": 10,
+          "reason": "статус unsupported, вклад 0"
+        },
+        {
+          "source": "hybrid_analysis",
+          "points": 0,
+          "max_points": 15,
+          "reason": "объект не найден (not_found), вердикт unknown"
+        },
+        {
+          "source": "otx",
+          "points": 0,
+          "max_points": 0,
+          "reason": "контекст (not_found/unknown) — в score v1 не входит"
+        },
+        {
+          "source": "threatfox",
+          "points": 0,
+          "max_points": 0,
+          "reason": "контекст (not_found/unknown) — в score v1 не входит"
+        }
+      ],
+      "coverage": {
+        "configured": 6,
+        "applicable": 5,
+        "attempted": 6,
+        "successful": 5,
+        "informative": 5,
+        "scoring_configured": 4,
+        "scoring_applicable": 3,
+        "scoring_attempted": 3,
+        "scoring_successful": 3,
+        "scoring_informative": 3,
+        "freshness": "fresh"
+      },
+      "basis": "Полнота в рамках применимых источников: 3/3 scoring-источников информативны"
+    },
+    "recommendations": [
+      {
+        "id": "hunt-sysmon-sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "target_system": "Windows / Sysmon",
+        "purpose": "Проверка сетевых соединений, DNS-запросов и создания процессов с IOC",
+        "period_start": "2026-12-11T10:02:40+00:00",
+        "period_end": "2026-12-12T11:02:40+00:00",
+        "required_audit": "Sysmon Event ID 1, 3, 22 (при включённом сетевом аудите)",
+        "query_example": "Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational'; Id=1, 3} | Where-Object { $_.Message -like '*e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855*' } | Select-Object TimeCreated, Id, Message",
+        "expected_fields": "UtcTime, EventID, SourceIp, DestinationIp, DestinationHostname, QueryName, Image, Hashes",
+        "interpretation": "Сопоставить родительский процесс и учётную запись; одиночный DNS-запрос не доказывает компрометацию",
+        "limitations": "Требуется установленный Sysmon и достаточный срок хранения журнала",
+        "references": [
+          "https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon"
+        ]
+      },
+      {
+        "id": "hunt-ad-sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "target_system": "Active Directory / Windows Security Log",
+        "purpose": "Проверка интерактивных и сетевых входов, Kerberos TGT/TGS с узла-источника",
+        "period_start": "2026-12-11T10:02:40+00:00",
+        "period_end": "2026-12-12T11:02:40+00:00",
+        "required_audit": "Audit Logon Events (4624/4625), Audit Kerberos Service Ticket Operations (4768/4769)",
+        "query_example": "Get-WinEvent -FilterHashtable @{LogName=\"Security\"; Id=4624,4625,4768,4769} | Where-Object { $_.Message -like \"*e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855*\" }",
+        "expected_fields": "EventID, IpAddress, TargetUserName, ServiceName, LogonType, TimeCreated",
+        "interpretation": "Множественные 4625 после IOC — повод проверить перебор/использование учётных данных",
+        "limitations": "XML-поля различаются между версиями Windows Server; проверить схему события",
+        "references": [
+          "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4624"
+        ]
+      },
+      {
+        "id": "hunt-linux-sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "target_system": "Linux (journald / auditd)",
+        "purpose": "Проверка системных журналов и текущих сетевых соединений",
+        "period_start": "2026-12-11T10:02:40+00:00",
+        "period_end": "2026-12-12T11:02:40+00:00",
+        "required_audit": "journald, auditd (при наличии правил сетевого аудита)",
+        "query_example": "journalctl --since '2026-12-11T10:02:40+00:00' --until '2026-12-12T11:02:40+00:00' --no-pager | grep -F -- 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'; ss -tunap",
+        "expected_fields": "_SYSTEMD_UNIT, _PID, _COMM, MESSAGE, timestamp",
+        "interpretation": "Команды не выполняются TMH; ss показывает только текущее состояние",
+        "limitations": "Ретроспектива ограничена глубиной journald/auditd",
+        "references": [
+          "https://www.freedesktop.org/software/systemd/man/latest/journalctl.html"
+        ]
+      },
+      {
+        "id": "hunt-netsec-sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "target_system": "Firewall / Proxy / DNS / Suricata / Zeek",
+        "purpose": "Сопоставление адресов, NAT-сессий, URL и DNS-запросов",
+        "period_start": "2026-12-11T10:02:40+00:00",
+        "period_end": "2026-12-12T11:02:40+00:00",
+        "required_audit": "Экспорт журналов perimeter DNS/Proxy/Firewall/IDS",
+        "query_example": "index=network \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\" earliest=1796983360 latest=1797073360",
+        "expected_fields": "src_ip, dst_ip, nat_ip, user, url, dns_query, action, _time",
+        "interpretation": "Учитывать NAT и время сенсора; проверить направление соединения",
+        "limitations": "Период ограничен retention периметровых журналов",
+        "references": [
+          "https://docs.splunk.com/Documentation/Splunk/latest/SearchReference"
+        ]
+      },
+      {
+        "id": "hunt-siem-sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "target_system": "Elastic/OpenSearch / EDR",
+        "purpose": "Поиск IOC в нормализованных событиях SIEM/EDR",
+        "period_start": "2026-12-11T10:02:40+00:00",
+        "period_end": "2026-12-12T11:02:40+00:00",
+        "required_audit": "Доступ на чтение индексов SIEM/EDR",
+        "query_example": "\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\" AND @timestamp:[2026-12-11T10:02:40+00:00 TO 2026-12-12T11:02:40+00:00]",
+        "expected_fields": "@timestamp, source.ip, destination.ip, dns.question.name, url.full, event.action",
+        "interpretation": "Сопоставление полей ECS; для MaxPatrol/Wazuh адаптировать синтаксис под схему",
+        "limitations": "Названия полей зависят от схемы парсинга",
+        "references": [
+          "https://www.elastic.co/guide/en/ecs/current/index.html"
+        ]
+      },
+      {
+        "id": "hunt-mail-sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "target_system": "Почтовый шлюз",
+        "purpose": "Поиск писем со ссылками, доменами или хешами вложений",
+        "period_start": "2026-12-11T10:02:40+00:00",
+        "period_end": "2026-12-12T11:02:40+00:00",
+        "required_audit": "Доступ к журналам MTA/Secure Email Gateway",
+        "query_example": "Поиск по журналу доставки: содержимое/вложение содержит «e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855»",
+        "expected_fields": "timestamp, sender, recipients, subject, attachment_sha256, url, action",
+        "interpretation": "Проверить получателей и факт перехода/открытия вложения",
+        "limitations": "Не открывать вложения и ссылки на рабочей станции аналитика",
+        "references": []
+      }
+    ],
+    "actions": [
+      {
+        "type": "log",
+        "planned_at": "2026-12-12T12:00:00+00:00",
+        "completed_at": "2026-12-12T12:00:00+00:00",
+        "status": "executed",
+        "error_code": null,
+        "simulated": false,
+        "reason": "Запись в отчёт и журнал: уровень low, score 0",
+        "notification_status": "not_requested"
+      }
+    ]
+  },
+  {
+    "ioc": {
+      "id": "ip:192.0.2.50",
+      "type": "ip",
+      "value": "192.0.2.50",
+      "origin": "manual",
+      "first_local_seen": null,
+      "last_local_seen": null,
+      "evidence_ids": []
+    },
+    "event_ids": [],
+    "host_ids": [],
+    "alert_count": 0,
+    "anomaly_count": 0,
+    "severity": null,
+    "providers": [
+      {
+        "provider": "virustotal",
+        "ioc_id": "ip:192.0.2.50",
+        "status": "timeout",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {},
+        "error_code": "demo_simulated_timeout",
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "urlscan",
+        "ioc_id": "ip:192.0.2.50",
+        "status": "timeout",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {},
+        "error_code": "demo_simulated_timeout",
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "opentip",
+        "ioc_id": "ip:192.0.2.50",
+        "status": "timeout",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {},
+        "error_code": "demo_simulated_timeout",
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "hybrid_analysis",
+        "ioc_id": "ip:192.0.2.50",
+        "status": "timeout",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {},
+        "error_code": "demo_simulated_timeout",
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "otx",
+        "ioc_id": "ip:192.0.2.50",
+        "status": "timeout",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {},
+        "error_code": "demo_simulated_timeout",
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      },
+      {
+        "provider": "threatfox",
+        "ioc_id": "ip:192.0.2.50",
+        "status": "timeout",
+        "verdict": "unknown",
+        "directness": "none",
+        "checked_at": "2026-12-12T12:00:00+00:00",
+        "data_as_of": null,
+        "evidence_ids": [],
+        "details": {},
+        "error_code": "demo_simulated_timeout",
+        "cache_state": "bypass",
+        "cache_age_seconds": null,
+        "related": []
+      }
+    ],
+    "sightings": [],
+    "relationships": [],
+    "risk": {
+      "score": 0,
+      "level": "low",
+      "assessment_state": "insufficient",
+      "model_version": "multi_v1",
+      "contributions": {
+        "suricata": 0,
+        "virustotal": 0,
+        "opentip": 0,
+        "urlscan": 0,
+        "hybrid_analysis": 0,
+        "otx": 0,
+        "threatfox": 0
+      },
+      "contribution_details": [
+        {
+          "source": "suricata",
+          "points": 0,
+          "max_points": 30,
+          "reason": "no_local_evidence: ручной/связанный IOC без локальных наблюдений, L=0"
+        },
+        {
+          "source": "virustotal",
+          "points": 0,
+          "max_points": 25,
+          "reason": "статус timeout, вклад 0"
+        },
+        {
+          "source": "opentip",
+          "points": 0,
+          "max_points": 20,
+          "reason": "статус timeout, вклад 0"
+        },
+        {
+          "source": "urlscan",
+          "points": 0,
+          "max_points": 10,
+          "reason": "статус timeout, вклад 0"
+        },
+        {
+          "source": "hybrid_analysis",
+          "points": 0,
+          "max_points": 15,
+          "reason": "статус timeout, вклад 0"
+        },
+        {
+          "source": "otx",
+          "points": 0,
+          "max_points": 0,
+          "reason": "контекст (timeout/unknown) — в score v1 не входит"
+        },
+        {
+          "source": "threatfox",
+          "points": 0,
+          "max_points": 0,
+          "reason": "контекст (timeout/unknown) — в score v1 не входит"
+        }
+      ],
+      "coverage": {
+        "configured": 6,
+        "applicable": 6,
+        "attempted": 6,
+        "successful": 0,
+        "informative": 0,
+        "scoring_configured": 4,
+        "scoring_applicable": 4,
+        "scoring_attempted": 4,
+        "scoring_successful": 0,
+        "scoring_informative": 0,
+        "freshness": "fresh"
+      },
+      "basis": "Не оценено достоверно: нет содержательных локальных наблюдений и внешних вердиктов. Нулевой балл не означает безопасность."
+    },
+    "recommendations": [
+      {
+        "id": "hunt-sysmon-ip:192.0.2.50",
+        "ioc_id": "ip:192.0.2.50",
+        "target_system": "Windows / Sysmon",
+        "purpose": "Проверка сетевых соединений, DNS-запросов и создания процессов с IOC",
+        "period_start": null,
+        "period_end": null,
+        "required_audit": "Sysmon Event ID 1, 3, 22 (при включённом сетевом аудите)",
+        "query_example": "Get-WinEvent -FilterHashtable @{LogName='Microsoft-Windows-Sysmon/Operational'; Id=3, 22} | Where-Object { $_.Message -like '*192.0.2.50*' } | Select-Object TimeCreated, Id, Message",
+        "expected_fields": "UtcTime, EventID, SourceIp, DestinationIp, DestinationHostname, QueryName, Image, Hashes",
+        "interpretation": "Сопоставить родительский процесс и учётную запись; одиночный DNS-запрос не доказывает компрометацию",
+        "limitations": "Требуется установленный Sysmon и достаточный срок хранения журнала",
+        "references": [
+          "https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon"
+        ]
+      },
+      {
+        "id": "hunt-ad-ip:192.0.2.50",
+        "ioc_id": "ip:192.0.2.50",
+        "target_system": "Active Directory / Windows Security Log",
+        "purpose": "Проверка интерактивных и сетевых входов, Kerberos TGT/TGS с узла-источника",
+        "period_start": null,
+        "period_end": null,
+        "required_audit": "Audit Logon Events (4624/4625), Audit Kerberos Service Ticket Operations (4768/4769)",
+        "query_example": "Get-WinEvent -FilterHashtable @{LogName=\"Security\"; Id=4624,4625,4768,4769} | Where-Object { $_.Message -like \"*192.0.2.50*\" }",
+        "expected_fields": "EventID, IpAddress, TargetUserName, ServiceName, LogonType, TimeCreated",
+        "interpretation": "Множественные 4625 после IOC — повод проверить перебор/использование учётных данных",
+        "limitations": "XML-поля различаются между версиями Windows Server; проверить схему события",
+        "references": [
+          "https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-4624"
+        ]
+      },
+      {
+        "id": "hunt-linux-ip:192.0.2.50",
+        "ioc_id": "ip:192.0.2.50",
+        "target_system": "Linux (journald / auditd)",
+        "purpose": "Проверка системных журналов и текущих сетевых соединений",
+        "period_start": null,
+        "period_end": null,
+        "required_audit": "journald, auditd (при наличии правил сетевого аудита)",
+        "query_example": "journalctl --since 'unknown' --until 'unknown' --no-pager | grep -F -- '192.0.2.50'; ss -tunap",
+        "expected_fields": "_SYSTEMD_UNIT, _PID, _COMM, MESSAGE, timestamp",
+        "interpretation": "Команды не выполняются TMH; ss показывает только текущее состояние",
+        "limitations": "Ретроспектива ограничена глубиной journald/auditd",
+        "references": [
+          "https://www.freedesktop.org/software/systemd/man/latest/journalctl.html"
+        ]
+      },
+      {
+        "id": "hunt-netsec-ip:192.0.2.50",
+        "ioc_id": "ip:192.0.2.50",
+        "target_system": "Firewall / Proxy / DNS / Suricata / Zeek",
+        "purpose": "Сопоставление адресов, NAT-сессий, URL и DNS-запросов",
+        "period_start": null,
+        "period_end": null,
+        "required_audit": "Экспорт журналов perimeter DNS/Proxy/Firewall/IDS",
+        "query_example": "index=network \"192.0.2.50\" earliest=0 latest=0",
+        "expected_fields": "src_ip, dst_ip, nat_ip, user, url, dns_query, action, _time",
+        "interpretation": "Учитывать NAT и время сенсора; проверить направление соединения",
+        "limitations": "Период ограничен retention периметровых журналов",
+        "references": [
+          "https://docs.splunk.com/Documentation/Splunk/latest/SearchReference"
+        ]
+      },
+      {
+        "id": "hunt-siem-ip:192.0.2.50",
+        "ioc_id": "ip:192.0.2.50",
+        "target_system": "Elastic/OpenSearch / EDR",
+        "purpose": "Поиск IOC в нормализованных событиях SIEM/EDR",
+        "period_start": null,
+        "period_end": null,
+        "required_audit": "Доступ на чтение индексов SIEM/EDR",
+        "query_example": "\"192.0.2.50\" AND @timestamp:[unknown TO unknown]",
+        "expected_fields": "@timestamp, source.ip, destination.ip, dns.question.name, url.full, event.action",
+        "interpretation": "Сопоставление полей ECS; для MaxPatrol/Wazuh адаптировать синтаксис под схему",
+        "limitations": "Названия полей зависят от схемы парсинга",
+        "references": [
+          "https://www.elastic.co/guide/en/ecs/current/index.html"
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "type": "log",
+        "planned_at": "2026-12-12T12:00:00+00:00",
+        "completed_at": "2026-12-12T12:00:00+00:00",
+        "status": "executed",
+        "error_code": null,
+        "simulated": false,
+        "reason": "Запись в отчёт и журнал: уровень low, score 0",
+        "notification_status": "not_requested"
+      },
+      {
+        "type": "manual_review",
+        "planned_at": "2026-12-12T12:00:00+00:00",
+        "completed_at": "2026-12-12T12:00:00+00:00",
+        "status": "planned",
+        "error_code": null,
+        "simulated": false,
+        "reason": "Недостаточно данных для достоверной оценки — требуется проверка аналитиком",
+        "notification_status": "insufficient_data_warning"
+      }
+    ]
+  }
+]

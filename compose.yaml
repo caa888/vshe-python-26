@@ -1,0 +1,36 @@
+x-tmh-common: &tmh-common
+  build:
+    context: .
+    target: runtime
+  image: threat-monitor-hunter:1.0.0
+  init: true
+  read_only: true
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  tmpfs:
+    - /tmp:size=256m,uid=10001,gid=10001,mode=1777
+  environment:
+    MPLCONFIGDIR: /tmp/matplotlib
+    PYTHONDONTWRITEBYTECODE: "1"
+  volumes:
+    - ./workspace/input:/workspace/input:ro
+    - ./workspace/profiles:/workspace/profiles
+    - ./workspace/cache:/workspace/cache
+    - ./workspace/reports:/workspace/reports
+    - ./config.json:/app/config.json:ro
+  entrypoint: ["python", "main.py"]
+
+services:
+  threat-monitor:
+    <<: *tmh-common
+    env_file:
+      - path: .env
+        required: false
+    command: ["--help"]
+
+  threat-monitor-offline:
+    <<: *tmh-common
+    network_mode: none
+    command: ["--demo", "--full"]

@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "operating_systems": [
+    "Windows 10/11",
+    "Windows Server",
+    "Linux"
+  ],
+  "identity": [
+    "AD (2019)"
+  ],
+  "network_services": [
+    "DNS",
+    "Firewall",
+    "Suricata"
+  ],
+  "telemetry": [
+    "Sysmon",
+    "auditd",
+    "journald",
+    "Suricata"
+  ],
+  "siem": [
+    "Splunk",
+    "Elastic/OpenSearch"
+  ],
+  "mail_gateway": true,
+  "retention_days": {
+    "sysmon": 30,
+    "firewall": 90
+  },
+  "internal_cidrs": [
+    "192.168.8.0/24",
+    "192.168.10.0/24",
+    "192.168.20.0/24"
+  ],
+  "internal_domains": [
+    "corp.example.internal"
+  ],
+  "local_location": {
+    "city": "Demo Local Zone (synthetic)",
+    "latitude": 55.75,
+    "longitude": 37.61
+  },
+  "timezone": "UTC",
+  "node_roles": {}
+}

@@ -1,0 +1,425 @@
+{
+  "hosts": [
+    {
+      "id": "host:192.168.8.11",
+      "addresses": [
+        "192.168.8.11"
+      ],
+      "mac_observations": [
+        "02:00:00:00:08:11"
+      ],
+      "zone": "192.168.8.0/24",
+      "roles": [
+        "workstation"
+      ],
+      "role_source": "inventory",
+      "confidence": "high",
+      "first_seen": "2026-12-12T10:00:00+00:00",
+      "last_seen": "2026-12-12T10:09:00+00:00",
+      "hostname": "WS-01",
+      "os": "Windows 11",
+      "status": "ioc_observed",
+      "status_reason": "Прямое локальное наблюдение IOC ip:198.51.100.44 (уровень риска IOC: medium)"
+    },
+    {
+      "id": "host:192.168.8.12",
+      "addresses": [
+        "192.168.8.12"
+      ],
+      "mac_observations": [
+        "02:00:00:00:08:12"
+      ],
+      "zone": "192.168.8.0/24",
+      "roles": [
+        "server"
+      ],
+      "role_source": "inventory",
+      "confidence": "high",
+      "first_seen": "2026-12-12T10:03:00+00:00",
+      "last_seen": "2026-12-12T10:08:20+00:00",
+      "hostname": "linux-01",
+      "os": "Linux",
+      "status": "ioc_observed",
+      "status_reason": "Прямое локальное наблюдение IOC ip:198.51.100.20 (уровень риска IOC: high)"
+    },
+    {
+      "id": "host:192.168.10.10",
+      "addresses": [
+        "192.168.10.10"
+      ],
+      "mac_observations": [],
+      "zone": "192.168.10.0/24",
+      "roles": [
+        "identity",
+        "dns",
+        "file_server"
+      ],
+      "role_source": "inventory",
+      "confidence": "high",
+      "first_seen": "2026-12-12T10:06:40+00:00",
+      "last_seen": "2026-12-12T10:09:00+00:00",
+      "hostname": "dc-01",
+      "os": "Windows Server 2019",
+      "status": "related_host",
+      "status_reason": "Наблюдалось последующее взаимодействие (1 hop) с узлом, контактировавшим с IOC; не является доказательством lateral movement"
+    },
+    {
+      "id": "host:8.8.8.8",
+      "addresses": [
+        "8.8.8.8"
+      ],
+      "mac_observations": [],
+      "zone": "external",
+      "roles": [],
+      "role_source": "profile",
+      "confidence": "high",
+      "first_seen": "2026-12-12T10:00:00+00:00",
+      "last_seen": "2026-12-12T10:00:15+00:00",
+      "hostname": null,
+      "os": null,
+      "status": "related_host",
+      "status_reason": "Наблюдалось последующее взаимодействие (1 hop) с узлом, контактировавшим с IOC; не является доказательством lateral movement"
+    },
+    {
+      "id": "host:203.0.113.10",
+      "addresses": [
+        "203.0.113.10"
+      ],
+      "mac_observations": [],
+      "zone": "external",
+      "roles": [],
+      "role_source": "profile",
+      "confidence": "high",
+      "first_seen": "2026-12-12T10:00:30+00:00",
+      "last_seen": "2026-12-12T10:02:40+00:00",
+      "hostname": null,
+      "os": null,
+      "status": "ioc_observed",
+      "status_reason": "Внешний узел — исследуемый IOC"
+    },
+    {
+      "id": "host:198.51.100.20",
+      "addresses": [
+        "198.51.100.20"
+      ],
+      "mac_observations": [],
+      "zone": "external",
+      "roles": [],
+      "role_source": "profile",
+      "confidence": "high",
+      "first_seen": "2026-12-12T10:03:00+00:00",
+      "last_seen": "2026-12-12T10:04:45+00:00",
+      "hostname": null,
+      "os": null,
+      "status": "ioc_observed",
+      "status_reason": "Внешний узел — исследуемый IOC"
+    },
+    {
+      "id": "host:198.51.100.44",
+      "addresses": [
+        "198.51.100.44"
+      ],
+      "mac_observations": [],
+      "zone": "external",
+      "roles": [],
+      "role_source": "profile",
+      "confidence": "high",
+      "first_seen": "2026-12-12T10:05:00+00:00",
+      "last_seen": "2026-12-12T10:05:48+00:00",
+      "hostname": null,
+      "os": null,
+      "status": "ioc_observed",
+      "status_reason": "Внешний узел — исследуемый IOC"
+    }
+  ],
+  "connections": [
+    {
+      "src_host_id": "host:192.168.8.11",
+      "dst_host_id": "host:8.8.8.8",
+      "protocol": "UDP",
+      "ports": [
+        53
+      ],
+      "first_seen": "2026-12-12T10:00:00+00:00",
+      "last_seen": "2026-12-12T10:00:15+00:00",
+      "packet_count": 0,
+      "flow_count": 4,
+      "alert_count": 0,
+      "evidence_ids": [
+        "eve:eve.json:line:1",
+        "eve:eve.json:line:2",
+        "eve:eve.json:line:3",
+        "eve:eve.json:line:4"
+      ],
+      "origin": "observed"
+    },
+    {
+      "src_host_id": "host:192.168.8.11",
+      "dst_host_id": "host:203.0.113.10",
+      "protocol": "TCP",
+      "ports": [
+        443
+      ],
+      "first_seen": "2026-12-12T10:00:30+00:00",
+      "last_seen": "2026-12-12T10:02:20+00:00",
+      "packet_count": 0,
+      "flow_count": 3,
+      "alert_count": 12,
+      "evidence_ids": [
+        "eve:eve.json:line:5",
+        "eve:eve.json:line:6",
+        "eve:eve.json:line:7",
+        "eve:eve.json:line:8",
+        "eve:eve.json:line:9",
+        "eve:eve.json:line:10",
+        "eve:eve.json:line:11",
+        "eve:eve.json:line:12",
+        "eve:eve.json:line:13",
+        "eve:eve.json:line:14",
+        "eve:eve.json:line:15",
+        "eve:eve.json:line:16",
+        "eve:eve.json:line:17",
+        "eve:eve.json:line:18",
+        "eve:eve.json:line:19"
+      ],
+      "origin": "observed"
+    },
+    {
+      "src_host_id": "host:203.0.113.10",
+      "dst_host_id": "host:192.168.8.11",
+      "protocol": "TCP",
+      "ports": [],
+      "first_seen": "2026-12-12T10:02:40+00:00",
+      "last_seen": "2026-12-12T10:02:40+00:00",
+      "packet_count": 0,
+      "flow_count": 0,
+      "alert_count": 0,
+      "evidence_ids": [
+        "eve:eve.json:line:20"
+      ],
+      "origin": "observed"
+    },
+    {
+      "src_host_id": "host:192.168.8.12",
+      "dst_host_id": "host:198.51.100.20",
+      "protocol": "TCP",
+      "ports": [
+        8443
+      ],
+      "first_seen": "2026-12-12T10:03:00+00:00",
+      "last_seen": "2026-12-12T10:04:45+00:00",
+      "packet_count": 0,
+      "flow_count": 0,
+      "alert_count": 8,
+      "evidence_ids": [
+        "eve:eve.json:line:21",
+        "eve:eve.json:line:22",
+        "eve:eve.json:line:23",
+        "eve:eve.json:line:24",
+        "eve:eve.json:line:25",
+        "eve:eve.json:line:26",
+        "eve:eve.json:line:27",
+        "eve:eve.json:line:28"
+      ],
+      "origin": "observed"
+    },
+    {
+      "src_host_id": "host:192.168.8.11",
+      "dst_host_id": "host:198.51.100.44",
+      "protocol": "TCP",
+      "ports": [
+        80
+      ],
+      "first_seen": "2026-12-12T10:05:00+00:00",
+      "last_seen": "2026-12-12T10:05:48+00:00",
+      "packet_count": 0,
+      "flow_count": 0,
+      "alert_count": 5,
+      "evidence_ids": [
+        "eve:eve.json:line:29",
+        "eve:eve.json:line:30",
+        "eve:eve.json:line:31",
+        "eve:eve.json:line:32",
+        "eve:eve.json:line:33"
+      ],
+      "origin": "observed"
+    },
+    {
+      "src_host_id": "host:192.168.8.11",
+      "dst_host_id": "host:192.168.10.10",
+      "protocol": "UDP",
+      "ports": [
+        53
+      ],
+      "first_seen": "2026-12-12T10:06:40+00:00",
+      "last_seen": "2026-12-12T10:06:57+00:00",
+      "packet_count": 0,
+      "flow_count": 37,
+      "alert_count": 0,
+      "evidence_ids": [
+        "eve:eve.json:line:34",
+        "eve:eve.json:line:35",
+        "eve:eve.json:line:37",
+        "eve:eve.json:line:38",
+        "eve:eve.json:line:40",
+        "eve:eve.json:line:42",
+        "eve:eve.json:line:43",
+        "eve:eve.json:line:44",
+        "eve:eve.json:line:45",
+        "eve:eve.json:line:46",
+        "eve:eve.json:line:47",
+        "eve:eve.json:line:48",
+        "eve:eve.json:line:49",
+        "eve:eve.json:line:50",
+        "eve:eve.json:line:51",
+        "eve:eve.json:line:52",
+        "eve:eve.json:line:53",
+        "eve:eve.json:line:54",
+        "eve:eve.json:line:55",
+        "eve:eve.json:line:56",
+        "eve:eve.json:line:57",
+        "eve:eve.json:line:58",
+        "eve:eve.json:line:59",
+        "eve:eve.json:line:60",
+        "eve:eve.json:line:61",
+        "eve:eve.json:line:62",
+        "eve:eve.json:line:63",
+        "eve:eve.json:line:64",
+        "eve:eve.json:line:65",
+        "eve:eve.json:line:66",
+        "eve:eve.json:line:67",
+        "eve:eve.json:line:68",
+        "eve:eve.json:line:69",
+        "eve:eve.json:line:70",
+        "eve:eve.json:line:71",
+        "eve:eve.json:line:72",
+        "eve:eve.json:line:73"
+      ],
+      "origin": "observed"
+    },
+    {
+      "src_host_id": "host:192.168.10.10",
+      "dst_host_id": "host:192.168.8.11",
+      "protocol": "UDP",
+      "ports": [
+        53000
+      ],
+      "first_seen": "2026-12-12T10:06:40.400000+00:00",
+      "last_seen": "2026-12-12T10:06:41.400000+00:00",
+      "packet_count": 0,
+      "flow_count": 3,
+      "alert_count": 0,
+      "evidence_ids": [
+        "eve:eve.json:line:36",
+        "eve:eve.json:line:39",
+        "eve:eve.json:line:41"
+      ],
+      "origin": "observed"
+    },
+    {
+      "src_host_id": "host:192.168.8.11",
+      "dst_host_id": "host:192.168.8.12",
+      "protocol": "TCP",
+      "ports": [
+        22
+      ],
+      "first_seen": "2026-12-12T10:08:20+00:00",
+      "last_seen": "2026-12-12T10:08:20+00:00",
+      "packet_count": 0,
+      "flow_count": 1,
+      "alert_count": 0,
+      "evidence_ids": [
+        "eve:eve.json:line:74"
+      ],
+      "origin": "observed"
+    },
+    {
+      "src_host_id": "host:192.168.8.11",
+      "dst_host_id": "host:192.168.10.10",
+      "protocol": "TCP",
+      "ports": [
+        445
+      ],
+      "first_seen": "2026-12-12T10:09:00+00:00",
+      "last_seen": "2026-12-12T10:09:00+00:00",
+      "packet_count": 0,
+      "flow_count": 1,
+      "alert_count": 0,
+      "evidence_ids": [
+        "eve:eve.json:line:75"
+      ],
+      "origin": "observed"
+    }
+  ],
+  "subnets": {
+    "192.168.8.0/24": {
+      "label": "192.168.8.0/24",
+      "basis": "inventory",
+      "host_ids": [
+        "host:192.168.8.11",
+        "host:192.168.8.12"
+      ]
+    },
+    "192.168.10.0/24": {
+      "label": "192.168.10.0/24",
+      "basis": "inventory",
+      "host_ids": [
+        "host:192.168.10.10"
+      ]
+    },
+    "external": {
+      "label": "external",
+      "basis": "profile",
+      "host_ids": [
+        "host:8.8.8.8",
+        "host:203.0.113.10",
+        "host:198.51.100.20",
+        "host:198.51.100.44"
+      ]
+    }
+  },
+  "services": [
+    {
+      "host_id": "host:192.168.10.10",
+      "ip": "192.168.10.10",
+      "port": 53,
+      "protocol": "UDP",
+      "service_hint": "DNS",
+      "connection_count": 37
+    },
+    {
+      "host_id": "host:192.168.10.10",
+      "ip": "192.168.10.10",
+      "port": 445,
+      "protocol": "TCP",
+      "service_hint": "SMB",
+      "connection_count": 1
+    },
+    {
+      "host_id": "host:198.51.100.44",
+      "ip": "198.51.100.44",
+      "port": 80,
+      "protocol": "TCP",
+      "service_hint": "HTTP",
+      "connection_count": 5
+    },
+    {
+      "host_id": "host:203.0.113.10",
+      "ip": "203.0.113.10",
+      "port": 443,
+      "protocol": "TCP",
+      "service_hint": "HTTPS",
+      "connection_count": 15
+    },
+    {
+      "host_id": "host:8.8.8.8",
+      "ip": "8.8.8.8",
+      "port": 53,
+      "protocol": "UDP",
+      "service_hint": "DNS",
+      "connection_count": 4
+    }
+  ],
+  "truncated": false,
+  "hidden_nodes": 0
+}

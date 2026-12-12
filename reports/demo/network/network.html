@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>TMH — Network Topology (case-20261212-120000-bbc3fd41)</title>
+  <style>:root {
+  --bg: #0f1419;
+  --panel: #171e26;
+  --panel-alt: #1f2935;
+  --text: #e6edf3;
+  --muted: #8b98a5;
+  --border: #2d3a48;
+  --accent: #4da3ff;
+  --low: #2e9e5b;
+  --medium: #d4a017;
+  --high: #e67e22;
+  --critical: #d64545;
+  --unknown: #7f8c8d;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+}
+[data-theme="light"] {
+  --bg: #f4f6f8;
+  --panel: #ffffff;
+  --panel-alt: #eef2f6;
+  --text: #1c2430;
+  --muted: #5b6875;
+  --border: #d0d7de;
+  --accent: #0969da;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover, a:focus { text-decoration: underline; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+header.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+.topbar h1 { margin: 0; font-size: 18px; }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--panel-alt);
+}
+.badge.low { background: rgba(46,158,91,.18); color: #5bd68d; border-color: var(--low); }
+.badge.medium { background: rgba(212,160,23,.18); color: #f0c040; border-color: var(--medium); }
+.badge.high { background: rgba(230,126,34,.18); color: #ff9f43; border-color: var(--high); }
+.badge.critical { background: rgba(214,69,69,.18); color: #ff6b6b; border-color: var(--critical); }
+.badge.related { background: rgba(155,89,182,.2); color: #c39bd3; border-color: #9b59b6; }
+nav.tabs {
+  display: flex;
+  overflow-x: auto;
+  gap: 4px;
+  padding: 8px 16px 0;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+nav.tabs button {
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  border-bottom: 3px solid transparent;
+  padding: 10px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: 13px;
+}
+nav.tabs button[aria-selected="true"] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+main { padding: 20px; max-width: 1500px; margin: 0 auto; }
+section.panel { display: none; }
+section.panel.active { display: block; }
+h2 { margin-top: 0; font-size: 20px; }
+h3 { font-size: 16px; margin-bottom: 8px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px; }
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+.kpi { font-size: 28px; font-weight: 700; margin: 4px 0; }
+.muted { color: var(--muted); font-size: 12px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; align-items: center; }
+input, select, button.action {
+  background: var(--panel-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-size: 13px;
+}
+button.action { cursor: pointer; }
+button.action:hover { border-color: var(--accent); }
+.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { background: var(--panel-alt); cursor: pointer; user-select: none; position: sticky; top: 0; }
+tr:last-child td { border-bottom: none; }
+tr.row-clickable { cursor: pointer; }
+tr.row-clickable:hover, tr.row-clickable:focus { background: var(--panel-alt); }
+code, pre { font-family: var(--mono); font-size: 12px; }
+code { background: var(--panel-alt); padding: 2px 5px; border-radius: 4px; word-break: break-all; }
+pre {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.split { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr); gap: 16px; }
+@media (max-width: 900px) { .split { grid-template-columns: 1fr; } }
+.svg-map { width: 100%; height: auto; background: #12202e; border-radius: 8px; border: 1px solid var(--border); }
+[data-theme="light"] .svg-map { background: #dce6f0; }
+.svg-map path { fill: #26384a; stroke: #4a6076; stroke-width: 0.4; }
+[data-theme="light"] .svg-map path { fill: #f8fafc; stroke: #94a3b8; }
+.svg-map .marker { cursor: pointer; stroke: #fff; stroke-width: 1; }
+.svg-map .marker:focus { outline: 2px solid var(--accent); }
+.svg-map .arc { fill: none; stroke: var(--critical); stroke-width: 1.2; opacity: .55; }
+.replay-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 10px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+.replay-bar input[type="range"] { flex: 1 1 220px; }
+.event-item { padding: 8px 10px; border-bottom: 1px solid var(--border); display: grid; grid-template-columns: 170px 1fr; gap: 10px; }
+.event-item:last-child { border-bottom: none; }
+.event-item.active { background: rgba(77,163,255,.12); border-left: 3px solid var(--accent); }
+img.chart { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); background: #fff; }
+.notice { padding: 10px 14px; border-left: 4px solid var(--medium); background: rgba(212,160,23,.1); border-radius: 4px; margin-bottom: 12px; }
+footer { padding: 16px 20px; color: var(--muted); font-size: 12px; text-align: center; border-top: 1px solid var(--border); }
+
+  #net-svg { width: 100%; height: 600px; background: #101822; border: 1px solid var(--border); border-radius: 8px; touch-action: none; }
+  [data-theme="light"] #net-svg { background: #eef3f8; }
+  .net-node { cursor: pointer; }
+  .net-edge { stroke: #7f8c8d; stroke-width: 1.5; }
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <h1>Network Topology · <code>case-20261212-120000-bbc3fd41</code></h1>
+  <div class="badges">
+    <span class="badge">Режим: demo</span>
+    <a class="action" href="../report.html">← К отчёту</a>
+    <button class="action" id="theme-toggle" type="button">Светлая тема</button>
+  </div>
+</header>
+<main>
+  <div class="controls">
+    <input type="search" id="net-search" placeholder="Поиск по IP / hostname / IOC" aria-label="Поиск узла">
+    <select id="net-zone" aria-label="Зона"><option value="">Все зоны</option><option value="192.168.8.0/24">192.168.8.0/24</option><option value="192.168.10.0/24">192.168.10.0/24</option><option value="external">external</option></select>
+    <select id="net-status" aria-label="Статус">
+      <option value="">Все статусы</option>
+      <option value="ioc_observed">IOC observed</option>
+      <option value="potentially_affected">Potentially affected</option>
+      <option value="related_host">Related host</option>
+      <option value="confirmed_compromise">Confirmed compromise</option>
+      <option value="no_matches">No matches</option>
+      <option value="unknown">Unknown</option>
+    </select>
+    <button class="action" id="net-reset" type="button">Сброс вида</button>
+    <span class="muted">Колесо мыши — масштаб, перетаскивание фона — панорама. Цвет дополнен текстовой подписью статуса.</span>
+  </div>
+  <div class="split">
+    <svg id="net-svg" viewBox="0 0 1200 700" xmlns="http://www.w3.org/2000/svg">
+      <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 9 5 L 0 9 z" fill="#7f8c8d"/></marker></defs>
+      <g id="net-viewport"></g>
+    </svg>
+    <div class="card" id="net-card"><h3>Карточка узла / связи</h3><p class="muted">Выберите узел или ребро</p></div>
+  </div>
+</main>
+<script type="application/json" id="tmh-net-data">{"hosts": [{"id": "host:192.168.8.11", "addresses": ["192.168.8.11"], "mac_observations": ["02:00:00:00:08:11"], "zone": "192.168.8.0/24", "roles": ["workstation"], "role_source": "inventory", "confidence": "high", "first_seen": "2026-12-12T10:00:00+00:00", "last_seen": "2026-12-12T10:09:00+00:00", "hostname": "WS-01", "os": "Windows 11", "status": "ioc_observed", "status_reason": "Прямое локальное наблюдение IOC ip:198.51.100.44 (уровень риска IOC: medium)"}, {"id": "host:192.168.8.12", "addresses": ["192.168.8.12"], "mac_observations": ["02:00:00:00:08:12"], "zone": "192.168.8.0/24", "roles": ["server"], "role_source": "inventory", "confidence": "high", "first_seen": "2026-12-12T10:03:00+00:00", "last_seen": "2026-12-12T10:08:20+00:00", "hostname": "linux-01", "os": "Linux", "status": "ioc_observed", "status_reason": "Прямое локальное наблюдение IOC ip:198.51.100.20 (уровень риска IOC: high)"}, {"id": "host:192.168.10.10", "addresses": ["192.168.10.10"], "mac_observations": [], "zone": "192.168.10.0/24", "roles": ["identity", "dns", "file_server"], "role_source": "inventory", "confidence": "high", "first_seen": "2026-12-12T10:06:40+00:00", "last_seen": "2026-12-12T10:09:00+00:00", "hostname": "dc-01", "os": "Windows Server 2019", "status": "related_host", "status_reason": "Наблюдалось последующее взаимодействие (1 hop) с узлом, контактировавшим с IOC; не является доказательством lateral movement"}, {"id": "host:8.8.8.8", "addresses": ["8.8.8.8"], "mac_observations": [], "zone": "external", "roles": [], "role_source": "profile", "confidence": "high", "first_seen": "2026-12-12T10:00:00+00:00", "last_seen": "2026-12-12T10:00:15+00:00", "hostname": null, "os": null, "status": "related_host", "status_reason": "Наблюдалось последующее взаимодействие (1 hop) с узлом, контактировавшим с IOC; не является доказательством lateral movement"}, {"id": "host:203.0.113.10", "addresses": ["203.0.113.10"], "mac_observations": [], "zone": "external", "roles": [], "role_source": "profile", "confidence": "high", "first_seen": "2026-12-12T10:00:30+00:00", "last_seen": "2026-12-12T10:02:40+00:00", "hostname": null, "os": null, "status": "ioc_observed", "status_reason": "Внешний узел — исследуемый IOC"}, {"id": "host:198.51.100.20", "addresses": ["198.51.100.20"], "mac_observations": [], "zone": "external", "roles": [], "role_source": "profile", "confidence": "high", "first_seen": "2026-12-12T10:03:00+00:00", "last_seen": "2026-12-12T10:04:45+00:00", "hostname": null, "os": null, "status": "ioc_observed", "status_reason": "Внешний узел — исследуемый IOC"}, {"id": "host:198.51.100.44", "addresses": ["198.51.100.44"], "mac_observations": [], "zone": "external", "roles": [], "role_source": "profile", "confidence": "high", "first_seen": "2026-12-12T10:05:00+00:00", "last_seen": "2026-12-12T10:05:48+00:00", "hostname": null, "os": null, "status": "ioc_observed", "status_reason": "Внешний узел — исследуемый IOC"}], "connections": [{"src_host_id": "host:192.168.8.11", "dst_host_id": "host:8.8.8.8", "protocol": "UDP", "ports": [53], "first_seen": "2026-12-12T10:00:00+00:00", "last_seen": "2026-12-12T10:00:15+00:00", "packet_count": 0, "flow_count": 4, "alert_count": 0, "evidence_ids": ["eve:eve.json:line:1", "eve:eve.json:line:2", "eve:eve.json:line:3", "eve:eve.json:line:4"], "origin": "observed"}, {"src_host_id": "host:192.168.8.11", "dst_host_id": "host:203.0.113.10", "protocol": "TCP", "ports": [443], "first_seen": "2026-12-12T10:00:30+00:00", "last_seen": "2026-12-12T10:02:20+00:00", "packet_count": 0, "flow_count": 3, "alert_count": 12, "evidence_ids": ["eve:eve.json:line:5", "eve:eve.json:line:6", "eve:eve.json:line:7", "eve:eve.json:line:8", "eve:eve.json:line:9", "eve:eve.json:line:10", "eve:eve.json:line:11", "eve:eve.json:line:12", "eve:eve.json:line:13", "eve:eve.json:line:14", "eve:eve.json:line:15", "eve:eve.json:line:16", "eve:eve.json:line:17", "eve:eve.json:line:18", "eve:eve.json:line:19"], "origin": "observed"}, {"src_host_id": "host:203.0.113.10", "dst_host_id": "host:192.168.8.11", "protocol": "TCP", "ports": [], "first_seen": "2026-12-12T10:02:40+00:00", "last_seen": "2026-12-12T10:02:40+00:00", "packet_count": 0, "flow_count": 0, "alert_count": 0, "evidence_ids": ["eve:eve.json:line:20"], "origin": "observed"}, {"src_host_id": "host:192.168.8.12", "dst_host_id": "host:198.51.100.20", "protocol": "TCP", "ports": [8443], "first_seen": "2026-12-12T10:03:00+00:00", "last_seen": "2026-12-12T10:04:45+00:00", "packet_count": 0, "flow_count": 0, "alert_count": 8, "evidence_ids": ["eve:eve.json:line:21", "eve:eve.json:line:22", "eve:eve.json:line:23", "eve:eve.json:line:24", "eve:eve.json:line:25", "eve:eve.json:line:26", "eve:eve.json:line:27", "eve:eve.json:line:28"], "origin": "observed"}, {"src_host_id": "host:192.168.8.11", "dst_host_id": "host:198.51.100.44", "protocol": "TCP", "ports": [80], "first_seen": "2026-12-12T10:05:00+00:00", "last_seen": "2026-12-12T10:05:48+00:00", "packet_count": 0, "flow_count": 0, "alert_count": 5, "evidence_ids": ["eve:eve.json:line:29", "eve:eve.json:line:30", "eve:eve.json:line:31", "eve:eve.json:line:32", "eve:eve.json:line:33"], "origin": "observed"}, {"src_host_id": "host:192.168.8.11", "dst_host_id": "host:192.168.10.10", "protocol": "UDP", "ports": [53], "first_seen": "2026-12-12T10:06:40+00:00", "last_seen": "2026-12-12T10:06:57+00:00", "packet_count": 0, "flow_count": 37, "alert_count": 0, "evidence_ids": ["eve:eve.json:line:34", "eve:eve.json:line:35", "eve:eve.json:line:37", "eve:eve.json:line:38", "eve:eve.json:line:40", "eve:eve.json:line:42", "eve:eve.json:line:43", "eve:eve.json:line:44", "eve:eve.json:line:45", "eve:eve.json:line:46", "eve:eve.json:line:47", "eve:eve.json:line:48", "eve:eve.json:line:49", "eve:eve.json:line:50", "eve:eve.json:line:51", "eve:eve.json:line:52", "eve:eve.json:line:53", "eve:eve.json:line:54", "eve:eve.json:line:55", "eve:eve.json:line:56", "eve:eve.json:line:57", "eve:eve.json:line:58", "eve:eve.json:line:59", "eve:eve.json:line:60", "eve:eve.json:line:61", "eve:eve.json:line:62", "eve:eve.json:line:63", "eve:eve.json:line:64", "eve:eve.json:line:65", "eve:eve.json:line:66", "eve:eve.json:line:67", "eve:eve.json:line:68", "eve:eve.json:line:69", "eve:eve.json:line:70", "eve:eve.json:line:71", "eve:eve.json:line:72", "eve:eve.json:line:73"], "origin": "observed"}, {"src_host_id": "host:192.168.10.10", "dst_host_id": "host:192.168.8.11", "protocol": "UDP", "ports": [53000], "first_seen": "2026-12-12T10:06:40.400000+00:00", "last_seen": "2026-12-12T10:06:41.400000+00:00", "packet_count": 0, "flow_count": 3, "alert_count": 0, "evidence_ids": ["eve:eve.json:line:36", "eve:eve.json:line:39", "eve:eve.json:line:41"], "origin": "observed"}, {"src_host_id": "host:192.168.8.11", "dst_host_id": "host:192.168.8.12", "protocol": "TCP", "ports": [22], "first_seen": "2026-12-12T10:08:20+00:00", "last_seen": "2026-12-12T10:08:20+00:00", "packet_count": 0, "flow_count": 1, "alert_count": 0, "evidence_ids": ["eve:eve.json:line:74"], "origin": "observed"}, {"src_host_id": "host:192.168.8.11", "dst_host_id": "host:192.168.10.10", "protocol": "TCP", "ports": [445], "first_seen": "2026-12-12T10:09:00+00:00", "last_seen": "2026-12-12T10:09:00+00:00", "packet_count": 0, "flow_count": 1, "alert_count": 0, "evidence_ids": ["eve:eve.json:line:75"], "origin": "observed"}], "subnets": {"192.168.8.0/24": {"label": "192.168.8.0/24", "basis": "inventory", "host_ids": ["host:192.168.8.11", "host:192.168.8.12"]}, "192.168.10.0/24": {"label": "192.168.10.0/24", "basis": "inventory", "host_ids": ["host:192.168.10.10"]}, "external": {"label": "external", "basis": "profile", "host_ids": ["host:8.8.8.8", "host:203.0.113.10", "host:198.51.100.20", "host:198.51.100.44"]}}, "services": [{"host_id": "host:192.168.10.10", "ip": "192.168.10.10", "port": 53, "protocol": "UDP", "service_hint": "DNS", "connection_count": 37}, {"host_id": "host:192.168.10.10", "ip": "192.168.10.10", "port": 445, "protocol": "TCP", "service_hint": "SMB", "connection_count": 1}, {"host_id": "host:198.51.100.44", "ip": "198.51.100.44", "port": 80, "protocol": "TCP", "service_hint": "HTTP", "connection_count": 5}, {"host_id": "host:203.0.113.10", "ip": "203.0.113.10", "port": 443, "protocol": "TCP", "service_hint": "HTTPS", "connection_count": 15}, {"host_id": "host:8.8.8.8", "ip": "8.8.8.8", "port": 53, "protocol": "UDP", "service_hint": "DNS", "connection_count": 4}], "truncated": false, "hidden_nodes": 0}</script>
+<script>(function () {
+  "use strict";
+
+  function loadData(id) {
+    var el = document.getElementById(id);
+    if (!el) return null;
+    try { return JSON.parse(el.textContent || "null"); } catch (e) { return null; }
+  }
+
+  function el(tag, attrs, text) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        if (k === "class") node.className = attrs[k];
+        else if (k.slice(0, 2) === "on") node.addEventListener(k.slice(2), attrs[k]);
+        else node.setAttribute(k, attrs[k]);
+      });
+    }
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function initTheme() {
+    var saved = "dark";
+    try { saved = localStorage.getItem("tmh-theme") || "dark"; } catch (e) {}
+    document.documentElement.setAttribute("data-theme", saved);
+    var btn = document.getElementById("theme-toggle");
+    if (btn) {
+      btn.textContent = saved === "dark" ? "Светлая тема" : "Тёмная тема";
+      btn.addEventListener("click", function () {
+        var cur = document.documentElement.getAttribute("data-theme");
+        var next = cur === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        btn.textContent = next === "dark" ? "Светлая тема" : "Тёмная тема";
+        try { localStorage.setItem("tmh-theme", next); } catch (e) {}
+      });
+    }
+  }
+
+  function initTabs() {
+    var tabs = Array.prototype.slice.call(document.querySelectorAll("nav.tabs button"));
+    var panels = Array.prototype.slice.call(document.querySelectorAll("section.panel"));
+    if (!tabs.length) return;
+    function activate(id, focus) {
+      tabs.forEach(function (t) {
+        var on = t.getAttribute("data-target") === id;
+        t.setAttribute("aria-selected", on ? "true" : "false");
+        t.tabIndex = on ? 0 : -1;
+        if (on && focus) t.focus();
+      });
+      panels.forEach(function (p) {
+        p.classList.toggle("active", p.id === id);
+      });
+    }
+    tabs.forEach(function (t, idx) {
+      t.addEventListener("click", function () { activate(t.getAttribute("data-target"), false); });
+      t.addEventListener("keydown", function (ev) {
+        if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") {
+          ev.preventDefault();
+          var next = (idx + (ev.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+          activate(tabs[next].getAttribute("data-target"), true);
+        }
+      });
+    });
+    var hash = window.location.hash.slice(1);
+    var initial = tabs.some(function (t) { return t.getAttribute("data-target") === hash; })
+      ? hash : tabs[0].getAttribute("data-target");
+    activate(initial, false);
+  }
+
+  function defang(s) {
+    return String(s || "").replace(/https:\/\//g, "hxxps://").replace(/http:\/\//g, "hxxp://").replace(/\./g, "[.]");
+  }
+
+  function riskBadge(level) {
+    return el("span", { "class": "badge " + (level || "") }, level || "n/a");
+  }
+
+  function initIOCExplorer() {
+    var data = loadData("tmh-report-data");
+    var tbody = document.getElementById("ioc-tbody");
+    if (!data || !tbody) return;
+    var search = document.getElementById("ioc-search");
+    var levelFilter = document.getElementById("ioc-level-filter");
+    var originFilter = document.getElementById("ioc-origin-filter");
+    var detail = document.getElementById("ioc-detail");
+    var sortKey = "score";
+    var sortDir = -1;
+
+    function getVal(f, key) {
+      if (key === "score") return f.risk ? f.risk.score : 0;
+      if (key === "obs") return f.alert_count + f.anomaly_count;
+      if (key === "ioc") return f.ioc.id;
+      return f.ioc[key] || "";
+    }
+
+    function render() {
+      var q = (search && search.value || "").toLowerCase();
+      var lv = levelFilter ? levelFilter.value : "";
+      var og = originFilter ? originFilter.value : "";
+      var list = (data.findings || []).filter(function (f) {
+        if (lv && (!f.risk || f.risk.level !== lv)) return false;
+        if (og && f.ioc.origin !== og) return false;
+        if (q && f.ioc.id.toLowerCase().indexOf(q) === -1) return false;
+        return true;
+      });
+      list.sort(function (a, b) {
+        var va = getVal(a, sortKey), vb = getVal(b, sortKey);
+        return (va < vb ? -1 : va > vb ? 1 : 0) * sortDir;
+      });
+      while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+      if (!list.length) {
+        var trEmpty = el("tr");
+        var tdEmpty = el("td", { colspan: "8", "class": "muted" }, "Нет IOC, соответствующих фильтру");
+        trEmpty.appendChild(tdEmpty);
+        tbody.appendChild(trEmpty);
+        return;
+      }
+      list.forEach(function (f) {
+        var tr = el("tr", { "class": "row-clickable", tabindex: "0" });
+        var r = f.risk || {};
+        var cov = r.coverage ? (r.coverage.scoring_informative + "/" + r.coverage.scoring_applicable) : "n/a";
+        tr.appendChild(el("td", {}, defang(f.ioc.value)));
+        tr.appendChild(el("td", {}, f.ioc.type));
+        tr.appendChild(el("td", {}, f.ioc.origin));
+        tr.appendChild(el("td", {}, String(f.alert_count)));
+        tr.appendChild(el("td", {}, String(f.anomaly_count)));
+        var tdRisk = el("td");
+        tdRisk.appendChild(riskBadge(r.level));
+        tdRisk.appendChild(document.createTextNode(" " + (r.score !== undefined ? r.score : 0)));
+        tr.appendChild(tdRisk);
+        tr.appendChild(el("td", {}, r.assessment_state || "n/a"));
+        tr.appendChild(el("td", {}, cov));
+        function open() { renderDetail(f); }
+        tr.addEventListener("click", open);
+        tr.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); open(); } });
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderDetail(f) {
+      if (!detail) return;
+      while (detail.firstChild) detail.removeChild(detail.firstChild);
+      var r = f.risk || {};
+      detail.appendChild(el("h3", {}, "Карточка IOC: " + defang(f.ioc.id)));
+      detail.appendChild(el("p", { "class": "muted" }, "Origin: " + f.ioc.origin + " | Первое локальное: " + (f.ioc.first_local_seen || "—") + " | Последнее: " + (f.ioc.last_local_seen || "—")));
+      var scoreP = el("p");
+      scoreP.appendChild(riskBadge(r.level));
+      scoreP.appendChild(document.createTextNode(" Score: " + (r.score || 0) + "/100 (" + (r.model_version || "") + ", " + (r.assessment_state || "") + ")"));
+      detail.appendChild(scoreP);
+      detail.appendChild(el("p", {}, "Основание: " + (r.basis || "—")));
+      if (r.contribution_details && r.contribution_details.length) {
+        var ul = el("ul");
+        r.contribution_details.forEach(function (c) {
+          ul.appendChild(el("li", {}, c.source + ": +" + c.points + " (макс " + c.max_points + ") — " + c.reason));
+        });
+        detail.appendChild(ul);
+      }
+      detail.appendChild(el("h4", {}, "Провайдеры"));
+      var pWrap = el("div", { "class": "table-wrap" });
+      var tbl = el("table");
+      var head = el("tr");
+      ["Провайдер", "Статус", "Вердикт", "Связь", "Кэш"].forEach(function (h) { head.appendChild(el("th", {}, h)); });
+      tbl.appendChild(head);
+      (f.providers || []).forEach(function (p) {
+        var tr = el("tr");
+        tr.appendChild(el("td", {}, p.provider));
+        tr.appendChild(el("td", {}, p.status + (p.error_code ? " (" + p.error_code + ")" : "")));
+        tr.appendChild(el("td", {}, p.verdict));
+        tr.appendChild(el("td", {}, p.directness));
+        tr.appendChild(el("td", {}, p.cache_state));
+        tbl.appendChild(tr);
+      });
+      pWrap.appendChild(tbl);
+      detail.appendChild(pWrap);
+      detail.appendChild(el("p", { "class": "muted" }, "Evidence IDs: " + (f.event_ids || []).join(", ")));
+    }
+
+    if (search) search.addEventListener("input", render);
+    if (levelFilter) levelFilter.addEventListener("change", render);
+    if (originFilter) originFilter.addEventListener("change", render);
+    Array.prototype.forEach.call(document.querySelectorAll("#ioc-table th[data-sort]"), function (th) {
+      th.addEventListener("click", function () {
+        var key = th.getAttribute("data-sort");
+        if (sortKey === key) sortDir = -sortDir; else { sortKey = key; sortDir = -1; }
+        render();
+      });
+    });
+    render();
+  }
+
+  function initReplay() {
+    var timeline = loadData("tmh-timeline-data");
+    var slider = document.getElementById("replay-slider");
+    var list = document.getElementById("replay-events");
+    if (!timeline || !slider || !list) return;
+    var items = (timeline.items || []).filter(function (i) { return i.timestamp; });
+    var idx = items.length ? items.length - 1 : 0;
+    var playing = false;
+    var timer = null;
+    var speedSel = document.getElementById("replay-speed");
+    var modeSel = document.getElementById("replay-mode");
+    var label = document.getElementById("replay-time");
+    var playBtn = document.getElementById("replay-play");
+    slider.max = String(Math.max(0, items.length - 1));
+
+    function render() {
+      while (list.firstChild) list.removeChild(list.firstChild);
+      slider.value = String(idx);
+      var cur = items[idx];
+      if (label) label.textContent = cur ? cur.timestamp : "Нет событий";
+      var cumulative = !modeSel || modeSel.value === "cumulative";
+      var visible = 0;
+      items.forEach(function (item, i) {
+        if (!cumulative && Math.abs(i - idx) > 3) return;
+        if (i > idx && cumulative) return;
+        visible++;
+        var div = el("div", { "class": "event-item" + (i === idx ? " active" : ""), tabindex: "0" });
+        div.appendChild(el("span", { "class": "muted" }, item.timestamp));
+        var body = el("div");
+        body.appendChild(el("strong", {}, "[" + item.kind + "] "));
+        body.appendChild(document.createTextNode(item.description));
+        if (item.evidence_ref) body.appendChild(el("div", { "class": "muted" }, "Источник: " + item.evidence_ref));
+        div.appendChild(body);
+        div.addEventListener("click", function () { idx = i; stop(); render(); });
+        list.appendChild(div);
+      });
+      if (!visible) list.appendChild(el("div", { "class": "notice" }, "Нет событий до выбранной отметки времени"));
+    }
+    function stop() {
+      playing = false;
+      if (timer) clearInterval(timer);
+      timer = null;
+      if (playBtn) playBtn.textContent = "▶ Воспроизвести";
+    }
+    if (playBtn) playBtn.addEventListener("click", function () {
+      if (playing) { stop(); return; }
+      if (!items.length) return;
+      playing = true;
+      playBtn.textContent = "⏸ Пауза";
+      var mult = speedSel ? parseFloat(speedSel.value) : 1;
+      timer = setInterval(function () {
+        if (idx >= items.length - 1) { idx = 0; }
+        else { idx++; }
+        render();
+      }, Math.max(80, 600 / mult));
+    });
+    var prev = document.getElementById("replay-prev");
+    var next = document.getElementById("replay-next");
+    var start = document.getElementById("replay-start");
+    var end = document.getElementById("replay-end");
+    if (prev) prev.addEventListener("click", function () { stop(); idx = Math.max(0, idx - 1); render(); });
+    if (next) next.addEventListener("click", function () { stop(); idx = Math.min(items.length - 1, idx + 1); render(); });
+    if (start) start.addEventListener("click", function () { stop(); idx = 0; render(); });
+    if (end) end.addEventListener("click", function () { stop(); idx = Math.max(0, items.length - 1); render(); });
+    slider.addEventListener("input", function () { stop(); idx = parseInt(slider.value, 10) || 0; render(); });
+    if (modeSel) modeSel.addEventListener("change", render);
+    var jump = document.getElementById("replay-jump");
+    if (jump) jump.addEventListener("click", function () {
+      var inp = document.getElementById("replay-date");
+      if (!inp || !inp.value) return;
+      var target = new Date(inp.value).getTime();
+      if (isNaN(target)) return;
+      stop();
+      idx = 0;
+      items.forEach(function (it, i) { if (new Date(it.timestamp).getTime() <= target) idx = i; });
+      render();
+    });
+    render();
+  }
+
+  function initCopyButtons() {
+    Array.prototype.forEach.call(document.querySelectorAll("button[data-copy-target]"), function (btn) {
+      btn.addEventListener("click", function () {
+        var target = document.getElementById(btn.getAttribute("data-copy-target"));
+        if (!target || !navigator.clipboard) return;
+        navigator.clipboard.writeText(target.textContent || "").then(function () {
+          var old = btn.textContent;
+          btn.textContent = "Скопировано";
+          setTimeout(function () { btn.textContent = old; }, 1500);
+        });
+      });
+    });
+  }
+
+  function initGenericFilter() {
+    var input = document.getElementById("generic-search");
+    var table = document.getElementById("generic-table");
+    if (!input || !table) return;
+    input.addEventListener("input", function () {
+      var q = input.value.toLowerCase();
+      Array.prototype.forEach.call(table.querySelectorAll("tbody tr"), function (tr) {
+        tr.style.display = tr.textContent.toLowerCase().indexOf(q) !== -1 ? "" : "none";
+      });
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    initTheme();
+    initTabs();
+    initIOCExplorer();
+    initReplay();
+    initCopyButtons();
+    initGenericFilter();
+  });
+})();
+</script>
+<script>
+(function () {
+  var data = JSON.parse(document.getElementById("tmh-net-data").textContent);
+  var svg = document.getElementById("net-svg");
+  var vp = document.getElementById("net-viewport");
+  var card = document.getElementById("net-card");
+  var scale = 1, tx = 0, ty = 0, panning = false, sx = 0, sy = 0;
+  function applyTransform() { vp.setAttribute("transform", "translate(" + tx + "," + ty + ") scale(" + scale + ")"); }
+  svg.addEventListener("wheel", function (e) { e.preventDefault(); scale = Math.max(0.3, Math.min(4, scale * (e.deltaY < 0 ? 1.1 : 0.9))); applyTransform(); }, { passive: false });
+  svg.addEventListener("mousedown", function (e) { if (e.target === svg) { panning = true; sx = e.clientX - tx; sy = e.clientY - ty; } });
+  window.addEventListener("mouseup", function () { panning = false; });
+  window.addEventListener("mousemove", function (e) { if (panning) { tx = e.clientX - sx; ty = e.clientY - sy; applyTransform(); } });
+  document.getElementById("net-reset").addEventListener("click", function () { scale = 1; tx = 0; ty = 0; applyTransform(); });
+
+  var pos = {};
+  data.hosts.forEach(function (h, i) {
+    var cols = Math.max(1, Math.ceil(Math.sqrt(data.hosts.length)));
+    pos[h.id] = { x: 120 + (i % cols) * 210, y: 90 + Math.floor(i / cols) * 130 };
+  });
+  var colors = { ioc_observed: "#d64545", potentially_affected: "#e67e22", related_host: "#d4c017", confirmed_compromise: "#8e44ad", no_matches: "#2e9e5b", unknown: "#7f8c8d" };
+  function showCard(title, lines) {
+    while (card.firstChild) card.removeChild(card.firstChild);
+    var h = document.createElement("h3"); h.textContent = title; card.appendChild(h);
+    lines.forEach(function (l) { var p = document.createElement("p"); p.textContent = l; card.appendChild(p); });
+  }
+  data.connections.forEach(function (c) {
+    if (!pos[c.src_host_id] || !pos[c.dst_host_id]) return;
+    var g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.setAttribute("class", "net-edge-group");
+    var line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    line.setAttribute("x1", pos[c.src_host_id].x); line.setAttribute("y1", pos[c.src_host_id].y);
+    line.setAttribute("x2", pos[c.dst_host_id].x); line.setAttribute("y2", pos[c.dst_host_id].y);
+    line.setAttribute("class", "net-edge"); line.setAttribute("marker-end", "url(#arr)");
+    g.appendChild(line);
+    var lbl = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    lbl.setAttribute("x", (pos[c.src_host_id].x + pos[c.dst_host_id].x) / 2);
+    lbl.setAttribute("y", (pos[c.src_host_id].y + pos[c.dst_host_id].y) / 2 - 5);
+    lbl.setAttribute("fill", "#95a5a6"); lbl.setAttribute("font-size", "10");
+    lbl.textContent = c.protocol + ":" + c.ports.slice(0, 3).join(",");
+    g.appendChild(lbl);
+    g.style.cursor = "pointer";
+    g.addEventListener("click", function () { showCard("Связь " + c.src_host_id + " → " + c.dst_host_id, ["Протокол: " + c.protocol, "Порты: " + c.ports.join(", "), "Пакеты: " + c.packet_count + ", flows: " + c.flow_count + ", alerts: " + c.alert_count, "Evidence: " + c.evidence_ids.slice(0, 5).join(", ")]); });
+    vp.appendChild(g);
+  });
+  var nodeEls = [];
+  data.hosts.forEach(function (h) {
+    var g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.setAttribute("class", "net-node");
+    g.setAttribute("tabindex", "0");
+    g.setAttribute("transform", "translate(" + pos[h.id].x + "," + pos[h.id].y + ")");
+    var rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    rect.setAttribute("x", "-80"); rect.setAttribute("y", "-32"); rect.setAttribute("width", "160"); rect.setAttribute("height", "64");
+    rect.setAttribute("rx", "8"); rect.setAttribute("fill", "#1f2935"); rect.setAttribute("stroke", colors[h.status] || "#7f8c8d"); rect.setAttribute("stroke-width", "3");
+    g.appendChild(rect);
+    var t1 = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    t1.setAttribute("text-anchor", "middle"); t1.setAttribute("y", "-6"); t1.setAttribute("fill", "#e6edf3"); t1.setAttribute("font-size", "12"); t1.setAttribute("font-weight", "bold");
+    t1.textContent = h.addresses[0] || h.id; g.appendChild(t1);
+    var t2 = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    t2.setAttribute("text-anchor", "middle"); t2.setAttribute("y", "14"); t2.setAttribute("fill", "#b0bec5"); t2.setAttribute("font-size", "10");
+    t2.textContent = h.status; g.appendChild(t2);
+    function open() { showCard(h.id, ["IP: " + h.addresses.join(", "), "Hostname: " + (h.hostname || "—"), "Зона: " + h.zone, "Роли: " + (h.roles.join(", ") || "generic host") + " (" + h.role_source + ")", "Статус: " + h.status, "Причина: " + h.status_reason]); }
+    g.addEventListener("click", open);
+    g.addEventListener("keydown", function (e) { if (e.key === "Enter") open(); });
+    vp.appendChild(g);
+    nodeEls.push({ g: g, h: h });
+  });
+  function filter() {
+    var q = document.getElementById("net-search").value.toLowerCase();
+    var z = document.getElementById("net-zone").value;
+    var st = document.getElementById("net-status").value;
+    nodeEls.forEach(function (n) {
+      var ok = (!q || n.h.id.toLowerCase().indexOf(q) !== -1 || (n.h.hostname || "").toLowerCase().indexOf(q) !== -1) &&
+               (!z || n.h.zone === z) && (!st || n.h.status === st);
+      n.g.style.display = ok ? "" : "none";
+    });
+  }
+  ["net-search", "net-zone", "net-status"].forEach(function (id) { document.getElementById(id).addEventListener("input", filter); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>TMH — Global IOC Map ({{ case_id }})</title>
+  <style>{{ css | safe }}</style>
+</head>
+<body>
+<header class="topbar">
+  <h1>Global IOC Map · <code>{{ case_id }}</code></h1>
+  <div class="badges">
+    <span class="badge">Режим: {{ mode }}</span>
+    <a class="action" href="../report.html">← К отчёту</a>
+    <button class="action" id="theme-toggle" type="button">Светлая тема</button>
+  </div>
+</header>
+<main>
+  <div class="notice">Дуги показывают наблюдавшиеся пары endpoints, а не маршрут пакетов. GeoIP не определяет личность или местонахождение нарушителя.</div>
+  <div class="controls">
+    <select id="geo-risk-filter" aria-label="Фильтр по риску">
+      <option value="">Все уровни риска</option>
+      <option value="critical">critical</option>
+      <option value="high">high</option>
+      <option value="medium">medium</option>
+      <option value="low">low</option>
+    </select>
+    <select id="geo-origin-filter" aria-label="Фильтр observed/related">
+      <option value="">observed + related</option>
+      <option value="observed">Только observed</option>
+      <option value="related">Только related</option>
+    </select>
+    <label>Страна: <input type="text" id="geo-country-filter" placeholder="Код страны (например ZZ)"></label>
+  </div>
+  {{ geo_svg | safe }}
+  <div class="split" style="margin-top:16px">
+    <div class="card">
+      <h3>Статистика по странам (уникальные IOC)</h3>
+      <table>
+        <thead><tr><th>Страна</th><th>Уникальных IOC</th></tr></thead>
+        <tbody>
+        {% for country, cnt in country_stats.items() %}
+          <tr><td>{{ country }}</td><td>{{ cnt }}</td></tr>
+        {% else %}
+          <tr><td colspan="2" class="muted">Нет данных</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="card" id="geo-card"><h3>Карточка точки</h3><p class="muted">Нажмите на маркер на карте</p></div>
+  </div>
+  <div class="card">
+    <h3>IOC без геолокации</h3>
+    <ul>{% for ip in missing_geo %}<li><code>{{ ip | defang }}</code></li>{% else %}<li class="muted">Все внешние IOC имеют геоданные или отсутствуют</li>{% endfor %}</ul>
+  </div>
+</main>
+<script type="application/json" id="tmh-geo-data">{{ geo_json | safe }}</script>
+<script>{{ js | safe }}</script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var data = JSON.parse(document.getElementById("tmh-geo-data").textContent);
+  var card = document.getElementById("geo-card");
+  var riskSel = document.getElementById("geo-risk-filter");
+  var origSel = document.getElementById("geo-origin-filter");
+  var countryInp = document.getElementById("geo-country-filter");
+  function apply() {
+    var byIp = {};
+    data.markers.forEach(function (m) { byIp[m.ip] = m; });
+    document.querySelectorAll(".svg-map .marker").forEach(function (node) {
+      var m = byIp[node.getAttribute("data-ip")];
+      if (!m) return;
+      var ok = (!riskSel.value || m.risk_level === riskSel.value) &&
+               (!origSel.value || m.origin === origSel.value) &&
+               (!countryInp.value || (m.country || "").toUpperCase() === countryInp.value.toUpperCase());
+      node.style.display = ok ? "" : "none";
+    });
+  }
+  [riskSel, origSel, countryInp].forEach(function (el) { el.addEventListener("input", apply); });
+  document.querySelectorAll(".svg-map .marker").forEach(function (node) {
+    node.addEventListener("click", function () {
+      var ip = node.getAttribute("data-ip");
+      var m = data.markers.find(function (x) { return x.ip === ip; });
+      if (!m) return;
+      while (card.firstChild) card.removeChild(card.firstChild);
+      var h = document.createElement("h3"); h.textContent = "IOC " + ip.replace(/\./g, "[.]"); card.appendChild(h);
+      ["country_name", "city", "asn", "organization", "accuracy_radius", "provider", "observations"].forEach(function (k) {
+        var p = document.createElement("p"); p.textContent = k + ": " + (m[k] !== null && m[k] !== undefined ? m[k] : "unknown"); card.appendChild(p);
+      });
+      var hosts = document.createElement("p"); hosts.textContent = "Внутренние узлы: " + (m.hosts || []).join(", "); card.appendChild(hosts);
+    });
+  });
+});
+</script>
+</body>
+</html>

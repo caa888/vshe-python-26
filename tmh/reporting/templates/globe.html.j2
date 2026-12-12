@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>TMH — 3D Globe ({{ case_id }})</title>
+  <style>{{ css | safe }}
+  #globe-wrap { position: relative; width: 100%; max-width: 900px; margin: 0 auto; }
+  #globe-canvas { width: 100%; aspect-ratio: 1/1; background: radial-gradient(circle at 40% 35%, #1b3a5c, #060b12); border-radius: 12px; cursor: grab; }
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <h1>3D Globe · <code>{{ case_id }}</code></h1>
+  <div class="badges">
+    <span class="badge">Режим: {{ mode }}</span>
+    <a class="action" href="global_map.html">2D-карта</a>
+    <a class="action" href="../report.html">← К отчёту</a>
+    <button class="action" id="theme-toggle" type="button">Светлая тема</button>
+  </div>
+</header>
+<main>
+  <div class="controls">
+    <label><input type="checkbox" id="globe-rotate" checked> Автовращение</label>
+    <span class="muted">Перетаскивание мышью — вращение глобуса. При отсутствии WebGL автоматически используется 2D Canvas / SVG.</span>
+  </div>
+  <div id="globe-wrap">
+    <canvas id="globe-canvas" width="800" height="800" aria-label="Интерактивный глобус IOC"></canvas>
+  </div>
+  <div id="globe-fallback" style="display:none; margin-top:16px">{{ geo_svg | safe }}</div>
+  <div class="card" style="margin-top:16px"><h3>Маркеры</h3><ul id="globe-list"></ul></div>
+</main>
+<script type="application/json" id="tmh-geo-data">{{ geo_json | safe }}</script>
+<script type="application/json" id="tmh-world-data">{{ world_json | safe }}</script>
+<script>{{ js | safe }}</script>
+<script>
+(function () {
+  var data = JSON.parse(document.getElementById("tmh-geo-data").textContent);
+  var world = JSON.parse(document.getElementById("tmh-world-data").textContent);
+  var list = document.getElementById("globe-list");
+  data.markers.forEach(function (m) {
+    var li = document.createElement("li");
+    li.textContent = m.ip.replace(/\./g, "[.]") + " — " + (m.city || m.country || "unknown") + " (" + m.risk_level + ")";
+    list.appendChild(li);
+  });
+  var canvas = document.getElementById("globe-canvas");
+  var gl = canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
+  var ctx = canvas.getContext("2d");
+  if (!ctx) {
+    document.getElementById("globe-wrap").style.display = "none";
+    document.getElementById("globe-fallback").style.display = "block";
+    return;
+  }
+  var lon = 0, lat = 20, dragging = false, lastX = 0, lastY = 0;
+  var auto = document.getElementById("globe-rotate");
+  function project(ptLon, ptLat, rotLon, rotLat) {
+    var l = (ptLon - rotLon) * Math.PI / 180;
+    var p = ptLat * Math.PI / 180;
+    var r = 20 * Math.PI / 180;
+    var x = Math.cos(p) * Math.sin(l);
+    var y = Math.cos(p) * Math.cos(l) * Math.sin(r) - Math.sin(p) * Math.cos(r);
+    var z = Math.cos(p) * Math.cos(l) * Math.cos(r) + Math.sin(p) * Math.sin(r);
+    return { x: 400 + x * 340, y: 400 - y * 340, visible: z > -0.05 };
+  }
+  function draw() {
+    ctx.clearRect(0, 0, 800, 800);
+    ctx.beginPath(); ctx.arc(400, 400, 340, 0, Math.PI * 2);
+    ctx.fillStyle = "#10243a"; ctx.fill(); ctx.strokeStyle = "#4da3ff"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.save(); ctx.beginPath(); ctx.arc(400, 400, 340, 0, Math.PI * 2); ctx.clip();
+    ctx.strokeStyle = "#3d5a78"; ctx.lineWidth = 0.8;
+    world.features.forEach(function (f) {
+      var g = f.geometry;
+      var polys = g.type === "Polygon" ? [g.coordinates] : (g.type === "MultiPolygon" ? g.coordinates : []);
+      polys.forEach(function (poly) {
+        poly.forEach(function (ring) {
+          ctx.beginPath();
+          var started = false;
+          ring.forEach(function (pt) {
+            var p = project(pt[0], pt[1], lon, lat);
+            if (!p.visible) { started = false; return; }
+            if (!started) { ctx.moveTo(p.x, p.y); started = true; } else { ctx.lineTo(p.x, p.y); }
+          });
+          ctx.stroke();
+        });
+      });
+    });
+    data.markers.forEach(function (m) {
+      var p = project(m.longitude, m.latitude, lon, lat);
+      if (!p.visible) return;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 5 + Math.min(8, m.observations), 0, Math.PI * 2);
+      ctx.fillStyle = m.risk_level === "critical" ? "#d64545" : (m.risk_level === "high" ? "#e67e22" : (m.origin === "related" ? "#9b59b6" : "#2e9e5b"));
+      ctx.fill(); ctx.strokeStyle = "#fff"; ctx.stroke();
+    });
+    ctx.restore();
+    if (auto.checked && !dragging) lon += 0.25;
+    requestAnimationFrame(draw);
+  }
+  canvas.addEventListener("mousedown", function (e) { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+  window.addEventListener("mouseup", function () { dragging = false; });
+  window.addEventListener("mousemove", function (e) {
+    if (!dragging) return;
+    lon -= (e.clientX - lastX) * 0.4; lat = Math.max(-80, Math.min(80, lat + (e.clientY - lastY) * 0.4));
+    lastX = e.clientX; lastY = e.clientY;
+  });
+  draw();
+})();
+</script>
+</body>
+</html>

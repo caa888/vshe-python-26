@@ -1,0 +1,448 @@
+from __future__ import annotations
+
+import argparse
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from tmh import __version__
+from tmh.adapters.cache import FileCache
+from tmh.adapters.geoip import GeoIPResolver
+from tmh.adapters.http import RequestsHttpTransport, SecretRedactor
+from tmh.adapters.providers.base import RequestBudget
+from tmh.adapters.providers.fixtures import FixtureProvider
+from tmh.adapters.providers.hybrid import HybridAnalysisProvider
+from tmh.adapters.providers.opentip import OpenTipProvider
+from tmh.adapters.providers.otx import OtxProvider
+from tmh.adapters.providers.threatfox import ThreatFoxProvider
+from tmh.adapters.providers.urlscan import UrlscanProvider
+from tmh.adapters.providers.virustotal import VirusTotalProvider
+from tmh.adapters.sources.manual import read_ioc_file
+from tmh.adapters.telegram import TelegramNotifier
+from tmh.application.pipeline import run_pipeline
+from tmh.application.ports import Provider
+from tmh.domain.models import Mode
+from tmh.domain.privacy import AllowlistLoader, OutboundPolicy
+from tmh.domain.risk import CONTEXT_PROVIDERS, SCORING_PROVIDERS
+from tmh.hunting.profile import InfrastructureProfile
+from tmh.hunting.questionnaire import run_questionnaire
+from tmh.logging_config import attach_file_log, configure_logging
+from tmh.reporting.exporter import Reporter
+from tmh.settings import ConfigError, Secrets, load_settings
+
+DEFAULT_DEMO_EVE = Path("examples/eve.json")
+DEFAULT_DEMO_INVENTORY = Path("examples/inventory.json")
+DEFAULT_DEMO_PROFILE = Path("examples/profile.json")
+DEFAULT_DEMO_ALLOWLIST = Path("examples/approved_iocs.txt")
+DEFAULT_PROFILE_PATH = Path("workspace/profiles/infrastructure.json")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="tmh",
+        description="Threat Monitor & Hunter — пассивный анализ Suricata EVE/PCAP/Zeek, TI-обогащение и отчётность",
+    )
+    mode_group = parser.add_mutually_exclusive_group()
+    mode_group.add_argument(
+        "--demo", action="store_true", help="Безопасный DEMO на синтетических данных без сети"
+    )
+    mode_group.add_argument(
+        "--live", action="store_true", help="Реальные запросы к разрешённым TI API по allowlist"
+    )
+    mode_group.add_argument(
+        "--offline", action="store_true", help="Только локальный анализ без внешних запросов"
+    )
+
+    parser.add_argument(
+        "--setup", action="store_true", help="Интерактивное создание профиля инфраструктуры"
+    )
+    parser.add_argument(
+        "--interactive",
+        action="store_true",
+        help="Запустить опросник перед анализом (если stdin — TTY)",
+    )
+    parser.add_argument(
+        "--logs",
+        action="append",
+        default=[],
+        help="Путь к Suricata EVE JSON/NDJSON (можно несколько)",
+    )
+    parser.add_argument(
+        "--pcap", action="append", default=[], help="Путь к PCAP/PCAPNG (обработка через TShark)"
+    )
+    parser.add_argument("--zeek-dir", help="Каталог с JSON-логами Zeek (conn/dns/http/ssl/files)")
+    parser.add_argument("--inventory", help="JSON/CSV инвентаризация узлов")
+    parser.add_argument(
+        "--ioc", action="append", default=[], help="Ручной IOC (IP/домен/URL/MD5/SHA1/SHA256)"
+    )
+    parser.add_argument("--ioc-file", help="Файл со списком IOC (один на строку)")
+    parser.add_argument(
+        "--allowlist",
+        action="append",
+        default=[],
+        help="Файл утверждённых IOC/CIDR/доменов для LIVE lookup",
+    )
+    parser.add_argument(
+        "--allow-manual-iocs",
+        action="store_true",
+        help="Явно разрешить LIVE lookup ручных IOC (кроме хешей без разрешения)",
+    )
+
+    parser.add_argument("--config", default="config.json", help="Путь к config.json")
+    parser.add_argument("--env-file", default=".env", help="Путь к локальному .env с ключами")
+    parser.add_argument(
+        "--output", help="Каталог для отчётов (по умолчанию workspace/reports/<case_id>/<run_id>)"
+    )
+    profile_group = parser.add_mutually_exclusive_group()
+    profile_group.add_argument("--profile", help="Путь к infrastructure.json")
+    profile_group.add_argument(
+        "--no-profile", action="store_true", help="Не использовать профиль инфраструктуры"
+    )
+
+    parser.add_argument("--window-minutes", type=int, help="Аналитическое окно в минутах")
+    parser.add_argument("--dns-threshold", type=int, help="Порог DNS-запросов в окне")
+    parser.add_argument("--medium-risk", type=int, help="Нижняя граница medium (>=1)")
+    parser.add_argument("--high-risk", type=int, help="Нижняя граница high")
+    parser.add_argument("--critical-risk", type=int, help="Нижняя граница critical (<=100)")
+    parser.add_argument(
+        "--risk-model", choices=["baseline_v1", "multi_v1"], help="Версия модели риска"
+    )
+    parser.add_argument("--max-indicators", type=int, help="Максимум IOC для обогащения")
+    parser.add_argument(
+        "--providers",
+        help="Список провайдеров через запятую (по умолчанию все включённые в config)",
+    )
+    parser.add_argument(
+        "--format",
+        choices=["json", "csv", "both"],
+        help="Формат основного отчёта (по умолчанию both)",
+    )
+    parser.add_argument(
+        "--deep", action="store_true", help="Получать связанные IOC (глубина 1, в пределах бюджета)"
+    )
+    parser.add_argument("--topology", action="store_true", help="Построить топологию сети")
+    parser.add_argument("--timeline", action="store_true", help="Построить хронологию")
+    parser.add_argument("--timelapse", action="store_true", help="Сформировать GIF-хронологию")
+    parser.add_argument("--geo", action="store_true", help="Построить географическую карту")
+    parser.add_argument(
+        "--full", action="store_true", help="Включить все реализованные визуализации и провайдеры"
+    )
+    parser.add_argument(
+        "--notify",
+        action="store_true",
+        help="Разрешить уведомления Telegram (только LIVE при настройке)",
+    )
+    parser.add_argument("--geoip-city", help="Путь к локальной GeoLite2-City.mmdb")
+    parser.add_argument("--geoip-country", help="Путь к локальной GeoLite2-Country.mmdb")
+    parser.add_argument("--geoip-asn", help="Путь к локальной GeoLite2-ASN.mmdb")
+    parser.add_argument(
+        "--log-level",
+        default="INFO",
+        choices=["DEBUG", "INFO", "WARNING", "ERROR"],
+        help="Уровень журналирования",
+    )
+    parser.add_argument("--version", action="version", version=f"tmh {__version__}")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+
+    if args.setup:
+        return _run_setup()
+
+    selected_mode = (
+        Mode.DEMO
+        if args.demo
+        else (Mode.LIVE if args.live else (Mode.OFFLINE if args.offline else None))
+    )
+    if selected_mode is None:
+        parser.print_help()
+        return 0
+
+    redactor = SecretRedactor()
+    logger = configure_logging(args.log_level, redactor)
+    try:
+        cli_overrides = _build_cli_overrides(args)
+        settings = load_settings(
+            Path(args.config) if args.config else None, cli_overrides=cli_overrides
+        )
+    except ConfigError as exc:
+        logger.error("config_error %s", exc)
+        return 2
+
+    secrets = Secrets.from_env(Path(args.env_file) if args.env_file else None)
+    for key in ("TELEGRAM_BOT_TOKEN", "THREATFOX_AUTH_KEY"):
+        if secrets.has(key):
+            redactor.add_secret(secrets.get(key))
+
+    try:
+        manual_values = list(args.ioc)
+        if args.ioc_file:
+            manual_values.extend(read_ioc_file(Path(args.ioc_file)))
+    except OSError as exc:
+        logger.error("ioc_file_error %s", exc)
+        return 2
+
+    if selected_mode == Mode.LIVE and not (
+        args.logs or args.pcap or args.zeek_dir or manual_values
+    ):
+        logger.error(
+            "no_input В LIVE-режиме требуется --logs, --pcap, --zeek-dir или --ioc/--ioc-file"
+        )
+        return 3
+
+    profile = _resolve_profile(args, selected_mode)
+    if args.interactive:
+        interactive_profile, msg = run_questionnaire()
+        logger.info("interactive_setup %s", msg)
+        if interactive_profile is not None:
+            profile = interactive_profile
+
+    allow_entries: list[str] = []
+    loader = AllowlistLoader()
+    allow_paths = list(args.allowlist)
+    if selected_mode == Mode.DEMO and not allow_paths and DEFAULT_DEMO_ALLOWLIST.is_file():
+        allow_paths.append(str(DEFAULT_DEMO_ALLOWLIST))
+    for path in allow_paths:
+        allow_entries.extend(loader.load_file(path))
+    policy = OutboundPolicy.from_entries(
+        allow_entries,
+        policy=settings.section("privacy")["outbound_policy"],
+        allow_full_urls=settings.section("privacy")["allow_full_urls"],
+        allow_file_hashes=settings.section("privacy")["allow_file_hashes"],
+        allow_manual_iocs=args.allow_manual_iocs,
+        internal_cidrs=profile.internal_cidrs if profile else None,
+        internal_domains=profile.internal_domains if profile else None,
+    )
+
+    eve_paths = [Path(p) for p in args.logs]
+    inventory_path = Path(args.inventory) if args.inventory else None
+    if selected_mode == Mode.DEMO:
+        if not eve_paths and DEFAULT_DEMO_EVE.is_file():
+            eve_paths = [DEFAULT_DEMO_EVE]
+        if inventory_path is None and DEFAULT_DEMO_INVENTORY.is_file():
+            inventory_path = DEFAULT_DEMO_INVENTORY
+
+    providers = _build_providers(args, settings, secrets, selected_mode, redactor)
+    transport = RequestsHttpTransport(redactor=redactor) if selected_mode == Mode.LIVE else None
+    notifier = TelegramNotifier(
+        bot_token=secrets.get("TELEGRAM_BOT_TOKEN"),
+        chat_id=secrets.get("TELEGRAM_CHAT_ID"),
+        transport=transport,
+    )
+    geo_resolver = GeoIPResolver(
+        city_db=Path(args.geoip_city) if args.geoip_city else None,
+        country_db=Path(args.geoip_country) if args.geoip_country else None,
+        asn_db=Path(args.geoip_asn) if args.geoip_asn else None,
+        mode=selected_mode,
+    )
+
+    try:
+        case = run_pipeline(
+            settings=settings,
+            mode=selected_mode,
+            eve_paths=eve_paths,
+            pcap_paths=[Path(p) for p in args.pcap],
+            zeek_dir=Path(args.zeek_dir) if args.zeek_dir else None,
+            inventory_path=inventory_path,
+            manual_ioc_values=manual_values,
+            policy=policy,
+            profile=profile,
+            providers=providers,
+            notifier=notifier,
+            geo_resolver=geo_resolver,
+            deep=args.deep or args.full,
+            notify=args.notify,
+            now=datetime(2026, 12, 12, 12, 0, tzinfo=UTC) if selected_mode == Mode.DEMO else None,
+            logger=logger,
+        )
+    except Exception as exc:  # noqa: BLE001 - верхнеуровневая граница CLI, код выхода 1 по FR-04
+        logger.error("pipeline_unexpected_error %s: %s", type(exc).__name__, exc)
+        return 1
+    finally:
+        geo_resolver.close()
+
+    if case.counters["events_total"] == 0 and not case.findings:
+        logger.error(
+            "no_usable_input Нет пригодных входных событий или ручных IOC: %s", case.reasons
+        )
+
+    reporter = Reporter()
+    try:
+        if args.output:
+            out_dir = Path(args.output)
+            manifest = reporter.write(
+                case, out_dir, output_format=settings.section("output")["format"]
+            )
+        else:
+            base = Path("workspace/reports") / case.case_id
+            out_dir = base / case.run_id
+            manifest = reporter.write(
+                case, out_dir, output_format=settings.section("output")["format"]
+            )
+        attach_file_log(logger, out_dir / "monitoring.log", redactor)
+        logger.info(
+            "report_written dir=%s status=%s iocs=%d score_model=%s",
+            out_dir,
+            manifest["status"],
+            len(case.findings),
+            case.report_dict["risk_model"],
+        )
+    except OSError as exc:
+        logger.error("report_write_failed %s", exc)
+        return 3
+
+    _print_summary(case, out_dir, manifest)
+    if manifest["status"] == "failed":
+        return 3
+    if case.counters["events_total"] == 0 and not case.findings:
+        return 3
+    return 0
+
+
+def _build_cli_overrides(args: argparse.Namespace) -> dict[str, Any]:
+    overrides: dict[str, Any] = {}
+    if args.window_minutes is not None:
+        overrides.setdefault("analysis", {})["window_minutes"] = args.window_minutes
+    if args.dns_threshold is not None:
+        overrides.setdefault("analysis", {})["dns_query_threshold"] = args.dns_threshold
+    if args.max_indicators is not None:
+        overrides.setdefault("analysis", {})["max_indicators"] = args.max_indicators
+    for arg_name, key in (
+        ("medium_risk", "medium"),
+        ("high_risk", "high"),
+        ("critical_risk", "critical"),
+        ("risk_model", "model"),
+    ):
+        val = getattr(args, arg_name)
+        if val is not None:
+            overrides.setdefault("risk", {})[key] = val
+    if args.format:
+        overrides.setdefault("output", {})["format"] = args.format
+    if args.log_level:
+        overrides.setdefault("output", {})["log_level"] = args.log_level
+    if args.notify:
+        overrides.setdefault("response", {})["telegram_enabled"] = True
+    return overrides
+
+
+def _resolve_profile(args: argparse.Namespace, mode: Mode) -> InfrastructureProfile | None:
+    if args.no_profile:
+        return None
+    if args.profile:
+        return InfrastructureProfile.load(Path(args.profile))
+    if DEFAULT_PROFILE_PATH.is_file():
+        return InfrastructureProfile.load(DEFAULT_PROFILE_PATH)
+    if mode == Mode.DEMO and DEFAULT_DEMO_PROFILE.is_file():
+        return InfrastructureProfile.load(DEFAULT_DEMO_PROFILE)
+    return None
+
+
+def _build_providers(
+    args: argparse.Namespace,
+    settings: Any,
+    secrets: Secrets,
+    mode: Mode,
+    redactor: SecretRedactor,
+) -> list[Provider]:
+    cfg_providers = settings.section("providers")
+    selected = (
+        [p.strip() for p in args.providers.split(",") if p.strip()]
+        if args.providers
+        else [k for k, v in cfg_providers.items() if v]
+    )
+    unknown = set(selected) - set(SCORING_PROVIDERS) - set(CONTEXT_PROVIDERS)
+    if unknown:
+        raise ConfigError(f"Неизвестные провайдеры: {', '.join(sorted(unknown))}")
+
+    classes: dict[str, tuple[type[Any], str]] = {
+        "virustotal": (VirusTotalProvider, "VT_API_KEY"),
+        "urlscan": (UrlscanProvider, "URLSCAN_API_KEY"),
+        "opentip": (OpenTipProvider, "OPENTIP_API_KEY"),
+        "hybrid_analysis": (HybridAnalysisProvider, "HYBRID_API_KEY"),
+        "otx": (OtxProvider, "OTX_API_KEY"),
+        "threatfox": (ThreatFoxProvider, "THREATFOX_AUTH_KEY"),
+    }
+    if mode == Mode.DEMO:
+        from tmh.domain.models import IOCType
+
+        use_all = args.full or args.providers is not None
+        return [
+            FixtureProvider(
+                name,
+                scoring=name in SCORING_PROVIDERS,
+                enabled=use_all or name == "virustotal",
+                supported_types=(
+                    frozenset({IOCType.IP, IOCType.DOMAIN, IOCType.URL})
+                    if name == "urlscan"
+                    else frozenset(IOCType)
+                ),
+            )
+            for name in selected
+        ]
+
+    transport = RequestsHttpTransport(redactor=redactor)
+    cache = FileCache(
+        Path("workspace/cache"),
+        ttl_hours=settings.section("enrichment")["cache_ttl_hours"],
+        mode=mode,
+    )
+    http_cfg = settings.section("http")
+    budget = RequestBudget(max_requests=http_cfg["max_requests_per_run"])
+    providers: list[Provider] = []
+    for name in selected:
+        cls, env_key = classes[name]
+        api_key = secrets.get(env_key)
+        if api_key:
+            redactor.add_secret(api_key)
+        providers.append(
+            cls(
+                api_key=api_key,
+                enabled=True,
+                transport=transport,
+                cache=cache,
+                budget=budget,
+                max_retries=http_cfg["max_retries"],
+            )
+        )
+    return providers
+
+
+def _run_setup() -> int:
+    profile, msg = run_questionnaire()
+    if profile is None:
+        print(msg)
+        return 0
+    consent = input(f"\nСохранить профиль в {DEFAULT_PROFILE_PATH}? [y/N]: ").strip().lower()
+    if consent in {"y", "yes", "д", "да"}:
+        profile.save(DEFAULT_PROFILE_PATH)
+        print(f"Профиль сохранён: {DEFAULT_PROFILE_PATH}")
+    else:
+        print("Сохранение отменено пользователем.")
+    return 0
+
+
+def _print_summary(case: Any, out_dir: Path, manifest: dict[str, Any]) -> None:
+    print(f"\n=== TMH: кейс {case.case_id} ({case.mode.value}) ===")
+    print(f"Статус: {manifest['status']} | Модель риска: {case.report_dict['risk_model']}")
+    print(
+        f"Событий: {case.counters['events_total']} | IOC: {case.counters['iocs_total']} | Узлов: {case.counters['hosts_total']}"
+    )
+    for finding in case.findings:
+        risk = finding.risk
+        if risk is None:
+            continue
+        print(
+            f"  - {finding.ioc.id}: score={risk.score} ({risk.level.value}), "
+            f"state={risk.assessment_state.value}, alerts={finding.alert_count}, anomalies={finding.anomaly_count}, "
+            f"scoring={risk.coverage.scoring_informative}/{risk.coverage.scoring_applicable}"
+        )
+    for reason in manifest["reasons"]:
+        print(f"  ! {reason}")
+    print(f"Отчёты сохранены в: {out_dir}")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

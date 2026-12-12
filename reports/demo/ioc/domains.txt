@@ -1,0 +1,1 @@
+update-sync.example.com # origin=observed

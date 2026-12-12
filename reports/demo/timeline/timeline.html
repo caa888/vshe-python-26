@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>TMH — Timeline & Replay (case-20261212-120000-bbc3fd41)</title>
+  <style>:root {
+  --bg: #0f1419;
+  --panel: #171e26;
+  --panel-alt: #1f2935;
+  --text: #e6edf3;
+  --muted: #8b98a5;
+  --border: #2d3a48;
+  --accent: #4da3ff;
+  --low: #2e9e5b;
+  --medium: #d4a017;
+  --high: #e67e22;
+  --critical: #d64545;
+  --unknown: #7f8c8d;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+}
+[data-theme="light"] {
+  --bg: #f4f6f8;
+  --panel: #ffffff;
+  --panel-alt: #eef2f6;
+  --text: #1c2430;
+  --muted: #5b6875;
+  --border: #d0d7de;
+  --accent: #0969da;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover, a:focus { text-decoration: underline; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+header.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+.topbar h1 { margin: 0; font-size: 18px; }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--panel-alt);
+}
+.badge.low { background: rgba(46,158,91,.18); color: #5bd68d; border-color: var(--low); }
+.badge.medium { background: rgba(212,160,23,.18); color: #f0c040; border-color: var(--medium); }
+.badge.high { background: rgba(230,126,34,.18); color: #ff9f43; border-color: var(--high); }
+.badge.critical { background: rgba(214,69,69,.18); color: #ff6b6b; border-color: var(--critical); }
+.badge.related { background: rgba(155,89,182,.2); color: #c39bd3; border-color: #9b59b6; }
+nav.tabs {
+  display: flex;
+  overflow-x: auto;
+  gap: 4px;
+  padding: 8px 16px 0;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+nav.tabs button {
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  border-bottom: 3px solid transparent;
+  padding: 10px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: 13px;
+}
+nav.tabs button[aria-selected="true"] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+main { padding: 20px; max-width: 1500px; margin: 0 auto; }
+section.panel { display: none; }
+section.panel.active { display: block; }
+h2 { margin-top: 0; font-size: 20px; }
+h3 { font-size: 16px; margin-bottom: 8px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px; }
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+.kpi { font-size: 28px; font-weight: 700; margin: 4px 0; }
+.muted { color: var(--muted); font-size: 12px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; align-items: center; }
+input, select, button.action {
+  background: var(--panel-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-size: 13px;
+}
+button.action { cursor: pointer; }
+button.action:hover { border-color: var(--accent); }
+.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { background: var(--panel-alt); cursor: pointer; user-select: none; position: sticky; top: 0; }
+tr:last-child td { border-bottom: none; }
+tr.row-clickable { cursor: pointer; }
+tr.row-clickable:hover, tr.row-clickable:focus { background: var(--panel-alt); }
+code, pre { font-family: var(--mono); font-size: 12px; }
+code { background: var(--panel-alt); padding: 2px 5px; border-radius: 4px; word-break: break-all; }
+pre {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.split { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr); gap: 16px; }
+@media (max-width: 900px) { .split { grid-template-columns: 1fr; } }
+.svg-map { width: 100%; height: auto; background: #12202e; border-radius: 8px; border: 1px solid var(--border); }
+[data-theme="light"] .svg-map { background: #dce6f0; }
+.svg-map path { fill: #26384a; stroke: #4a6076; stroke-width: 0.4; }
+[data-theme="light"] .svg-map path { fill: #f8fafc; stroke: #94a3b8; }
+.svg-map .marker { cursor: pointer; stroke: #fff; stroke-width: 1; }
+.svg-map .marker:focus { outline: 2px solid var(--accent); }
+.svg-map .arc { fill: none; stroke: var(--critical); stroke-width: 1.2; opacity: .55; }
+.replay-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 10px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+.replay-bar input[type="range"] { flex: 1 1 220px; }
+.event-item { padding: 8px 10px; border-bottom: 1px solid var(--border); display: grid; grid-template-columns: 170px 1fr; gap: 10px; }
+.event-item:last-child { border-bottom: none; }
+.event-item.active { background: rgba(77,163,255,.12); border-left: 3px solid var(--accent); }
+img.chart { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); background: #fff; }
+.notice { padding: 10px 14px; border-left: 4px solid var(--medium); background: rgba(212,160,23,.1); border-radius: 4px; margin-bottom: 12px; }
+footer { padding: 16px 20px; color: var(--muted); font-size: 12px; text-align: center; border-top: 1px solid var(--border); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <h1>Timeline &amp; Replay · <code>case-20261212-120000-bbc3fd41</code></h1>
+  <div class="badges">
+    <a class="action" href="../report.html">← К отчёту</a>
+    <button class="action" id="theme-toggle" type="button">Светлая тема</button>
+  </div>
+</header>
+<main>
+  <p class="muted">Окно захвата: 2026-12-12 10:00:00+00:00 — 2026-12-12 10:09:00+00:00 (UTC). TI enrichment — время анализа, не момент атаки.</p>
+  <div class="replay-bar">
+    <button class="action" id="replay-start" type="button">⏮</button>
+    <button class="action" id="replay-prev" type="button">◀</button>
+    <button class="action" id="replay-play" type="button">▶ Воспроизвести</button>
+    <button class="action" id="replay-next" type="button">▶|</button>
+    <button class="action" id="replay-end" type="button">⏭</button>
+    <input type="range" id="replay-slider" min="0" max="0" value="0" aria-label="Ползунок времени">
+    <select id="replay-speed"><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option><option value="5">5x</option></select>
+    <select id="replay-mode"><option value="cumulative">Накопление</option><option value="window">Текущее окно</option></select>
+  </div>
+  <div class="replay-bar">
+    <input type="datetime-local" id="replay-date">
+    <button class="action" id="replay-jump" type="button">Перейти к дате</button>
+    <strong id="replay-time"></strong>
+  </div>
+  <div class="card" id="replay-events"></div>
+</main>
+<script type="application/json" id="tmh-timeline-data">{"items": [{"id": "tl:first:ip:203.0.113.10", "timestamp": "2026-12-12T10:00:30+00:00", "display_time": "2026-12-12 10:00:30 UTC", "kind": "first_observed", "source": "correlation", "ioc_id": "ip:203.0.113.10", "host_ip": null, "description": "Первое локальное наблюдение IOC ip:203.0.113.10", "evidence_ref": "eve:eve:5", "is_external_analysis": false}, {"id": "tl:eve:eve:5", "timestamp": "2026-12-12T10:00:30+00:00", "display_time": "2026-12-12 10:00:30 UTC", "kind": "alert", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Suricata alert (severity 1): DEMO C2 Beacon to documentation IP", "evidence_ref": "eve:eve.json:line:5", "is_external_analysis": false}, {"id": "tl:first:domain:update-sync.example.com", "timestamp": "2026-12-12T10:00:31+00:00", "display_time": "2026-12-12 10:00:31 UTC", "kind": "first_observed", "source": "correlation", "ioc_id": "domain:update-sync.example.com", "host_ip": null, "description": "Первое локальное наблюдение IOC domain:update-sync.example.com", "evidence_ref": "eve:eve:34", "is_external_analysis": false}, {"id": "tl:eve:eve:6", "timestamp": "2026-12-12T10:00:31+00:00", "display_time": "2026-12-12 10:00:31 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение tls: 192.168.8.11 -\u003e 203.0.113.10", "evidence_ref": "eve:eve.json:line:6", "is_external_analysis": false}, {"id": "tl:eve:eve:7", "timestamp": "2026-12-12T10:00:40+00:00", "display_time": "2026-12-12 10:00:40 UTC", "kind": "alert", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Suricata alert (severity 1): DEMO C2 Beacon to documentation IP", "evidence_ref": "eve:eve.json:line:7", "is_external_analysis": false}, {"id": "tl:eve:eve:8", "timestamp": "2026-12-12T10:00:41+00:00", "display_time": "2026-12-12 10:00:41 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение tls: 192.168.8.11 -\u003e 203.0.113.10", "evidence_ref": "eve:eve.json:line:8", "is_external_analysis": false}, {"id": "tl:eve:eve:9", "timestamp": "2026-12-12T10:00:50+00:00", "display_time": "2026-12-12 10:00:50 UTC", "kind": "alert", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Suricata alert (severity 1): DEMO C2 Beacon to documentation IP", "evidence_ref": "eve:eve.json:line:9", "is_external_analysis": false}, {"id": "tl:eve:eve:10", "timestamp": "2026-12-12T10:00:51+00:00", "display_time": "2026-12-12 10:00:51 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение tls: 192.168.8.11 -\u003e 203.0.113.10", "evidence_ref": "eve:eve.json:line:10", "is_external_analysis": false}, {"id": "tl:eve:eve:11", "timestamp": "2026-12-12T10:01:00+00:00", "display_time": "2026-12-12 10:01:00 UTC", "kind": "alert", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Suricata alert (severity 1): DEMO C2 Beacon to documentation IP", "evidence_ref": "eve:eve.json:line:11", "is_external_analysis": false}, {"id": "tl:eve:eve:12", "timestamp": "2026-12-12T10:01:10+00:00", "display_time": "2026-12-12 10:01:10 UTC", "kind": "alert", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Suricata alert (severity 1): DEMO C2 Beacon to documentation IP", "evidence_ref": "eve:eve.json:line:12", "is_external_analysis": false}, {"id": "tl:eve:eve:13", "timestamp": "2026-12-12T10:01:20+00:00", "display_time": "2026-12-12 10:01:20 UTC", "kind": "alert", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Suricata alert (severity 1): DEMO C2 Beacon to documentation IP", "evidence_ref": "eve:eve.json:line:13", "is_external_analysis": false}, {"id": "tl:eve:eve:14", "timestamp": "2026-12-12T10:01:30+00:00", "display_time": "2026-12-12 10:01:30 UTC", "kind": "alert", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Suricata alert (severity 1): DEMO C2 Beacon to documentation IP", "evidence_ref": "eve:eve.json:line:14", "is_external_analysis": false}, {"id": "tl:eve:eve:15", "timestamp": "2026-12-12T10:01:40+00:00", "display_time": "2026-12-12 10:01:40 UTC", "kind": "alert", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Suricata alert (severity 1): DEMO C2 Beacon to documentation IP", "evidence_ref": "eve:eve.json:line:15", "is_external_analysis": false}, {"id": "tl:eve:eve:16", "timestamp": "2026-12-12T10:01:50+00:00", "display_time": "2026-12-12 10:01:50 UTC", "kind": "alert", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Suricata alert (severity 1): DEMO C2 Beacon to documentation IP", "evidence_ref": "eve:eve.json:line:16", "is_external_analysis": false}, {"id": "tl:eve:eve:17", "timestamp": "2026-12-12T10:02:00+00:00", "display_time": "2026-12-12 10:02:00 UTC", "kind": "alert", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Suricata alert (severity 1): DEMO C2 Beacon to documentation IP", "evidence_ref": "eve:eve.json:line:17", "is_external_analysis": false}, {"id": "tl:eve:eve:18", "timestamp": "2026-12-12T10:02:10+00:00", "display_time": "2026-12-12 10:02:10 UTC", "kind": "alert", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Suricata alert (severity 1): DEMO C2 Beacon to documentation IP", "evidence_ref": "eve:eve.json:line:18", "is_external_analysis": false}, {"id": "tl:eve:eve:19", "timestamp": "2026-12-12T10:02:20+00:00", "display_time": "2026-12-12 10:02:20 UTC", "kind": "alert", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Suricata alert (severity 1): DEMO C2 Beacon to documentation IP", "evidence_ref": "eve:eve.json:line:19", "is_external_analysis": false}, {"id": "tl:first:md5:d41d8cd98f00b204e9800998ecf8427e", "timestamp": "2026-12-12T10:02:40+00:00", "display_time": "2026-12-12 10:02:40 UTC", "kind": "first_observed", "source": "correlation", "ioc_id": "md5:d41d8cd98f00b204e9800998ecf8427e", "host_ip": null, "description": "Первое локальное наблюдение IOC md5:d41d8cd98f00b204e9800998ecf8427e", "evidence_ref": "eve:eve:20", "is_external_analysis": false}, {"id": "tl:first:sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709", "timestamp": "2026-12-12T10:02:40+00:00", "display_time": "2026-12-12 10:02:40 UTC", "kind": "first_observed", "source": "correlation", "ioc_id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709", "host_ip": null, "description": "Первое локальное наблюдение IOC sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709", "evidence_ref": "eve:eve:20", "is_external_analysis": false}, {"id": "tl:first:sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "timestamp": "2026-12-12T10:02:40+00:00", "display_time": "2026-12-12 10:02:40 UTC", "kind": "first_observed", "source": "correlation", "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "host_ip": null, "description": "Первое локальное наблюдение IOC sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "evidence_ref": "eve:eve:20", "is_external_analysis": false}, {"id": "tl:eve:eve:20", "timestamp": "2026-12-12T10:02:40+00:00", "display_time": "2026-12-12 10:02:40 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "203.0.113.10", "description": "Наблюдение fileinfo: 203.0.113.10 -\u003e 192.168.8.11", "evidence_ref": "eve:eve.json:line:20", "is_external_analysis": false}, {"id": "tl:first:ip:198.51.100.20", "timestamp": "2026-12-12T10:03:00+00:00", "display_time": "2026-12-12 10:03:00 UTC", "kind": "first_observed", "source": "correlation", "ioc_id": "ip:198.51.100.20", "host_ip": null, "description": "Первое локальное наблюдение IOC ip:198.51.100.20", "evidence_ref": "eve:eve:21", "is_external_analysis": false}, {"id": "tl:eve:eve:21", "timestamp": "2026-12-12T10:03:00+00:00", "display_time": "2026-12-12 10:03:00 UTC", "kind": "alert", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.12", "description": "Suricata alert (severity 1): DEMO Suspicious outbound TLS to Linux IOC", "evidence_ref": "eve:eve.json:line:21", "is_external_analysis": false}, {"id": "tl:eve:eve:22", "timestamp": "2026-12-12T10:03:15+00:00", "display_time": "2026-12-12 10:03:15 UTC", "kind": "alert", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.12", "description": "Suricata alert (severity 1): DEMO Suspicious outbound TLS to Linux IOC", "evidence_ref": "eve:eve.json:line:22", "is_external_analysis": false}, {"id": "tl:eve:eve:23", "timestamp": "2026-12-12T10:03:30+00:00", "display_time": "2026-12-12 10:03:30 UTC", "kind": "alert", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.12", "description": "Suricata alert (severity 1): DEMO Suspicious outbound TLS to Linux IOC", "evidence_ref": "eve:eve.json:line:23", "is_external_analysis": false}, {"id": "tl:eve:eve:24", "timestamp": "2026-12-12T10:03:45+00:00", "display_time": "2026-12-12 10:03:45 UTC", "kind": "alert", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.12", "description": "Suricata alert (severity 1): DEMO Suspicious outbound TLS to Linux IOC", "evidence_ref": "eve:eve.json:line:24", "is_external_analysis": false}, {"id": "tl:eve:eve:25", "timestamp": "2026-12-12T10:04:00+00:00", "display_time": "2026-12-12 10:04:00 UTC", "kind": "alert", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.12", "description": "Suricata alert (severity 1): DEMO Suspicious outbound TLS to Linux IOC", "evidence_ref": "eve:eve.json:line:25", "is_external_analysis": false}, {"id": "tl:eve:eve:26", "timestamp": "2026-12-12T10:04:15+00:00", "display_time": "2026-12-12 10:04:15 UTC", "kind": "alert", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.12", "description": "Suricata alert (severity 1): DEMO Suspicious outbound TLS to Linux IOC", "evidence_ref": "eve:eve.json:line:26", "is_external_analysis": false}, {"id": "tl:eve:eve:27", "timestamp": "2026-12-12T10:04:30+00:00", "display_time": "2026-12-12 10:04:30 UTC", "kind": "alert", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.12", "description": "Suricata alert (severity 1): DEMO Suspicious outbound TLS to Linux IOC", "evidence_ref": "eve:eve.json:line:27", "is_external_analysis": false}, {"id": "tl:eve:eve:28", "timestamp": "2026-12-12T10:04:45+00:00", "display_time": "2026-12-12 10:04:45 UTC", "kind": "alert", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.12", "description": "Suricata alert (severity 1): DEMO Suspicious outbound TLS to Linux IOC", "evidence_ref": "eve:eve.json:line:28", "is_external_analysis": false}, {"id": "tl:first:ip:198.51.100.44", "timestamp": "2026-12-12T10:05:00+00:00", "display_time": "2026-12-12 10:05:00 UTC", "kind": "first_observed", "source": "correlation", "ioc_id": "ip:198.51.100.44", "host_ip": null, "description": "Первое локальное наблюдение IOC ip:198.51.100.44", "evidence_ref": "eve:eve:29", "is_external_analysis": false}, {"id": "tl:eve:eve:29", "timestamp": "2026-12-12T10:05:00+00:00", "display_time": "2026-12-12 10:05:00 UTC", "kind": "alert", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Suricata alert (severity 2): DEMO Medium severity HTTP probe", "evidence_ref": "eve:eve.json:line:29", "is_external_analysis": false}, {"id": "tl:eve:eve:30", "timestamp": "2026-12-12T10:05:12+00:00", "display_time": "2026-12-12 10:05:12 UTC", "kind": "alert", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Suricata alert (severity 2): DEMO Medium severity HTTP probe", "evidence_ref": "eve:eve.json:line:30", "is_external_analysis": false}, {"id": "tl:eve:eve:31", "timestamp": "2026-12-12T10:05:24+00:00", "display_time": "2026-12-12 10:05:24 UTC", "kind": "alert", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Suricata alert (severity 2): DEMO Medium severity HTTP probe", "evidence_ref": "eve:eve.json:line:31", "is_external_analysis": false}, {"id": "tl:eve:eve:32", "timestamp": "2026-12-12T10:05:36+00:00", "display_time": "2026-12-12 10:05:36 UTC", "kind": "alert", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Suricata alert (severity 2): DEMO Medium severity HTTP probe", "evidence_ref": "eve:eve.json:line:32", "is_external_analysis": false}, {"id": "tl:eve:eve:33", "timestamp": "2026-12-12T10:05:48+00:00", "display_time": "2026-12-12 10:05:48 UTC", "kind": "alert", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Suricata alert (severity 2): DEMO Medium severity HTTP probe", "evidence_ref": "eve:eve.json:line:33", "is_external_analysis": false}, {"id": "dns:192.168.8.11:update-sync.example.com:29951166", "timestamp": "2026-12-12T10:06:40+00:00", "display_time": "2026-12-12 10:06:40 UTC", "kind": "anomaly", "source": "local_detector", "ioc_id": "domain:update-sync.example.com", "host_ip": "192.168.8.11", "description": "DNS-аномалия: 35 запросов (порог 30); Превышение порога DNS — аномалия для проверки, а не доказательство атаки", "evidence_ref": "eve:eve:34", "is_external_analysis": false}, {"id": "tl:eve:eve:34", "timestamp": "2026-12-12T10:06:40+00:00", "display_time": "2026-12-12 10:06:40 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:34", "is_external_analysis": false}, {"id": "tl:eve:eve:35", "timestamp": "2026-12-12T10:06:40.100000+00:00", "display_time": "2026-12-12 10:06:40 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:35", "is_external_analysis": false}, {"id": "tl:eve:eve:36", "timestamp": "2026-12-12T10:06:40.400000+00:00", "display_time": "2026-12-12 10:06:40 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.10.10", "description": "Наблюдение dns: 192.168.10.10 -\u003e 192.168.8.11", "evidence_ref": "eve:eve.json:line:36", "is_external_analysis": false}, {"id": "tl:eve:eve:37", "timestamp": "2026-12-12T10:06:40.500000+00:00", "display_time": "2026-12-12 10:06:40 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:37", "is_external_analysis": false}, {"id": "tl:eve:eve:38", "timestamp": "2026-12-12T10:06:40.600000+00:00", "display_time": "2026-12-12 10:06:40 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:38", "is_external_analysis": false}, {"id": "tl:eve:eve:39", "timestamp": "2026-12-12T10:06:40.900000+00:00", "display_time": "2026-12-12 10:06:40 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.10.10", "description": "Наблюдение dns: 192.168.10.10 -\u003e 192.168.8.11", "evidence_ref": "eve:eve.json:line:39", "is_external_analysis": false}, {"id": "tl:eve:eve:40", "timestamp": "2026-12-12T10:06:41+00:00", "display_time": "2026-12-12 10:06:41 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:40", "is_external_analysis": false}, {"id": "tl:eve:eve:41", "timestamp": "2026-12-12T10:06:41.400000+00:00", "display_time": "2026-12-12 10:06:41 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.10.10", "description": "Наблюдение dns: 192.168.10.10 -\u003e 192.168.8.11", "evidence_ref": "eve:eve.json:line:41", "is_external_analysis": false}, {"id": "tl:eve:eve:42", "timestamp": "2026-12-12T10:06:41.500000+00:00", "display_time": "2026-12-12 10:06:41 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:42", "is_external_analysis": false}, {"id": "tl:eve:eve:43", "timestamp": "2026-12-12T10:06:42+00:00", "display_time": "2026-12-12 10:06:42 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:43", "is_external_analysis": false}, {"id": "tl:eve:eve:44", "timestamp": "2026-12-12T10:06:42.500000+00:00", "display_time": "2026-12-12 10:06:42 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:44", "is_external_analysis": false}, {"id": "tl:eve:eve:45", "timestamp": "2026-12-12T10:06:43+00:00", "display_time": "2026-12-12 10:06:43 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:45", "is_external_analysis": false}, {"id": "tl:eve:eve:46", "timestamp": "2026-12-12T10:06:43.500000+00:00", "display_time": "2026-12-12 10:06:43 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:46", "is_external_analysis": false}, {"id": "tl:eve:eve:47", "timestamp": "2026-12-12T10:06:44+00:00", "display_time": "2026-12-12 10:06:44 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:47", "is_external_analysis": false}, {"id": "tl:eve:eve:48", "timestamp": "2026-12-12T10:06:44.500000+00:00", "display_time": "2026-12-12 10:06:44 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:48", "is_external_analysis": false}, {"id": "tl:eve:eve:49", "timestamp": "2026-12-12T10:06:45+00:00", "display_time": "2026-12-12 10:06:45 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:49", "is_external_analysis": false}, {"id": "tl:eve:eve:50", "timestamp": "2026-12-12T10:06:45.500000+00:00", "display_time": "2026-12-12 10:06:45 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:50", "is_external_analysis": false}, {"id": "tl:eve:eve:51", "timestamp": "2026-12-12T10:06:46+00:00", "display_time": "2026-12-12 10:06:46 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:51", "is_external_analysis": false}, {"id": "tl:eve:eve:52", "timestamp": "2026-12-12T10:06:46.500000+00:00", "display_time": "2026-12-12 10:06:46 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:52", "is_external_analysis": false}, {"id": "tl:eve:eve:53", "timestamp": "2026-12-12T10:06:47+00:00", "display_time": "2026-12-12 10:06:47 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:53", "is_external_analysis": false}, {"id": "tl:eve:eve:54", "timestamp": "2026-12-12T10:06:47.500000+00:00", "display_time": "2026-12-12 10:06:47 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:54", "is_external_analysis": false}, {"id": "tl:eve:eve:55", "timestamp": "2026-12-12T10:06:48+00:00", "display_time": "2026-12-12 10:06:48 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:55", "is_external_analysis": false}, {"id": "tl:eve:eve:56", "timestamp": "2026-12-12T10:06:48.500000+00:00", "display_time": "2026-12-12 10:06:48 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:56", "is_external_analysis": false}, {"id": "tl:eve:eve:57", "timestamp": "2026-12-12T10:06:49+00:00", "display_time": "2026-12-12 10:06:49 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:57", "is_external_analysis": false}, {"id": "tl:eve:eve:58", "timestamp": "2026-12-12T10:06:49.500000+00:00", "display_time": "2026-12-12 10:06:49 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:58", "is_external_analysis": false}, {"id": "tl:eve:eve:59", "timestamp": "2026-12-12T10:06:50+00:00", "display_time": "2026-12-12 10:06:50 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:59", "is_external_analysis": false}, {"id": "tl:eve:eve:60", "timestamp": "2026-12-12T10:06:50.500000+00:00", "display_time": "2026-12-12 10:06:50 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:60", "is_external_analysis": false}, {"id": "tl:eve:eve:61", "timestamp": "2026-12-12T10:06:51+00:00", "display_time": "2026-12-12 10:06:51 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:61", "is_external_analysis": false}, {"id": "tl:eve:eve:62", "timestamp": "2026-12-12T10:06:51.500000+00:00", "display_time": "2026-12-12 10:06:51 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:62", "is_external_analysis": false}, {"id": "tl:eve:eve:63", "timestamp": "2026-12-12T10:06:52+00:00", "display_time": "2026-12-12 10:06:52 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:63", "is_external_analysis": false}, {"id": "tl:eve:eve:64", "timestamp": "2026-12-12T10:06:52.500000+00:00", "display_time": "2026-12-12 10:06:52 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:64", "is_external_analysis": false}, {"id": "tl:eve:eve:65", "timestamp": "2026-12-12T10:06:53+00:00", "display_time": "2026-12-12 10:06:53 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:65", "is_external_analysis": false}, {"id": "tl:eve:eve:66", "timestamp": "2026-12-12T10:06:53.500000+00:00", "display_time": "2026-12-12 10:06:53 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:66", "is_external_analysis": false}, {"id": "tl:eve:eve:67", "timestamp": "2026-12-12T10:06:54+00:00", "display_time": "2026-12-12 10:06:54 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:67", "is_external_analysis": false}, {"id": "tl:eve:eve:68", "timestamp": "2026-12-12T10:06:54.500000+00:00", "display_time": "2026-12-12 10:06:54 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:68", "is_external_analysis": false}, {"id": "tl:eve:eve:69", "timestamp": "2026-12-12T10:06:55+00:00", "display_time": "2026-12-12 10:06:55 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:69", "is_external_analysis": false}, {"id": "tl:eve:eve:70", "timestamp": "2026-12-12T10:06:55.500000+00:00", "display_time": "2026-12-12 10:06:55 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:70", "is_external_analysis": false}, {"id": "tl:eve:eve:71", "timestamp": "2026-12-12T10:06:56+00:00", "display_time": "2026-12-12 10:06:56 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:71", "is_external_analysis": false}, {"id": "tl:eve:eve:72", "timestamp": "2026-12-12T10:06:56.500000+00:00", "display_time": "2026-12-12 10:06:56 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:72", "is_external_analysis": false}, {"id": "tl:eve:eve:73", "timestamp": "2026-12-12T10:06:57+00:00", "display_time": "2026-12-12 10:06:57 UTC", "kind": "observation", "source": "suricata_eve", "ioc_id": null, "host_ip": "192.168.8.11", "description": "Наблюдение dns: 192.168.8.11 -\u003e 192.168.10.10", "evidence_ref": "eve:eve.json:line:73", "is_external_analysis": false}, {"id": "tl:ti:hybrid_analysis:domain:update-sync.example.com", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "hybrid_analysis", "ioc_id": "domain:update-sync.example.com", "host_ip": null, "description": "Время обогащения TI (hybrid_analysis: not_found) — не время атаки", "evidence_ref": null, "is_external_analysis": true}, {"id": "tl:ti:hybrid_analysis:ip:192.0.2.50", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "hybrid_analysis", "ioc_id": "ip:192.0.2.50", "host_ip": null, "description": "Время обогащения TI (hybrid_analysis: timeout) — не время атаки", "evidence_ref": null, "is_external_analysis": true}, {"id": "tl:ti:hybrid_analysis:ip:198.51.100.20", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "hybrid_analysis", "ioc_id": "ip:198.51.100.20", "host_ip": null, "description": "Время обогащения TI (hybrid_analysis: not_found) — не время атаки", "evidence_ref": null, "is_external_analysis": true}, {"id": "tl:ti:hybrid_analysis:ip:198.51.100.44", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "hybrid_analysis", "ioc_id": "ip:198.51.100.44", "host_ip": null, "description": "Время обогащения TI (hybrid_analysis: not_found) — не время атаки", "evidence_ref": null, "is_external_analysis": true}, {"id": "tl:ti:hybrid_analysis:ip:203.0.113.10", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "hybrid_analysis", "ioc_id": "ip:203.0.113.10", "host_ip": null, "description": "Время обогащения TI (hybrid_analysis: ok) — не время атаки", "evidence_ref": "demo:hybrid_analysis:ip:203.0.113.10", "is_external_analysis": true}, {"id": "tl:ti:hybrid_analysis:md5:d41d8cd98f00b204e9800998ecf8427e", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "hybrid_analysis", "ioc_id": "md5:d41d8cd98f00b204e9800998ecf8427e", "host_ip": null, "description": "Время обогащения TI (hybrid_analysis: not_found) — не время атаки", "evidence_ref": null, "is_external_analysis": true}, {"id": "tl:ti:hybrid_analysis:sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "hybrid_analysis", "ioc_id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709", "host_ip": null, "description": "Время обогащения TI (hybrid_analysis: not_found) — не время атаки", "evidence_ref": null, "is_external_analysis": true}, {"id": "tl:ti:hybrid_analysis:sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "hybrid_analysis", "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "host_ip": null, "description": "Время обогащения TI (hybrid_analysis: not_found) — не время атаки", "evidence_ref": null, "is_external_analysis": true}, {"id": "tl:ti:opentip:domain:update-sync.example.com", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "opentip", "ioc_id": "domain:update-sync.example.com", "host_ip": null, "description": "Время обогащения TI (opentip: ok) — не время атаки", "evidence_ref": "demo:opentip:domain:update-sync.example.com", "is_external_analysis": true}, {"id": "tl:ti:opentip:ip:192.0.2.50", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "opentip", "ioc_id": "ip:192.0.2.50", "host_ip": null, "description": "Время обогащения TI (opentip: timeout) — не время атаки", "evidence_ref": null, "is_external_analysis": true}, {"id": "tl:ti:opentip:ip:198.51.100.20", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "opentip", "ioc_id": "ip:198.51.100.20", "host_ip": null, "description": "Время обогащения TI (opentip: ok) — не время атаки", "evidence_ref": "demo:opentip:ip:198.51.100.20", "is_external_analysis": true}, {"id": "tl:ti:opentip:ip:198.51.100.44", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "opentip", "ioc_id": "ip:198.51.100.44", "host_ip": null, "description": "Время обогащения TI (opentip: ok) — не время атаки", "evidence_ref": "demo:opentip:ip:198.51.100.44", "is_external_analysis": true}, {"id": "tl:ti:opentip:ip:203.0.113.10", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "opentip", "ioc_id": "ip:203.0.113.10", "host_ip": null, "description": "Время обогащения TI (opentip: ok) — не время атаки", "evidence_ref": "demo:opentip:ip:203.0.113.10", "is_external_analysis": true}, {"id": "tl:ti:opentip:md5:d41d8cd98f00b204e9800998ecf8427e", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "opentip", "ioc_id": "md5:d41d8cd98f00b204e9800998ecf8427e", "host_ip": null, "description": "Время обогащения TI (opentip: not_found) — не время атаки", "evidence_ref": null, "is_external_analysis": true}, {"id": "tl:ti:opentip:sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "opentip", "ioc_id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709", "host_ip": null, "description": "Время обогащения TI (opentip: not_found) — не время атаки", "evidence_ref": null, "is_external_analysis": true}, {"id": "tl:ti:opentip:sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "opentip", "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "host_ip": null, "description": "Время обогащения TI (opentip: not_found) — не время атаки", "evidence_ref": null, "is_external_analysis": true}, {"id": "tl:ti:otx:domain:update-sync.example.com", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "otx", "ioc_id": "domain:update-sync.example.com", "host_ip": null, "description": "Время обогащения TI (otx: ok) — не время атаки", "evidence_ref": "demo:otx:domain:update-sync.example.com", "is_external_analysis": true}, {"id": "tl:ti:otx:ip:192.0.2.50", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "otx", "ioc_id": "ip:192.0.2.50", "host_ip": null, "description": "Время обогащения TI (otx: timeout) — не время атаки", "evidence_ref": null, "is_external_analysis": true}, {"id": "tl:ti:otx:ip:198.51.100.20", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "otx", "ioc_id": "ip:198.51.100.20", "host_ip": null, "description": "Время обогащения TI (otx: not_found) — не время атаки", "evidence_ref": null, "is_external_analysis": true}, {"id": "tl:ti:otx:ip:198.51.100.44", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "otx", "ioc_id": "ip:198.51.100.44", "host_ip": null, "description": "Время обогащения TI (otx: not_found) — не время атаки", "evidence_ref": null, "is_external_analysis": true}, {"id": "tl:ti:otx:ip:203.0.113.10", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "otx", "ioc_id": "ip:203.0.113.10", "host_ip": null, "description": "Время обогащения TI (otx: ok) — не время атаки", "evidence_ref": "demo:otx:ip:203.0.113.10", "is_external_analysis": true}, {"id": "tl:ti:otx:md5:d41d8cd98f00b204e9800998ecf8427e", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "otx", "ioc_id": "md5:d41d8cd98f00b204e9800998ecf8427e", "host_ip": null, "description": "Время обогащения TI (otx: not_found) — не время атаки", "evidence_ref": null, "is_external_analysis": true}, {"id": "tl:ti:otx:sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "otx", "ioc_id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709", "host_ip": null, "description": "Время обогащения TI (otx: not_found) — не время атаки", "evidence_ref": null, "is_external_analysis": true}, {"id": "tl:ti:otx:sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "otx", "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "host_ip": null, "description": "Время обогащения TI (otx: not_found) — не время атаки", "evidence_ref": null, "is_external_analysis": true}, {"id": "tl:ti:threatfox:domain:update-sync.example.com", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "threatfox", "ioc_id": "domain:update-sync.example.com", "host_ip": null, "description": "Время обогащения TI (threatfox: not_found) — не время атаки", "evidence_ref": null, "is_external_analysis": true}, {"id": "tl:ti:threatfox:ip:192.0.2.50", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "threatfox", "ioc_id": "ip:192.0.2.50", "host_ip": null, "description": "Время обогащения TI (threatfox: timeout) — не время атаки", "evidence_ref": null, "is_external_analysis": true}, {"id": "tl:ti:threatfox:ip:198.51.100.20", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "threatfox", "ioc_id": "ip:198.51.100.20", "host_ip": null, "description": "Время обогащения TI (threatfox: ok) — не время атаки", "evidence_ref": "demo:threatfox:ip:198.51.100.20", "is_external_analysis": true}, {"id": "tl:ti:threatfox:ip:198.51.100.44", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "threatfox", "ioc_id": "ip:198.51.100.44", "host_ip": null, "description": "Время обогащения TI (threatfox: not_found) — не время атаки", "evidence_ref": null, "is_external_analysis": true}, {"id": "tl:ti:threatfox:ip:203.0.113.10", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "threatfox", "ioc_id": "ip:203.0.113.10", "host_ip": null, "description": "Время обогащения TI (threatfox: ok) — не время атаки", "evidence_ref": "demo:threatfox:ip:203.0.113.10", "is_external_analysis": true}, {"id": "tl:ti:threatfox:md5:d41d8cd98f00b204e9800998ecf8427e", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "threatfox", "ioc_id": "md5:d41d8cd98f00b204e9800998ecf8427e", "host_ip": null, "description": "Время обогащения TI (threatfox: not_found) — не время атаки", "evidence_ref": null, "is_external_analysis": true}, {"id": "tl:ti:threatfox:sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "threatfox", "ioc_id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709", "host_ip": null, "description": "Время обогащения TI (threatfox: not_found) — не время атаки", "evidence_ref": null, "is_external_analysis": true}, {"id": "tl:ti:threatfox:sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "threatfox", "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "host_ip": null, "description": "Время обогащения TI (threatfox: not_found) — не время атаки", "evidence_ref": null, "is_external_analysis": true}, {"id": "tl:ti:urlscan:domain:update-sync.example.com", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "urlscan", "ioc_id": "domain:update-sync.example.com", "host_ip": null, "description": "Время обогащения TI (urlscan: not_found) — не время атаки", "evidence_ref": null, "is_external_analysis": true}, {"id": "tl:ti:urlscan:ip:192.0.2.50", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "urlscan", "ioc_id": "ip:192.0.2.50", "host_ip": null, "description": "Время обогащения TI (urlscan: timeout) — не время атаки", "evidence_ref": null, "is_external_analysis": true}, {"id": "tl:ti:urlscan:ip:198.51.100.20", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "urlscan", "ioc_id": "ip:198.51.100.20", "host_ip": null, "description": "Время обогащения TI (urlscan: not_found) — не время атаки", "evidence_ref": null, "is_external_analysis": true}, {"id": "tl:ti:urlscan:ip:198.51.100.44", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "urlscan", "ioc_id": "ip:198.51.100.44", "host_ip": null, "description": "Время обогащения TI (urlscan: ok) — не время атаки", "evidence_ref": "demo:urlscan:ip:198.51.100.44", "is_external_analysis": true}, {"id": "tl:ti:urlscan:ip:203.0.113.10", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "urlscan", "ioc_id": "ip:203.0.113.10", "host_ip": null, "description": "Время обогащения TI (urlscan: ok) — не время атаки", "evidence_ref": "demo:urlscan:ip:203.0.113.10", "is_external_analysis": true}, {"id": "tl:ti:urlscan:md5:d41d8cd98f00b204e9800998ecf8427e", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "urlscan", "ioc_id": "md5:d41d8cd98f00b204e9800998ecf8427e", "host_ip": null, "description": "Время обогащения TI (urlscan: unsupported) — не время атаки", "evidence_ref": null, "is_external_analysis": true}, {"id": "tl:ti:urlscan:sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "urlscan", "ioc_id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709", "host_ip": null, "description": "Время обогащения TI (urlscan: unsupported) — не время атаки", "evidence_ref": null, "is_external_analysis": true}, {"id": "tl:ti:urlscan:sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "urlscan", "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "host_ip": null, "description": "Время обогащения TI (urlscan: unsupported) — не время атаки", "evidence_ref": null, "is_external_analysis": true}, {"id": "tl:ti:virustotal:domain:update-sync.example.com", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "virustotal", "ioc_id": "domain:update-sync.example.com", "host_ip": null, "description": "Время обогащения TI (virustotal: ok) — не время атаки", "evidence_ref": "demo:virustotal:domain:update-sync.example.com", "is_external_analysis": true}, {"id": "tl:ti:virustotal:ip:192.0.2.50", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "virustotal", "ioc_id": "ip:192.0.2.50", "host_ip": null, "description": "Время обогащения TI (virustotal: timeout) — не время атаки", "evidence_ref": null, "is_external_analysis": true}, {"id": "tl:ti:virustotal:ip:198.51.100.20", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "virustotal", "ioc_id": "ip:198.51.100.20", "host_ip": null, "description": "Время обогащения TI (virustotal: ok) — не время атаки", "evidence_ref": "demo:virustotal:ip:198.51.100.20", "is_external_analysis": true}, {"id": "tl:ti:virustotal:ip:198.51.100.44", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "virustotal", "ioc_id": "ip:198.51.100.44", "host_ip": null, "description": "Время обогащения TI (virustotal: ok) — не время атаки", "evidence_ref": "demo:virustotal:ip:198.51.100.44", "is_external_analysis": true}, {"id": "tl:ti:virustotal:ip:203.0.113.10", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "virustotal", "ioc_id": "ip:203.0.113.10", "host_ip": null, "description": "Время обогащения TI (virustotal: ok) — не время атаки", "evidence_ref": "demo:virustotal:ip:203.0.113.10", "is_external_analysis": true}, {"id": "tl:ti:virustotal:md5:d41d8cd98f00b204e9800998ecf8427e", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "virustotal", "ioc_id": "md5:d41d8cd98f00b204e9800998ecf8427e", "host_ip": null, "description": "Время обогащения TI (virustotal: not_found) — не время атаки", "evidence_ref": null, "is_external_analysis": true}, {"id": "tl:ti:virustotal:sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "virustotal", "ioc_id": "sha1:da39a3ee5e6b4b0d3255bfef95601890afd80709", "host_ip": null, "description": "Время обогащения TI (virustotal: not_found) — не время атаки", "evidence_ref": null, "is_external_analysis": true}, {"id": "tl:ti:virustotal:sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "timestamp": "2026-12-12T12:00:00+00:00", "display_time": "2026-12-12 12:00:00 UTC", "kind": "ti_enrichment", "source": "virustotal", "ioc_id": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "host_ip": null, "description": "Время обогащения TI (virustotal: not_found) — не время атаки", "evidence_ref": null, "is_external_analysis": true}], "capture_start": "2026-12-12T10:00:00+00:00", "capture_end": "2026-12-12T10:09:00+00:00", "risk_window_start": "2026-12-12T09:09:00+00:00", "risk_window_end": "2026-12-12T10:09:00+00:00", "timezone": "UTC", "notes": ["Порядок при равных метках: source, event ID; причинная связь не выводится", "Дата TI enrichment — время анализа, а не момент атаки"]}</script>
+<script>(function () {
+  "use strict";
+
+  function loadData(id) {
+    var el = document.getElementById(id);
+    if (!el) return null;
+    try { return JSON.parse(el.textContent || "null"); } catch (e) { return null; }
+  }
+
+  function el(tag, attrs, text) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        if (k === "class") node.className = attrs[k];
+        else if (k.slice(0, 2) === "on") node.addEventListener(k.slice(2), attrs[k]);
+        else node.setAttribute(k, attrs[k]);
+      });
+    }
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function initTheme() {
+    var saved = "dark";
+    try { saved = localStorage.getItem("tmh-theme") || "dark"; } catch (e) {}
+    document.documentElement.setAttribute("data-theme", saved);
+    var btn = document.getElementById("theme-toggle");
+    if (btn) {
+      btn.textContent = saved === "dark" ? "Светлая тема" : "Тёмная тема";
+      btn.addEventListener("click", function () {
+        var cur = document.documentElement.getAttribute("data-theme");
+        var next = cur === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        btn.textContent = next === "dark" ? "Светлая тема" : "Тёмная тема";
+        try { localStorage.setItem("tmh-theme", next); } catch (e) {}
+      });
+    }
+  }
+
+  function initTabs() {
+    var tabs = Array.prototype.slice.call(document.querySelectorAll("nav.tabs button"));
+    var panels = Array.prototype.slice.call(document.querySelectorAll("section.panel"));
+    if (!tabs.length) return;
+    function activate(id, focus) {
+      tabs.forEach(function (t) {
+        var on = t.getAttribute("data-target") === id;
+        t.setAttribute("aria-selected", on ? "true" : "false");
+        t.tabIndex = on ? 0 : -1;
+        if (on && focus) t.focus();
+      });
+      panels.forEach(function (p) {
+        p.classList.toggle("active", p.id === id);
+      });
+    }
+    tabs.forEach(function (t, idx) {
+      t.addEventListener("click", function () { activate(t.getAttribute("data-target"), false); });
+      t.addEventListener("keydown", function (ev) {
+        if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") {
+          ev.preventDefault();
+          var next = (idx + (ev.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+          activate(tabs[next].getAttribute("data-target"), true);
+        }
+      });
+    });
+    var hash = window.location.hash.slice(1);
+    var initial = tabs.some(function (t) { return t.getAttribute("data-target") === hash; })
+      ? hash : tabs[0].getAttribute("data-target");
+    activate(initial, false);
+  }
+
+  function defang(s) {
+    return String(s || "").replace(/https:\/\//g, "hxxps://").replace(/http:\/\//g, "hxxp://").replace(/\./g, "[.]");
+  }
+
+  function riskBadge(level) {
+    return el("span", { "class": "badge " + (level || "") }, level || "n/a");
+  }
+
+  function initIOCExplorer() {
+    var data = loadData("tmh-report-data");
+    var tbody = document.getElementById("ioc-tbody");
+    if (!data || !tbody) return;
+    var search = document.getElementById("ioc-search");
+    var levelFilter = document.getElementById("ioc-level-filter");
+    var originFilter = document.getElementById("ioc-origin-filter");
+    var detail = document.getElementById("ioc-detail");
+    var sortKey = "score";
+    var sortDir = -1;
+
+    function getVal(f, key) {
+      if (key === "score") return f.risk ? f.risk.score : 0;
+      if (key === "obs") return f.alert_count + f.anomaly_count;
+      if (key === "ioc") return f.ioc.id;
+      return f.ioc[key] || "";
+    }
+
+    function render() {
+      var q = (search && search.value || "").toLowerCase();
+      var lv = levelFilter ? levelFilter.value : "";
+      var og = originFilter ? originFilter.value : "";
+      var list = (data.findings || []).filter(function (f) {
+        if (lv && (!f.risk || f.risk.level !== lv)) return false;
+        if (og && f.ioc.origin !== og) return false;
+        if (q && f.ioc.id.toLowerCase().indexOf(q) === -1) return false;
+        return true;
+      });
+      list.sort(function (a, b) {
+        var va = getVal(a, sortKey), vb = getVal(b, sortKey);
+        return (va < vb ? -1 : va > vb ? 1 : 0) * sortDir;
+      });
+      while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+      if (!list.length) {
+        var trEmpty = el("tr");
+        var tdEmpty = el("td", { colspan: "8", "class": "muted" }, "Нет IOC, соответствующих фильтру");
+        trEmpty.appendChild(tdEmpty);
+        tbody.appendChild(trEmpty);
+        return;
+      }
+      list.forEach(function (f) {
+        var tr = el("tr", { "class": "row-clickable", tabindex: "0" });
+        var r = f.risk || {};
+        var cov = r.coverage ? (r.coverage.scoring_informative + "/" + r.coverage.scoring_applicable) : "n/a";
+        tr.appendChild(el("td", {}, defang(f.ioc.value)));
+        tr.appendChild(el("td", {}, f.ioc.type));
+        tr.appendChild(el("td", {}, f.ioc.origin));
+        tr.appendChild(el("td", {}, String(f.alert_count)));
+        tr.appendChild(el("td", {}, String(f.anomaly_count)));
+        var tdRisk = el("td");
+        tdRisk.appendChild(riskBadge(r.level));
+        tdRisk.appendChild(document.createTextNode(" " + (r.score !== undefined ? r.score : 0)));
+        tr.appendChild(tdRisk);
+        tr.appendChild(el("td", {}, r.assessment_state || "n/a"));
+        tr.appendChild(el("td", {}, cov));
+        function open() { renderDetail(f); }
+        tr.addEventListener("click", open);
+        tr.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); open(); } });
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderDetail(f) {
+      if (!detail) return;
+      while (detail.firstChild) detail.removeChild(detail.firstChild);
+      var r = f.risk || {};
+      detail.appendChild(el("h3", {}, "Карточка IOC: " + defang(f.ioc.id)));
+      detail.appendChild(el("p", { "class": "muted" }, "Origin: " + f.ioc.origin + " | Первое локальное: " + (f.ioc.first_local_seen || "—") + " | Последнее: " + (f.ioc.last_local_seen || "—")));
+      var scoreP = el("p");
+      scoreP.appendChild(riskBadge(r.level));
+      scoreP.appendChild(document.createTextNode(" Score: " + (r.score || 0) + "/100 (" + (r.model_version || "") + ", " + (r.assessment_state || "") + ")"));
+      detail.appendChild(scoreP);
+      detail.appendChild(el("p", {}, "Основание: " + (r.basis || "—")));
+      if (r.contribution_details && r.contribution_details.length) {
+        var ul = el("ul");
+        r.contribution_details.forEach(function (c) {
+          ul.appendChild(el("li", {}, c.source + ": +" + c.points + " (макс " + c.max_points + ") — " + c.reason));
+        });
+        detail.appendChild(ul);
+      }
+      detail.appendChild(el("h4", {}, "Провайдеры"));
+      var pWrap = el("div", { "class": "table-wrap" });
+      var tbl = el("table");
+      var head = el("tr");
+      ["Провайдер", "Статус", "Вердикт", "Связь", "Кэш"].forEach(function (h) { head.appendChild(el("th", {}, h)); });
+      tbl.appendChild(head);
+      (f.providers || []).forEach(function (p) {
+        var tr = el("tr");
+        tr.appendChild(el("td", {}, p.provider));
+        tr.appendChild(el("td", {}, p.status + (p.error_code ? " (" + p.error_code + ")" : "")));
+        tr.appendChild(el("td", {}, p.verdict));
+        tr.appendChild(el("td", {}, p.directness));
+        tr.appendChild(el("td", {}, p.cache_state));
+        tbl.appendChild(tr);
+      });
+      pWrap.appendChild(tbl);
+      detail.appendChild(pWrap);
+      detail.appendChild(el("p", { "class": "muted" }, "Evidence IDs: " + (f.event_ids || []).join(", ")));
+    }
+
+    if (search) search.addEventListener("input", render);
+    if (levelFilter) levelFilter.addEventListener("change", render);
+    if (originFilter) originFilter.addEventListener("change", render);
+    Array.prototype.forEach.call(document.querySelectorAll("#ioc-table th[data-sort]"), function (th) {
+      th.addEventListener("click", function () {
+        var key = th.getAttribute("data-sort");
+        if (sortKey === key) sortDir = -sortDir; else { sortKey = key; sortDir = -1; }
+        render();
+      });
+    });
+    render();
+  }
+
+  function initReplay() {
+    var timeline = loadData("tmh-timeline-data");
+    var slider = document.getElementById("replay-slider");
+    var list = document.getElementById("replay-events");
+    if (!timeline || !slider || !list) return;
+    var items = (timeline.items || []).filter(function (i) { return i.timestamp; });
+    var idx = items.length ? items.length - 1 : 0;
+    var playing = false;
+    var timer = null;
+    var speedSel = document.getElementById("replay-speed");
+    var modeSel = document.getElementById("replay-mode");
+    var label = document.getElementById("replay-time");
+    var playBtn = document.getElementById("replay-play");
+    slider.max = String(Math.max(0, items.length - 1));
+
+    function render() {
+      while (list.firstChild) list.removeChild(list.firstChild);
+      slider.value = String(idx);
+      var cur = items[idx];
+      if (label) label.textContent = cur ? cur.timestamp : "Нет событий";
+      var cumulative = !modeSel || modeSel.value === "cumulative";
+      var visible = 0;
+      items.forEach(function (item, i) {
+        if (!cumulative && Math.abs(i - idx) > 3) return;
+        if (i > idx && cumulative) return;
+        visible++;
+        var div = el("div", { "class": "event-item" + (i === idx ? " active" : ""), tabindex: "0" });
+        div.appendChild(el("span", { "class": "muted" }, item.timestamp));
+        var body = el("div");
+        body.appendChild(el("strong", {}, "[" + item.kind + "] "));
+        body.appendChild(document.createTextNode(item.description));
+        if (item.evidence_ref) body.appendChild(el("div", { "class": "muted" }, "Источник: " + item.evidence_ref));
+        div.appendChild(body);
+        div.addEventListener("click", function () { idx = i; stop(); render(); });
+        list.appendChild(div);
+      });
+      if (!visible) list.appendChild(el("div", { "class": "notice" }, "Нет событий до выбранной отметки времени"));
+    }
+    function stop() {
+      playing = false;
+      if (timer) clearInterval(timer);
+      timer = null;
+      if (playBtn) playBtn.textContent = "▶ Воспроизвести";
+    }
+    if (playBtn) playBtn.addEventListener("click", function () {
+      if (playing) { stop(); return; }
+      if (!items.length) return;
+      playing = true;
+      playBtn.textContent = "⏸ Пауза";
+      var mult = speedSel ? parseFloat(speedSel.value) : 1;
+      timer = setInterval(function () {
+        if (idx >= items.length - 1) { idx = 0; }
+        else { idx++; }
+        render();
+      }, Math.max(80, 600 / mult));
+    });
+    var prev = document.getElementById("replay-prev");
+    var next = document.getElementById("replay-next");
+    var start = document.getElementById("replay-start");
+    var end = document.getElementById("replay-end");
+    if (prev) prev.addEventListener("click", function () { stop(); idx = Math.max(0, idx - 1); render(); });
+    if (next) next.addEventListener("click", function () { stop(); idx = Math.min(items.length - 1, idx + 1); render(); });
+    if (start) start.addEventListener("click", function () { stop(); idx = 0; render(); });
+    if (end) end.addEventListener("click", function () { stop(); idx = Math.max(0, items.length - 1); render(); });
+    slider.addEventListener("input", function () { stop(); idx = parseInt(slider.value, 10) || 0; render(); });
+    if (modeSel) modeSel.addEventListener("change", render);
+    var jump = document.getElementById("replay-jump");
+    if (jump) jump.addEventListener("click", function () {
+      var inp = document.getElementById("replay-date");
+      if (!inp || !inp.value) return;
+      var target = new Date(inp.value).getTime();
+      if (isNaN(target)) return;
+      stop();
+      idx = 0;
+      items.forEach(function (it, i) { if (new Date(it.timestamp).getTime() <= target) idx = i; });
+      render();
+    });
+    render();
+  }
+
+  function initCopyButtons() {
+    Array.prototype.forEach.call(document.querySelectorAll("button[data-copy-target]"), function (btn) {
+      btn.addEventListener("click", function () {
+        var target = document.getElementById(btn.getAttribute("data-copy-target"));
+        if (!target || !navigator.clipboard) return;
+        navigator.clipboard.writeText(target.textContent || "").then(function () {
+          var old = btn.textContent;
+          btn.textContent = "Скопировано";
+          setTimeout(function () { btn.textContent = old; }, 1500);
+        });
+      });
+    });
+  }
+
+  function initGenericFilter() {
+    var input = document.getElementById("generic-search");
+    var table = document.getElementById("generic-table");
+    if (!input || !table) return;
+    input.addEventListener("input", function () {
+      var q = input.value.toLowerCase();
+      Array.prototype.forEach.call(table.querySelectorAll("tbody tr"), function (tr) {
+        tr.style.display = tr.textContent.toLowerCase().indexOf(q) !== -1 ? "" : "none";
+      });
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    initTheme();
+    initTabs();
+    initIOCExplorer();
+    initReplay();
+    initCopyButtons();
+    initGenericFilter();
+  });
+})();
+</script>
+</body>
+</html>

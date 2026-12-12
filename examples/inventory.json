@@ -1,0 +1,45 @@
+{
+  "hosts": [
+    {
+      "host_id": "host:192.168.8.11",
+      "ip": "192.168.8.11",
+      "mac": "02:00:00:00:08:11",
+      "hostname": "WS-01",
+      "role": "workstation",
+      "os": "Windows 11",
+      "zone": "192.168.8.0/24",
+      "vlan": 8
+    },
+    {
+      "host_id": "host:192.168.8.12",
+      "ip": "192.168.8.12",
+      "mac": "02:00:00:00:08:12",
+      "hostname": "linux-01",
+      "role": "server",
+      "os": "Linux",
+      "zone": "192.168.8.0/24",
+      "vlan": 8
+    },
+    {
+      "host_id": "host:192.168.10.10",
+      "ip": "192.168.10.10",
+      "hostname": "dc-01",
+      "roles": [
+        "identity",
+        "dns",
+        "file_server"
+      ],
+      "os": "Windows Server 2019",
+      "zone": "192.168.10.0/24",
+      "vlan": 10
+    }
+  ],
+  "links": [
+    {
+      "src": "host:192.168.8.11",
+      "dst": "host:192.168.10.10",
+      "type": "physical",
+      "source": "inventory"
+    }
+  ]
+}

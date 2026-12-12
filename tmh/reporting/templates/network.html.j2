@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>TMH — Network Topology ({{ case_id }})</title>
+  <style>{{ css | safe }}
+  #net-svg { width: 100%; height: 600px; background: #101822; border: 1px solid var(--border); border-radius: 8px; touch-action: none; }
+  [data-theme="light"] #net-svg { background: #eef3f8; }
+  .net-node { cursor: pointer; }
+  .net-edge { stroke: #7f8c8d; stroke-width: 1.5; }
+  </style>
+</head>
+<body>
+<header class="topbar">
+  <h1>Network Topology · <code>{{ case_id }}</code></h1>
+  <div class="badges">
+    <span class="badge">Режим: {{ mode }}</span>
+    {% if graph.truncated %}<span class="badge high">Скрыто узлов: {{ graph.hidden_nodes }}</span>{% endif %}
+    <a class="action" href="../report.html">← К отчёту</a>
+    <button class="action" id="theme-toggle" type="button">Светлая тема</button>
+  </div>
+</header>
+<main>
+  <div class="controls">
+    <input type="search" id="net-search" placeholder="Поиск по IP / hostname / IOC" aria-label="Поиск узла">
+    <select id="net-zone" aria-label="Зона"><option value="">Все зоны</option>{% for z in graph.subnets %}<option value="{{ z }}">{{ z }}</option>{% endfor %}</select>
+    <select id="net-status" aria-label="Статус">
+      <option value="">Все статусы</option>
+      <option value="ioc_observed">IOC observed</option>
+      <option value="potentially_affected">Potentially affected</option>
+      <option value="related_host">Related host</option>
+      <option value="confirmed_compromise">Confirmed compromise</option>
+      <option value="no_matches">No matches</option>
+      <option value="unknown">Unknown</option>
+    </select>
+    <button class="action" id="net-reset" type="button">Сброс вида</button>
+    <span class="muted">Колесо мыши — масштаб, перетаскивание фона — панорама. Цвет дополнен текстовой подписью статуса.</span>
+  </div>
+  <div class="split">
+    <svg id="net-svg" viewBox="0 0 1200 700" xmlns="http://www.w3.org/2000/svg">
+      <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 9 5 L 0 9 z" fill="#7f8c8d"/></marker></defs>
+      <g id="net-viewport"></g>
+    </svg>
+    <div class="card" id="net-card"><h3>Карточка узла / связи</h3><p class="muted">Выберите узел или ребро</p></div>
+  </div>
+</main>
+<script type="application/json" id="tmh-net-data">{{ graph_json | safe }}</script>
+<script>{{ js | safe }}</script>
+<script>
+(function () {
+  var data = JSON.parse(document.getElementById("tmh-net-data").textContent);
+  var svg = document.getElementById("net-svg");
+  var vp = document.getElementById("net-viewport");
+  var card = document.getElementById("net-card");
+  var scale = 1, tx = 0, ty = 0, panning = false, sx = 0, sy = 0;
+  function applyTransform() { vp.setAttribute("transform", "translate(" + tx + "," + ty + ") scale(" + scale + ")"); }
+  svg.addEventListener("wheel", function (e) { e.preventDefault(); scale = Math.max(0.3, Math.min(4, scale * (e.deltaY < 0 ? 1.1 : 0.9))); applyTransform(); }, { passive: false });
+  svg.addEventListener("mousedown", function (e) { if (e.target === svg) { panning = true; sx = e.clientX - tx; sy = e.clientY - ty; } });
+  window.addEventListener("mouseup", function () { panning = false; });
+  window.addEventListener("mousemove", function (e) { if (panning) { tx = e.clientX - sx; ty = e.clientY - sy; applyTransform(); } });
+  document.getElementById("net-reset").addEventListener("click", function () { scale = 1; tx = 0; ty = 0; applyTransform(); });
+
+  var pos = {};
+  data.hosts.forEach(function (h, i) {
+    var cols = Math.max(1, Math.ceil(Math.sqrt(data.hosts.length)));
+    pos[h.id] = { x: 120 + (i % cols) * 210, y: 90 + Math.floor(i / cols) * 130 };
+  });
+  var colors = { ioc_observed: "#d64545", potentially_affected: "#e67e22", related_host: "#d4c017", confirmed_compromise: "#8e44ad", no_matches: "#2e9e5b", unknown: "#7f8c8d" };
+  function showCard(title, lines) {
+    while (card.firstChild) card.removeChild(card.firstChild);
+    var h = document.createElement("h3"); h.textContent = title; card.appendChild(h);
+    lines.forEach(function (l) { var p = document.createElement("p"); p.textContent = l; card.appendChild(p); });
+  }
+  data.connections.forEach(function (c) {
+    if (!pos[c.src_host_id] || !pos[c.dst_host_id]) return;
+    var g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.setAttribute("class", "net-edge-group");
+    var line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    line.setAttribute("x1", pos[c.src_host_id].x); line.setAttribute("y1", pos[c.src_host_id].y);
+    line.setAttribute("x2", pos[c.dst_host_id].x); line.setAttribute("y2", pos[c.dst_host_id].y);
+    line.setAttribute("class", "net-edge"); line.setAttribute("marker-end", "url(#arr)");
+    g.appendChild(line);
+    var lbl = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    lbl.setAttribute("x", (pos[c.src_host_id].x + pos[c.dst_host_id].x) / 2);
+    lbl.setAttribute("y", (pos[c.src_host_id].y + pos[c.dst_host_id].y) / 2 - 5);
+    lbl.setAttribute("fill", "#95a5a6"); lbl.setAttribute("font-size", "10");
+    lbl.textContent = c.protocol + ":" + c.ports.slice(0, 3).join(",");
+    g.appendChild(lbl);
+    g.style.cursor = "pointer";
+    g.addEventListener("click", function () { showCard("Связь " + c.src_host_id + " → " + c.dst_host_id, ["Протокол: " + c.protocol, "Порты: " + c.ports.join(", "), "Пакеты: " + c.packet_count + ", flows: " + c.flow_count + ", alerts: " + c.alert_count, "Evidence: " + c.evidence_ids.slice(0, 5).join(", ")]); });
+    vp.appendChild(g);
+  });
+  var nodeEls = [];
+  data.hosts.forEach(function (h) {
+    var g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.setAttribute("class", "net-node");
+    g.setAttribute("tabindex", "0");
+    g.setAttribute("transform", "translate(" + pos[h.id].x + "," + pos[h.id].y + ")");
+    var rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    rect.setAttribute("x", "-80"); rect.setAttribute("y", "-32"); rect.setAttribute("width", "160"); rect.setAttribute("height", "64");
+    rect.setAttribute("rx", "8"); rect.setAttribute("fill", "#1f2935"); rect.setAttribute("stroke", colors[h.status] || "#7f8c8d"); rect.setAttribute("stroke-width", "3");
+    g.appendChild(rect);
+    var t1 = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    t1.setAttribute("text-anchor", "middle"); t1.setAttribute("y", "-6"); t1.setAttribute("fill", "#e6edf3"); t1.setAttribute("font-size", "12"); t1.setAttribute("font-weight", "bold");
+    t1.textContent = h.addresses[0] || h.id; g.appendChild(t1);
+    var t2 = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    t2.setAttribute("text-anchor", "middle"); t2.setAttribute("y", "14"); t2.setAttribute("fill", "#b0bec5"); t2.setAttribute("font-size", "10");
+    t2.textContent = h.status; g.appendChild(t2);
+    function open() { showCard(h.id, ["IP: " + h.addresses.join(", "), "Hostname: " + (h.hostname || "—"), "Зона: " + h.zone, "Роли: " + (h.roles.join(", ") || "generic host") + " (" + h.role_source + ")", "Статус: " + h.status, "Причина: " + h.status_reason]); }
+    g.addEventListener("click", open);
+    g.addEventListener("keydown", function (e) { if (e.key === "Enter") open(); });
+    vp.appendChild(g);
+    nodeEls.push({ g: g, h: h });
+  });
+  function filter() {
+    var q = document.getElementById("net-search").value.toLowerCase();
+    var z = document.getElementById("net-zone").value;
+    var st = document.getElementById("net-status").value;
+    nodeEls.forEach(function (n) {
+      var ok = (!q || n.h.id.toLowerCase().indexOf(q) !== -1 || (n.h.hostname || "").toLowerCase().indexOf(q) !== -1) &&
+               (!z || n.h.zone === z) && (!st || n.h.status === st);
+      n.g.style.display = ok ? "" : "none";
+    });
+  }
+  ["net-search", "net-zone", "net-status"].forEach(function (id) { document.getElementById(id).addEventListener("input", filter); });
+})();
+</script>
+</body>
+</html>
