@@ -16,9 +16,8 @@ htmlcov
 workspace
 reports
 *.mmdb
-tests
 docs
-TMH_TZ_v1.0.md
+TMH_TZ_v*.md
 *.md
 !README.md
 !THIRD_PARTY_NOTICES.md
