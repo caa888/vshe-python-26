@@ -25,7 +25,7 @@ class HybridAnalysisProvider(BaseProvider):
     name = "hybrid_analysis"
     scoring = True
     api_key_env = "HYBRID_API_KEY"
-    base_url = "https://www.hybrid-analysis.com/api/v2"
+    base_url = "https://hybrid-analysis.com/api/v2"
     capabilities = ProviderCapabilities(
         supported_types=frozenset(IOCType),
         min_interval_seconds=1.0,
@@ -59,48 +59,91 @@ class HybridAnalysisProvider(BaseProvider):
             )
         if error is not None:
             return error
-        if not isinstance(payload, dict) or not isinstance(payload.get("reports"), list):
+        if isinstance(payload, dict) and isinstance(payload.get("reports"), list):
+            reports = payload["reports"]
+        elif isinstance(payload, list):
+            reports = payload
+        else:
             return self._result(
                 ioc,
                 ProviderStatus.INVALID_RESPONSE,
                 checked_at=self.clock(),
                 error_code="missing_reports",
             )
-        reports = payload["reports"]
         if not reports:
             return self._result(ioc, ProviderStatus.NOT_FOUND, checked_at=self.clock())
+
         report_verdicts: list[str] = []
         references: list[str] = []
+        evidence_ids: list[str] = []
         families: set[str] = set()
         latest = None
+        error_reports = 0
         has_direct = ioc.type.is_hash
         for report in reports:
             if not isinstance(report, dict):
                 continue
+            if str(report.get("state", "")).upper() == "ERROR" and report.get("verdict") is None:
+                error_reports += 1
+                continue
             mapped = _map_ha_verdict(report.get("verdict"), report.get("threat_level"))
             report_verdicts.append(mapped.value)
-            rep_type = str(report.get("type", "")).lower()
+            rep_type = str(report.get("type") or "").lower()
             if (ioc.type == IOCType.URL and rep_type == "url") or (
                 ioc.type == IOCType.DOMAIN and rep_type in {"url", "domain"}
             ):
                 has_direct = True
-            job_id = report.get("job_id") or report.get("id") or report.get("sha256")
-            if job_id:
-                references.append(f"https://www.hybrid-analysis.com/sample/{job_id}")
+            sha256 = report.get("sha256")
+            env_id = report.get("environment_id")
+            sample_hash = ioc.value if ioc.type.is_hash else sha256
+            if isinstance(sample_hash, str) and sample_hash:
+                suffix = f"?environmentId={env_id}" if isinstance(env_id, int) else ""
+                references.append(f"https://www.hybrid-analysis.com/sample/{sample_hash}{suffix}")
+            report_id = report.get("id") or report.get("job_id")
+            if report_id:
+                evidence_ids.append(f"hybrid:report:{report_id}")
             family = report.get("vx_family") or report.get("malware_family")
             if isinstance(family, str) and family:
                 families.add(family)
-            submitted = parse_timestamp(report.get("submitted_at") or report.get("created_at"))
+            submitted = parse_timestamp(
+                report.get("analysis_start_time")
+                or report.get("submitted_at")
+                or report.get("created_at")
+            )
             if submitted is not None and (latest is None or submitted > latest):
                 latest = submitted
+
+        if not report_verdicts:
+            return self._result(
+                ioc,
+                ProviderStatus.OK,
+                checked_at=self.clock(),
+                verdict=Verdict.UNKNOWN,
+                directness=Directness.DIRECT if has_direct else Directness.INDIRECT,
+                details={
+                    "report_count": len(reports),
+                    "error_reports": error_reports,
+                    "report_verdicts": [],
+                    "scoring_eligible": ioc.type.is_hash,
+                    "note": "Все отчёты завершились с ошибкой анализа (state=ERROR)",
+                },
+            )
+
         best = _best_verdict(report_verdicts)
+        permalink = (
+            f"https://www.hybrid-analysis.com/sample/{ioc.value}"
+            if ioc.type.is_hash
+            else (references[0] if references else "https://www.hybrid-analysis.com/")
+        )
         details: dict[str, Any] = {
             "report_count": len(reports),
+            "successful_reports": len(report_verdicts),
+            "error_reports": error_reports,
             "report_verdicts": report_verdicts,
             "scoring_eligible": ioc.type.is_hash,
             "malware_families": sorted(families),
-            "references": references[:5],
-            "permalink": references[0] if references else "https://www.hybrid-analysis.com/",
+            "references": list(dict.fromkeys(references))[:5],
+            "permalink": permalink,
         }
         if latest is not None:
             details["analyzed_at"] = latest
@@ -111,7 +154,7 @@ class HybridAnalysisProvider(BaseProvider):
             verdict=best,
             directness=Directness.DIRECT if has_direct else Directness.INDIRECT,
             details=details,
-            evidence_ids=tuple(f"hybrid:{r.split('/')[-1]}" for r in references[:10]),
+            evidence_ids=tuple(evidence_ids[:10]),
             data_as_of=latest,
         )
 

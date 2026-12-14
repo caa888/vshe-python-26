@@ -176,6 +176,36 @@ def test_http_400_invalid_api_key_maps_to_auth_error(mock_transport: MockTranspo
     assert res.error_code == "invalid_api_key_format"
 
 
+def test_hybrid_real_hash_response_shape_and_canonical_host(mock_transport: MockTransport) -> None:
+    h = ioc(IOCType.SHA256, "275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f")
+    mock_transport.push(
+        200,
+        {
+            "sha256s": [h.value],
+            "reports": [
+                {"id": "r1", "state": "ERROR", "verdict": None},
+                {
+                    "id": "r2",
+                    "state": "SUCCESS",
+                    "verdict": "malicious",
+                    "sha256": h.value,
+                    "environment_id": 160,
+                },
+            ],
+        },
+    )
+    ha = HybridAnalysisProvider(api_key="k", transport=mock_transport)
+    res = ha.lookup(h)
+    assert mock_transport.calls[0]["url"].startswith("https://hybrid-analysis.com/api/v2/")
+    assert res.status == ProviderStatus.OK
+    assert res.verdict == Verdict.MALICIOUS
+    assert res.details["report_count"] == 2
+    assert res.details["error_reports"] == 1
+    assert res.details["report_verdicts"] == ["malicious"]
+    assert res.details["permalink"] == f"https://www.hybrid-analysis.com/sample/{h.value}"
+    assert res.evidence_ids == ("hybrid:report:r2",)
+
+
 def test_opentip_zones_by_type_and_url_length(mock_transport: MockTransport) -> None:
     mock_transport.push(200, {"Zone": "Orange"})
     mock_transport.push(200, {"Zone": "Orange"})
