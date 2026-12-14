@@ -11,11 +11,26 @@ from tmh.application.ports import HttpResponse
 
 @pytest.fixture(autouse=True)
 def forbid_network(monkeypatch: pytest.MonkeyPatch) -> None:
-    def _blocked(*args: Any, **kwargs: Any) -> Any:
-        raise RuntimeError("Сетевые вызовы запрещены в автоматических тестах")
+    original_connect = socket.socket.connect
+    original_connect_ex = socket.socket.connect_ex
 
-    monkeypatch.setattr(socket.socket, "connect", _blocked)
-    monkeypatch.setattr(socket.socket, "connect_ex", _blocked)
+    def _is_loopback(address: Any) -> bool:
+        if isinstance(address, tuple) and address:
+            return str(address[0]) in {"127.0.0.1", "::1", "localhost"}
+        return False
+
+    def _guarded_connect(self: socket.socket, address: Any) -> Any:
+        if _is_loopback(address):
+            return original_connect(self, address)
+        raise RuntimeError(f"Внешние сетевые вызовы запрещены в тестах: {address!r}")
+
+    def _guarded_connect_ex(self: socket.socket, address: Any) -> Any:
+        if _is_loopback(address):
+            return original_connect_ex(self, address)
+        raise RuntimeError(f"Внешние сетевые вызовы запрещены в тестах: {address!r}")
+
+    monkeypatch.setattr(socket.socket, "connect", _guarded_connect)
+    monkeypatch.setattr(socket.socket, "connect_ex", _guarded_connect_ex)
 
 
 @pytest.fixture

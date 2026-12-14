@@ -1,0 +1,108 @@
+# Запуск одним бинарником и через Web-интерфейс
+
+> **Примечание к ТЗ v1.1:** в разделах 1.2 и NFR-06 постоянный веб-сервис вынесен за границы базового задания. Поэтому веб-режим реализован как **опциональный** флаг `--web`: стандартный CLI и Docker Compose остаются one-shot задачами без открытых портов и проходят исходную приёмку.
+
+## 1. Что входит в комплект
+
+- **`dist/tmh`** — автономный однофайловый исполняемый файл Linux x86_64 (PyInstaller, ~55 МБ). Python и виртуальное окружение на целевом хосте не требуются. Для разбора PCAP на хосте по-прежнему нужен `tshark`.
+- **`run.sh`** — скрипт запуска. Берёт рабочий каталог из текущего каталога (`$PWD`, например `/opt/work`) или переменной `TMH_WORKDIR`. Без аргументов запускает веб-интерфейс; с аргументами передаёт их CLI.
+- **`scripts/build_binary.sh`** — пересборка бинарника из исходников (`binutils` + `libpython3.13` + dev-зависимости).
+
+## 2. Установка в `/opt/work`
+
+```bash
+# На машине сборки (в каталоге репозитория):
+./scripts/build_binary.sh
+
+# Установка в /opt/work:
+sudo mkdir -p /opt/work
+sudo cp dist/tmh run.sh /opt/work/
+sudo chmod 755 /opt/work/tmh /opt/work/run.sh
+
+# Опционально: скопируйте настройки и ключи (не попадают в Git)
+sudo cp config.json /opt/work/config.json
+sudo cp .env /opt/work/.env
+sudo chmod 600 /opt/work/.env
+```
+
+Структура `/opt/work` после первого запуска:
+
+```text
+/opt/work/
+├── tmh                       # единый бинарник
+├── run.sh                    # скрипт запуска
+├── config.json               # необязателен: без него используются безопасные значения по умолчанию
+├── .env                      # необязателен: ключи TI и Telegram (chmod 600)
+└── workspace/
+    ├── input/                # сюда помещаются EVE / PCAP / Zeek / IOC файлы
+    ├── profiles/             # allowlist и профиль инфраструктуры
+    ├── cache/                # локальный кэш TI (раздельно demo/live)
+    └── reports/              # сформированные отчёты
+```
+
+## 3. Запуск через Web
+
+```bash
+cd /opt/work
+./run.sh
+```
+
+В консоль будет выведена ссылка с одноразовым токеном сессии:
+
+```text
+=== TMH Web-интерфейс ===
+Рабочий каталог: /opt/work
+Откройте в браузере: http://127.0.0.1:8080/?token=...
+```
+
+- Сервер по умолчанию слушает **только `127.0.0.1:8080`**.
+- При первом переходе токен обменивается на `HttpOnly; SameSite=Strict` cookie и удаляется из адресной строки.
+- Если сервер запущен на удалённом хосте, пробросьте порт по SSH:
+  ```bash
+  ssh -L 8080:127.0.0.1:8080 user@<хост>
+  # затем откройте выведенную ссылку http://127.0.0.1:8080/?token=... на своём компьютере
+  ```
+- Для фонового запуска как systemd-сервиса создайте unit с `WorkingDirectory=/opt/work`, `ExecStart=/opt/work/tmh --web`, `User=tmh`, `NoNewPrivileges=true`, `ProtectSystem=strict`, `ReadWritePaths=/opt/work/workspace`.
+
+### Возможности веб-интерфейса
+1. **Демонстрация (без сети):** запуск DEMO (`baseline_v1` или `multi_v1`, опционально `--full`).
+2. **Анализ файлов и IOC:**
+   - загрузка файлов в `workspace/input/` (лимит 100 МБ, проверка имён);
+   - выбор файлов EVE/PCAP/Zeek из `workspace/input/`;
+   - ручной ввод IOC и allowlist;
+   - режимы `OFFLINE` (без сети) и `LIVE` (только по allowlist, с флагами `--deep`, `--allow-full-urls`, `--allow-file-hashes`, `--notify`).
+3. **Задачи:** статус выполнения в реальном времени и ссылка на готовый `report.html`.
+4. **Сохранённые отчёты:** просмотр и скачивание `report.html`, `report.csv`, `report.json`, `manifest.json` и вложенных графиков прямо из браузера.
+
+### Меры безопасности веб-режима
+- Привязка к `127.0.0.1` по умолчанию; проверка заголовка `Host` (защита от DNS rebinding).
+- Обязательный токен (`X-TMH-Token`, `Authorization: Bearer` или `HttpOnly` cookie), сравнение через `hmac.compare_digest`.
+- Защита POST-запросов заголовком `X-Requested-With: XMLHttpRequest` и `SameSite=Strict`.
+- Строгая CSP, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`.
+- Защита от path traversal при загрузке файлов и отдаче отчётов; симлинки за пределы отчёта не отдаются.
+- Политика SEC-02 сохраняется: LIVE без allowlist завершается ошибкой конфигурации до открытия сети.
+- Одновременно выполняется только одна задача анализа; веб-интерфейс не выполняет команды ОС и не меняет сетевые настройки.
+
+## 4. Запуск бинарника из CLI
+
+```bash
+cd /opt/work
+
+# Справка
+./tmh --help
+
+# Быстрый DEMO (~14 с)
+./run.sh --demo
+
+# Полный DEMO
+./run.sh --demo --full --ioc-file examples/ioc.txt
+
+# Явное указание рабочего каталога из любой точки
+/opt/work/tmh --workdir /opt/work --offline --logs /opt/work/workspace/input/eve.json
+
+# LIVE по allowlist
+./run.sh --live --logs /opt/work/workspace/input/eve.json \
+  --allowlist /opt/work/workspace/profiles/approved_iocs.txt
+```
+
+Если `config.json` в `/opt/work` отсутствует и `--config` не передан, используются встроенные настройки по умолчанию. Явно указанный несуществующий `--config` по-прежнему приводит к ошибке с кодом `2`.

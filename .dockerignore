@@ -15,6 +15,9 @@ htmlcov
 !.env.example
 workspace
 reports
+dist
+build
+*.spec
 *.mmdb
 docs
 TMH_TZ_v*.md

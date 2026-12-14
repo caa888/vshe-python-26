@@ -74,3 +74,7 @@
    - Публичный безвредный тестовый хеш EICAR (`sha256:275a02…fd0f`, явный `--allow-file-hashes`): OpenTIP → `ok`, зона `red`, `malicious` (**K = +20**); Hybrid Analysis `GET /search/hash` → `ok`, `malicious` (1000 отчётов: 8 успешных `malicious`, 992 `state=ERROR`) (**H = +15**); итог `multi_v1` = `35 medium (preliminary)`; ThreatFox и OTX → `not_found`.
    - **urlscan.io (AT-13):** две переданные строки формата `usk_...` отклонены реальным API (`HTTP 400 Invalid API key format` → `auth_error`); для LIVE-проверки требуется UUID-ключ из Settings & API на urlscan.io.
    - Во всех LIVE-запусках проверено отсутствие всех 8 ключей/токенов в `report.json`, `manifest.json`, `monitoring.log` и `report.csv`.
+5. **Расширение «один бинарник + Web» (вне объёма ТЗ v1.1, 14.12.2026):**
+   - `--workdir` (по умолчанию `$PWD`, например `/opt/work`), мягкий fallback на встроенный `config.json`, если файл не задан явно; CWD процесса восстанавливается через `contextlib.chdir`.
+   - Опциональный `--web` на stdlib `ThreadingHTTPServer` (`tmh/web/server.py`): токен-сессия, проверка `Host`, CSP, `X-Requested-With`, защита от path traversal, один фоновый анализ за раз, просмотр отчётов.
+   - Сборка однофайлового бинарника `scripts/build_binary.sh` (PyInstaller) и скрипт `run.sh`. Проверка `tests/integration/test_web_workdir.py` (117 тестов всего, покрытие 83,6%).

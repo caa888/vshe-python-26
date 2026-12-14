@@ -63,6 +63,26 @@ docker compose run --rm threat-monitor-offline --offline --pcap /workspace/input
 
 ---
 
+## 1.1. Запуск одним бинарником и через Web (расширение за рамками ТЗ)
+
+Для эксплуатации на хосте без установки Python предусмотрены автономный бинарник и локальный веб-интерфейс (опциональный режим `--web`; в базовом ТЗ v1.1 постоянный веб-сервис не входил):
+
+```bash
+# Сборка одного бинарника dist/tmh (требуются binutils и libpython3.13)
+./scripts/build_binary.sh
+
+# Установка в рабочий каталог /opt/work
+sudo mkdir -p /opt/work
+sudo cp dist/tmh run.sh /opt/work/
+cd /opt/work
+./run.sh                       # запускает Web на http://127.0.0.1:8080/?token=...
+./run.sh --demo --full         # или обычный CLI-запуск из /opt/work
+```
+
+Рабочий каталог берётся из текущего каталога (`$PWD`, например `/opt/work`) или `--workdir`; входы, кэш и отчёты хранятся в `<workdir>/workspace/`. Подробности, меры безопасности веб-режима и пример systemd unit — в [`docs/web-and-binary.md`](docs/web-and-binary.md).
+
+---
+
 ## 2. Режимы работы и примеры CLI
 
 | Режим | Сеть | Назначение |

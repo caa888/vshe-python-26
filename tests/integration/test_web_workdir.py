@@ -1,0 +1,129 @@
+from __future__ import annotations
+
+import http.client
+import json
+import threading
+import time
+from pathlib import Path
+
+from tmh import cli
+from tmh.web.server import TMHWebServer
+
+
+def test_workdir_without_config_uses_defaults(tmp_path: Path) -> None:
+    out = tmp_path / "out"
+    rc = cli.main(["--workdir", str(tmp_path), "--demo", "--output", str(out)])
+    assert rc == 0
+    assert (out / "report.json").is_file()
+    assert (out / "charts" / "top_indicators.png").is_file()
+
+
+def test_web_server_auth_run_and_path_safety(tmp_path: Path) -> None:
+    token = "test-session-token-1234567890"
+    server = TMHWebServer(("127.0.0.1", 0), token=token, workdir=tmp_path)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    port = int(server.server_address[1])
+
+    def request(
+        method: str,
+        path: str,
+        *,
+        body: bytes | None = None,
+        headers: dict[str, str] | None = None,
+        auth: bool = True,
+        host: str = "127.0.0.1",
+    ) -> tuple[int, dict[str, str], bytes]:
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        hdrs = {"Host": f"{host}:{port}"}
+        if auth:
+            hdrs["X-TMH-Token"] = token
+        if method == "POST":
+            hdrs["X-Requested-With"] = "XMLHttpRequest"
+        hdrs.update(headers or {})
+        conn.request(method, path, body=body, headers=hdrs)
+        resp = conn.getresponse()
+        data = resp.read()
+        result = (resp.status, dict(resp.getheaders()), data)
+        conn.close()
+        return result
+
+    try:
+        status, _, _ = request("GET", "/api/jobs", auth=False)
+        assert status == 401
+
+        status, _, _ = request("GET", "/?token=wrong", auth=False)
+        assert status == 403
+
+        status, hdrs, _ = request("GET", f"/?token={token}", auth=False)
+        assert status == 303
+        assert "HttpOnly" in hdrs.get("Set-Cookie", "")
+
+        status, _, _ = request("GET", "/api/jobs", host="evil.example.com")
+        assert status == 403
+
+        status, hdrs, body = request("GET", "/")
+        assert status == 200
+        assert "Content-Security-Policy" in hdrs
+        assert b"Threat Monitor" in body
+
+        status, _, _ = request("POST", "/api/upload?name=../evil.json", body=b"{}")
+        assert status == 400
+
+        status, _, body = request(
+            "POST",
+            "/api/upload?name=sample_ioc.txt",
+            body=b"8.8.8.8\n",
+        )
+        assert status == 200
+        assert (tmp_path / "workspace" / "input" / "sample_ioc.txt").is_file()
+
+        # LIVE без allowlist через веб должен завершиться кодом 2 и не выполнить сетевых вызовов
+        status, _, _ = request(
+            "POST",
+            "/api/run",
+            body=json.dumps(
+                {"mode": "live", "files": ["sample_ioc.txt"], "allowlist": ""}
+            ).encode(),
+            headers={"Content-Type": "application/json"},
+        )
+        assert status == 202
+        live_job_id = json.loads(request("GET", "/api/jobs")[2])["jobs"][-1]["id"]
+        for _ in range(50):
+            jobs = json.loads(request("GET", "/api/jobs")[2])["jobs"]
+            live_job = next(j for j in jobs if j["id"] == live_job_id)
+            if live_job["status"] not in {"queued", "running"}:
+                break
+            time.sleep(0.1)
+        assert live_job["status"] == "failed"
+        assert live_job["return_code"] == 2
+
+        status, _, _ = request(
+            "POST",
+            "/api/run",
+            body=json.dumps({"mode": "demo", "full": False, "risk_model": "baseline_v1"}).encode(),
+            headers={"Content-Type": "application/json"},
+        )
+        assert status == 202
+        demo_job = None
+        for _ in range(300):
+            jobs = json.loads(request("GET", "/api/jobs")[2])["jobs"]
+            demo_job = next(j for j in jobs if j["mode"] == "demo")
+            if demo_job["status"] not in {"queued", "running"}:
+                break
+            time.sleep(0.1)
+        assert demo_job is not None
+        assert demo_job["status"] == "completed", demo_job
+        assert demo_job["report_url"]
+
+        status, _, report_body = request("GET", demo_job["report_url"])
+        assert status == 200
+        assert b"TMH" in report_body
+
+        status, _, _ = request("GET", "/reports/../../etc/passwd")
+        assert status == 404
+        status, _, _ = request("GET", "/reports/web-xxx/run-yyy/..%2F..%2Fconfig.json")
+        assert status == 404
+    finally:
+        server.shutdown()
+        server.server_close()

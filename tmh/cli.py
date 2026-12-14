@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
+import os
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -19,7 +22,7 @@ from tmh.adapters.providers.urlscan import UrlscanProvider
 from tmh.adapters.providers.virustotal import VirusTotalProvider
 from tmh.adapters.sources.manual import parse_manual_iocs, read_ioc_file
 from tmh.adapters.telegram import TelegramNotifier
-from tmh.application.pipeline import run_pipeline
+from tmh.application.pipeline import CaseResult, run_pipeline
 from tmh.application.ports import Provider
 from tmh.domain.models import IOC, Mode
 from tmh.domain.privacy import AllowlistLoader, OutboundPolicy
@@ -27,13 +30,10 @@ from tmh.domain.risk import CONTEXT_PROVIDERS, SCORING_PROVIDERS
 from tmh.hunting.profile import InfrastructureProfile
 from tmh.hunting.questionnaire import run_questionnaire
 from tmh.logging_config import attach_file_log, configure_logging
+from tmh.paths import find_resource
 from tmh.reporting.exporter import Reporter
 from tmh.settings import ConfigError, Secrets, load_settings
 
-DEFAULT_DEMO_EVE = Path("examples/eve.json")
-DEFAULT_DEMO_INVENTORY = Path("examples/inventory.json")
-DEFAULT_DEMO_PROFILE = Path("examples/profile.json")
-DEFAULT_DEMO_ALLOWLIST = Path("examples/approved_iocs.txt")
 DEFAULT_PROFILE_PATH = Path("workspace/profiles/infrastructure.json")
 
 
@@ -106,8 +106,32 @@ def build_parser() -> argparse.ArgumentParser:
         help="Разрешить передачу хешей файлов в TI API",
     )
 
-    parser.add_argument("--config", default="config.json", help="Путь к config.json")
-    parser.add_argument("--env-file", default=".env", help="Путь к локальному .env с ключами")
+    parser.add_argument(
+        "--workdir",
+        help="Рабочий каталог (по умолчанию текущий каталог, например /opt/work)",
+    )
+    parser.add_argument(
+        "--web",
+        action="store_true",
+        help="Запустить локальный веб-интерфейс (по умолчанию http://127.0.0.1:8080)",
+    )
+    parser.add_argument("--web-host", default="127.0.0.1", help="Адрес привязки веб-сервера")
+    parser.add_argument(
+        "--web-port", type=int, default=8080, help="Порт веб-сервера (0 — случайный)"
+    )
+    parser.add_argument(
+        "--web-token", help="Токен доступа к веб-интерфейсу (по умолчанию генерируется)"
+    )
+    parser.add_argument(
+        "--config",
+        default=None,
+        help="Путь к config.json (если не задан, используется config.json рабочего каталога или значения по умолчанию)",
+    )
+    parser.add_argument(
+        "--env-file",
+        default=None,
+        help="Путь к .env с ключами (по умолчанию .env рабочего каталога)",
+    )
     parser.add_argument(
         "--output", help="Каталог для отчётов (по умолчанию workspace/reports/<case_id>/<run_id>)"
     )
@@ -167,6 +191,23 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 
+    if args.workdir:
+        workdir = Path(args.workdir).expanduser().resolve()
+        if not workdir.is_dir():
+            parser.error(f"Рабочий каталог не существует или не является каталогом: {workdir}")
+        if args.web:
+            os.chdir(workdir)
+
+    if args.web:
+        from tmh.web.server import serve_web
+
+        return serve_web(
+            host=args.web_host,
+            port=args.web_port,
+            token=args.web_token,
+            log_level=args.log_level,
+        )
+
     if args.setup:
         return _run_setup()
 
@@ -178,20 +219,54 @@ def main(argv: list[str] | None = None) -> int:
     if selected_mode is None:
         parser.print_help()
         return 0
+    return run_analysis(args)
+
+
+def run_analysis(
+    args: argparse.Namespace,
+    *,
+    on_complete: Callable[[CaseResult, Path, dict[str, Any]], None] | None = None,
+) -> int:
+    workdir_arg = getattr(args, "workdir", None)
+    if workdir_arg:
+        target = Path(workdir_arg).expanduser().resolve()
+        with contextlib.chdir(target):
+            return _run_analysis_in_workdir(args, on_complete=on_complete)
+    return _run_analysis_in_workdir(args, on_complete=on_complete)
+
+
+def _run_analysis_in_workdir(
+    args: argparse.Namespace,
+    *,
+    on_complete: Callable[[CaseResult, Path, dict[str, Any]], None] | None = None,
+) -> int:
+    selected_mode = (
+        Mode.DEMO
+        if args.demo
+        else (Mode.LIVE if args.live else (Mode.OFFLINE if args.offline else None))
+    )
+    if selected_mode is None:
+        return 2
 
     redactor = SecretRedactor()
     logger = configure_logging(args.log_level, redactor)
     allow_manual_file = args.allow_manual_file or args.allow_manual_iocs
+    default_config = Path("config.json")
+    config_path = (
+        Path(args.config) if args.config else (default_config if default_config.is_file() else None)
+    )
     try:
         cli_overrides = _build_cli_overrides(args)
-        settings = load_settings(
-            Path(args.config) if args.config else None, cli_overrides=cli_overrides
-        )
+        settings = load_settings(config_path, cli_overrides=cli_overrides)
     except ConfigError as exc:
         logger.error("config_error %s", exc)
         return 2
 
-    secrets = Secrets.from_env(Path(args.env_file) if args.env_file else None)
+    default_env = Path(".env")
+    env_path = (
+        Path(args.env_file) if args.env_file else (default_env if default_env.is_file() else None)
+    )
+    secrets = Secrets.from_env(env_path)
     for key in ("TELEGRAM_BOT_TOKEN", "THREATFOX_AUTH_KEY"):
         if secrets.has(key):
             redactor.add_secret(secrets.get(key))
@@ -220,8 +295,9 @@ def main(argv: list[str] | None = None) -> int:
     allow_entries: list[str] = []
     loader = AllowlistLoader()
     allow_paths = list(args.allowlist)
-    if selected_mode == Mode.DEMO and not allow_paths and DEFAULT_DEMO_ALLOWLIST.is_file():
-        allow_paths.append(str(DEFAULT_DEMO_ALLOWLIST))
+    demo_allowlist = find_resource("examples/approved_iocs.txt")
+    if selected_mode == Mode.DEMO and not allow_paths and demo_allowlist.is_file():
+        allow_paths.append(str(demo_allowlist))
     try:
         for path in allow_paths:
             allow_entries.extend(loader.load_file(path))
@@ -270,10 +346,12 @@ def main(argv: list[str] | None = None) -> int:
     eve_paths = [Path(p) for p in args.logs]
     inventory_path = Path(args.inventory) if args.inventory else None
     if selected_mode == Mode.DEMO:
-        if not eve_paths and DEFAULT_DEMO_EVE.is_file():
-            eve_paths = [DEFAULT_DEMO_EVE]
-        if inventory_path is None and DEFAULT_DEMO_INVENTORY.is_file():
-            inventory_path = DEFAULT_DEMO_INVENTORY
+        demo_eve = find_resource("examples/eve.json")
+        demo_inventory = find_resource("examples/inventory.json")
+        if not eve_paths and demo_eve.is_file():
+            eve_paths = [demo_eve]
+        if inventory_path is None and demo_inventory.is_file():
+            inventory_path = demo_inventory
 
     try:
         providers = _build_providers(args, settings, secrets, selected_mode, redactor)
@@ -356,6 +434,8 @@ def main(argv: list[str] | None = None) -> int:
         return 3
 
     _print_summary(case, out_dir, manifest)
+    if on_complete is not None:
+        on_complete(case, out_dir, manifest)
     if manifest["status"] == "failed":
         return 3
     if case.counters["events_total"] == 0 and not case.findings:
@@ -400,8 +480,9 @@ def _resolve_profile(args: argparse.Namespace, mode: Mode) -> InfrastructureProf
         return InfrastructureProfile.load(Path(args.profile))
     if DEFAULT_PROFILE_PATH.is_file():
         return InfrastructureProfile.load(DEFAULT_PROFILE_PATH)
-    if mode == Mode.DEMO and DEFAULT_DEMO_PROFILE.is_file():
-        return InfrastructureProfile.load(DEFAULT_DEMO_PROFILE)
+    demo_profile = find_resource("examples/profile.json")
+    if mode == Mode.DEMO and demo_profile.is_file():
+        return InfrastructureProfile.load(demo_profile)
     return None
 
 
@@ -518,7 +599,7 @@ def _print_summary(case: Any, out_dir: Path, manifest: dict[str, Any]) -> None:
     print(f"Отчёты сохранены в: {out_dir}")
 
 
-__all__ = ["IOC", "build_parser", "main"]
+__all__ = ["IOC", "build_parser", "main", "run_analysis"]
 
 if __name__ == "__main__":
     raise SystemExit(main())
