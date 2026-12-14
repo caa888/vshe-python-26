@@ -32,10 +32,10 @@
 | AT | Проверка | Тест / артефакт | Результат |
 |---|---|---|---|
 | AT-01 | DEMO EVE + VT fixture, JSON/CSV и 2 PNG | `tests/integration/test_cli_demo.py` | passed |
-| AT-02 | LIVE разрешённый IOC, EVE + VT | `test_providers.py`, `test_privacy.py` | mocked passed; LIVE — с ключом пользователя |
+| AT-02 | LIVE разрешённый IOC, EVE + VT | `test_providers.py`, `test_privacy.py`, раздел 4 | passed (включая LIVE 14.12.2026) |
 | AT-03 | Формулы baseline/multi, границы, максимум | `tests/unit/test_risk.py` | passed |
 | AT-04 | Реакции на 4 уровня, только simulation | `tmh/domain/response.py`, `test_cli_demo.py` | passed |
-| AT-05 | Telegram mock, DEMO simulated, dedup | `test_telegram_notifier_mock_and_dedup` | passed; реальный чат — с токеном пользователя |
+| AT-05 | Telegram mock + реальный чат, DEMO simulated, dedup | `test_telegram_notifier_mock_and_dedup`, раздел 4 | passed (включая LIVE 14.12.2026) |
 | AT-06 | HTTP 429, timeout, 401/403, 5xx, invalid JSON, пустой ответ | `tests/unit/test_providers.py` | passed |
 | AT-07 | Повреждённая/пустая/отсутствующая строка EVE | `tests/unit/test_sources.py`, `test_empty_eve_returns_exit_3_with_diagnostic` | passed |
 | AT-08 | CLI без аргументов, `--help`, `--live` без разрешения → код 2 | `test_cli_config_errors`, `test_live_without_authorization_zero_http_and_no_files` | passed |
@@ -64,8 +64,8 @@
 | AT-31 | ThreatFox `exact_match: true`, wildcard vs exact, `ip:port` | `test_threatfox_exact_match_and_wildcard_ignored` | passed |
 | AT-32 | Default privacy: U/H не applicable, `multi_v1`, `complete` | `test_at32_default_privacy_max_75_and_complete` | passed |
 
-## 4. Что необходимо подтвердить перед финальной сдачей преподавателю
+## 4. Подтверждение LIVE-проверок (14.12.2026)
 
-1. Выполнить реальный LIVE-запрос VirusTotal с собственным ключом (`--live --ioc 8.8.8.8 --providers virustotal`) и сохранить обезличенный фрагмент `manifest.json` / `report.json`.
-2. Выполнить тестовую отправку Telegram в собственный чат (`--live --notify`) и зафиксировать `notification_status=sent`.
-3. При наличии Docker запустить `docker compose run --rm threat-monitor-offline --demo --full`.
+1. **VirusTotal LIVE (AT-02):** выполнен реальный запрос `python main.py --live --ioc 8.8.8.8 --allowlist workspace/profiles/approved_iocs.txt --providers virustotal`. Результат: `mode=live`, `status=ok`, `cache_state=miss`, вердикт `benign` (`harmless=58`, `undetected=34`, `malicious=0`, `suspicious=0`), `assessment_state=preliminary` (`no_local_evidence` для ручного IOC). Код возврата `0`, ключ в артефактах отсутствует.
+2. **Telegram LIVE + VirusTotal (AT-05):** выполнен сквозной запуск `python main.py --live --logs workspace/input/telegram_notify_test_eve.json --allowlist workspace/profiles/approved_iocs.txt --providers virustotal --notify` (локальный синтетический EVE с 12 alert на разрешённый `8.8.8.8`, реальный VT lookup — `ok`/`hit`, score `60 high`, `complete`). Бот API подтвердил реальную отправку `sendMessage` в чат владельца: `notification_status=sent`, `status=executed`, `simulated=false`. Токен бота и ключ VT в `report.json`, `manifest.json`, `monitoring.log` и `report.csv` отсутствуют. Реальные логи и отчёты LIVE-проверок остались локально в `workspace/` (в Git не публикуются).
+3. **Docker offline (AT-12):** подтверждено в GitHub Actions (run `49088639982`): сборка образа с TShark, DEMO в контейнере с `network_mode: none`, non-root/read-only и 113 тестов внутри контейнера — `success`.
