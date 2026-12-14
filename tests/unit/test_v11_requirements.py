@@ -168,6 +168,14 @@ def test_urlscan_rate_limit_headers_and_30s_threshold(mock_transport: MockTransp
     assert len(t2.calls) == 1
 
 
+def test_http_400_invalid_api_key_maps_to_auth_error(mock_transport: MockTransport) -> None:
+    mock_transport.push(400, {"message": "Invalid API key format", "status": 400})
+    us = UrlscanProvider(api_key="usk_invalid", transport=mock_transport)
+    res = us.lookup(ioc(IOCType.IP, "8.8.8.8"))
+    assert res.status == ProviderStatus.AUTH_ERROR
+    assert res.error_code == "invalid_api_key_format"
+
+
 def test_opentip_zones_by_type_and_url_length(mock_transport: MockTransport) -> None:
     mock_transport.push(200, {"Zone": "Orange"})
     mock_transport.push(200, {"Zone": "Orange"})

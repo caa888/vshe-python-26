@@ -265,6 +265,21 @@ class BaseProvider:
                     checked_at=self.clock(),
                     error_code=f"http_{response.status_code}",
                 )
+            if response.status_code == 400:
+                body_hint = response.body[:500].decode("utf-8", errors="replace").lower()
+                if "api key" in body_hint or "apikey" in body_hint:
+                    return None, self._result(
+                        ioc,
+                        ProviderStatus.AUTH_ERROR,
+                        checked_at=self.clock(),
+                        error_code="invalid_api_key_format",
+                    )
+                return None, self._result(
+                    ioc,
+                    ProviderStatus.PROVIDER_ERROR,
+                    checked_at=self.clock(),
+                    error_code="http_400",
+                )
             if response.status_code == 414:
                 return None, self._result(
                     ioc,
