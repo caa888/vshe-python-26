@@ -2,46 +2,178 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
 <html lang="ru" data-theme="dark">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>TMH — Threat Monitor &amp; Hunter</title>
   <style>
     :root {
-      --bg: #0f1419; --panel: #171e26; --panel-alt: #1f2935; --text: #e6edf3;
-      --muted: #8b98a5; --border: #2d3a48; --accent: #4da3ff;
-      --ok: #2e9e5b; --warn: #d4a017; --err: #d64545;
+      --bg: #0e1218;
+      --panel: #171e27;
+      --panel-alt: #1f2833;
+      --text: #e8eef4;
+      --muted: #8b98a5;
+      --border: #2c3948;
+      --accent: #4da3ff;
+      --accent-ink: #06121f;
+      --ok: #2e9e5b;
+      --warn: #d4a017;
+      --err: #d64545;
+      --radius: 12px;
+      --pad: clamp(12px, 2.2vw, 28px);
+      --max: min(100%, 88rem);
+      --shadow: 0 8px 28px rgba(0,0,0,.28);
+    }
+    [data-theme="light"] {
+      --bg: #f3f5f8;
+      --panel: #ffffff;
+      --panel-alt: #eef2f6;
+      --text: #1c2430;
+      --muted: #5b6875;
+      --border: #d0d7de;
+      --accent: #0969da;
+      --accent-ink: #fff;
+      --shadow: 0 8px 24px rgba(28,36,48,.08);
     }
     * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 22px; background: var(--panel); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5; }
-    header h1 { margin: 0; font-size: 18px; }
-    main { max-width: 1200px; margin: 0 auto; padding: 20px; display: grid; gap: 16px; }
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
-    .card h2 { margin: 0 0 12px; font-size: 16px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
-    label { display: block; margin: 8px 0 4px; color: var(--muted); font-size: 13px; }
-    input[type="text"], select, textarea { width: 100%; background: var(--panel-alt); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-size: 13px; }
-    textarea { min-height: 80px; resize: vertical; font-family: Consolas, monospace; }
-    .checks { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0; }
-    .checks label { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: var(--text); cursor: pointer; }
-    button { background: var(--accent); color: #06121f; border: none; border-radius: 6px; padding: 9px 16px; font-weight: 600; cursor: pointer; font-size: 13px; }
-    button.secondary { background: var(--panel-alt); color: var(--text); border: 1px solid var(--border); }
-    button:disabled { opacity: .5; cursor: wait; }
-    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px var(--pad);
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 8;
+    }
+    header h1 { margin: 0; font-size: clamp(1.05rem, 2.4vw, 1.35rem); font-weight: 700; }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    main {
+      width: var(--max);
+      margin: 0 auto;
+      padding: var(--pad);
+      display: grid;
+      gap: clamp(14px, 2vw, 22px);
+    }
+    .intro {
+      display: grid;
+      gap: 10px;
+    }
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+      gap: 10px;
+    }
+    .step {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+    .step b { display: block; margin-bottom: 4px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: clamp(14px, 2vw, 20px);
+      box-shadow: var(--shadow);
+    }
+    .card h2 { margin: 0 0 8px; font-size: clamp(1rem, 2vw, 1.15rem); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+      gap: clamp(12px, 2vw, 20px);
+      align-items: start;
+    }
+    label { display: block; margin: 10px 0 4px; color: var(--muted); font-size: 0.88rem; }
+    input[type="text"], select, textarea {
+      width: 100%;
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 1rem;
+    }
+    textarea { min-height: 5.5rem; resize: vertical; font-family: ui-monospace, Consolas, monospace; }
+    .checks { display: flex; flex-wrap: wrap; gap: 10px 16px; margin: 12px 0; }
+    .checks label { display: inline-flex; align-items: center; gap: 8px; margin: 0; color: var(--text); cursor: pointer; min-height: 44px; }
+    button {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border: none;
+      border-radius: 8px;
+      padding: 11px 16px;
+      font-weight: 650;
+      cursor: pointer;
+      font-size: 0.95rem;
+      min-height: 44px;
+    }
+    button.secondary {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    button:disabled { opacity: .55; cursor: wait; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
     a { color: var(--accent); text-decoration: none; }
     a:hover { text-decoration: underline; }
-    .muted { color: var(--muted); font-size: 12px; }
-    .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; border: 1px solid var(--border); background: var(--panel-alt); }
-    .badge.running { color: #ffd166; border-color: var(--warn); }
-    .badge.completed { color: #6ee7a0; border-color: var(--ok); }
+    .muted { color: var(--muted); font-size: 0.86rem; }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+    }
+    .badge.running, .badge.queued { color: #ffd166; border-color: var(--warn); }
+    .badge.completed { color: #3dba72; border-color: var(--ok); }
     .badge.failed { color: #ff8a8a; border-color: var(--err); }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .table-wrap { overflow: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; min-width: 36rem; border-collapse: collapse; font-size: 0.92rem; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
     th { color: var(--muted); font-weight: 600; }
-    .file-list { max-height: 160px; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; background: var(--panel-alt); }
-    .file-list label { display: flex; gap: 8px; align-items: center; margin: 4px 0; color: var(--text); }
-    #notice { display: none; padding: 10px 14px; border-radius: 6px; border-left: 4px solid var(--accent); background: rgba(77,163,255,.1); }
-    #notice.error { border-left-color: var(--err); background: rgba(214,69,69,.12); }
-    code { background: var(--panel-alt); padding: 1px 5px; border-radius: 4px; font-family: Consolas, monospace; font-size: 12px; }
+    .file-list {
+      max-height: 11rem;
+      overflow-y: auto;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      background: var(--panel-alt);
+    }
+    .file-list label { display: flex; gap: 8px; align-items: center; margin: 4px 0; color: var(--text); min-height: 36px; }
+    #notice {
+      display: none;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border-left: 4px solid var(--accent);
+      background: color-mix(in srgb, var(--accent) 12%, transparent);
+    }
+    #notice.error { border-left-color: var(--err); background: color-mix(in srgb, var(--err) 14%, transparent); }
+    code { background: var(--panel-alt); padding: 1px 6px; border-radius: 4px; font-family: ui-monospace, Consolas, monospace; font-size: 0.85em; word-break: break-all; }
+    details { margin-top: 8px; }
+    summary { cursor: pointer; color: var(--muted); }
+    .row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    @media (max-width: 720px) {
+      table { min-width: 28rem; }
+      header { padding-top: max(12px, env(safe-area-inset-top)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -50,73 +182,90 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
     <h1>Threat Monitor &amp; Hunter</h1>
     <div class="muted">Рабочий каталог: <code id="workdir">…</code></div>
   </div>
-  <div>
-    <span class="badge">Локальный веб-режим · токен-сессия</span>
+  <div class="header-actions">
+    <span class="badge">Локальный веб-режим</span>
     <span class="badge" id="busy-badge">Готов к запуску</span>
+    <button type="button" class="secondary" id="theme-toggle">Светлая тема</button>
   </div>
 </header>
 <main>
+  <section class="intro">
+    <p class="muted" style="margin:0">Пассивный анализ журналов и IOC. Сеть не сканируется. Блокировка в отчёте — всегда имитация. Risk Score — учебный приоритет, не CVSS.</p>
+    <div class="steps">
+      <div class="step"><b>1. Выберите сценарий</b><span class="muted">DEMO без сети, OFFLINE по своим файлам или LIVE по разрешённым IOC.</span></div>
+      <div class="step"><b>2. Дождитесь задачи</b><span class="muted">Статус появится в таблице ниже. Одновременно выполняется один анализ.</span></div>
+      <div class="step"><b>3. Откройте отчёт</b><span class="muted">HTML, CSV и JSON открываются в новой вкладке и работают без сервера.</span></div>
+    </div>
+  </section>
   <div id="notice" role="status"></div>
 
   <div class="grid">
     <section class="card">
-      <h2>1. Демонстрация (без сети)</h2>
-      <p class="muted">Синтетические логи Suricata и фикстуры всех шести TI API. Внешние запросы и Telegram не выполняются.</p>
+      <h2>Демонстрация без сети</h2>
+      <p class="muted">Синтетические логи Suricata и фикстуры шести TI API. Внешние запросы и Telegram не выполняются.</p>
       <label for="demo-model">Модель риска</label>
       <select id="demo-model">
-        <option value="baseline_v1">baseline_v1 (по умолчанию, P0)</option>
-        <option value="multi_v1">multi_v1 (многофакторная)</option>
+        <option value="baseline_v1">baseline_v1 — для сдачи ДЗ (Suricata + VirusTotal)</option>
+        <option value="multi_v1">multi_v1 — все оцениваемые источники</option>
       </select>
       <div class="checks">
-        <label><input type="checkbox" id="demo-full"> Полный отчёт (--full: карты, GIF, draw.io)</label>
+        <label><input type="checkbox" id="demo-full"> Полный отчёт (карты, GIF, draw.io)</label>
       </div>
-      <button id="btn-demo" type="button">Запустить DEMO</button>
+      <div class="row-actions">
+        <button id="btn-demo" type="button">Запустить DEMO</button>
+      </div>
     </section>
 
     <section class="card">
-      <h2>2. Анализ файлов и ручных IOC</h2>
+      <h2>Анализ своих файлов и IOC</h2>
       <label for="run-mode">Режим</label>
       <select id="run-mode">
-        <option value="offline">OFFLINE — только локальный анализ, без сети</option>
-        <option value="live">LIVE — обогащение через TI API по allowlist</option>
+        <option value="offline">OFFLINE — только локальный разбор, без сети</option>
+        <option value="live">LIVE — запросы к TI API только по разрешённым IOC</option>
       </select>
-      <label for="file-upload">Загрузить EVE / PCAP / Zeek / IOC в workspace/input</label>
+      <label for="file-upload">Загрузить EVE / PCAP / Zeek / список IOC</label>
       <input type="file" id="file-upload" multiple>
-      <label>Файлы в workspace/input (отметьте для анализа)</label>
+      <label>Файлы в workspace/input (отметьте нужные)</label>
       <div class="file-list" id="input-files"><span class="muted">Загрузка списка…</span></div>
-      <label for="manual-iocs">Ручные IOC (IP, домен, URL, MD5/SHA1/SHA256 — через пробел, запятую или с новой строки; пути к файлам будут пропущены, для файла укажите его хеш)</label>
+      <label for="manual-iocs">Ручные IOC (IP, домен, URL или хеш — с новой строки)</label>
       <textarea id="manual-iocs" placeholder="8.8.8.8&#10;example.com"></textarea>
-      <label for="allowlist">Allowlist для LIVE (IP, CIDR, домены — необязателен при вводе IOC выше; если заполнен, сужает список разрешённых IOC)</label>
+      <label for="allowlist">Allowlist для LIVE (не нужен, если IOC введены выше; если заполнен — сужает список)</label>
       <textarea id="allowlist" placeholder="8.8.8.8&#10;example.com"></textarea>
       <div class="checks">
-        <label><input type="checkbox" id="opt-full"> --full</label>
-        <label><input type="checkbox" id="opt-deep"> --deep</label>
-        <label><input type="checkbox" id="opt-urls"> --allow-full-urls</label>
-        <label><input type="checkbox" id="opt-hashes"> --allow-file-hashes</label>
-        <label><input type="checkbox" id="opt-notify"> --notify (Telegram, LIVE)</label>
+        <label><input type="checkbox" id="opt-full"> Полный отчёт</label>
+        <label><input type="checkbox" id="opt-deep"> Связанные IOC (--deep)</label>
+        <label><input type="checkbox" id="opt-urls"> Передавать полный URL</label>
+        <label><input type="checkbox" id="opt-hashes"> Передавать хеши файлов</label>
+        <label><input type="checkbox" id="opt-notify"> Telegram (только LIVE)</label>
       </div>
       <label for="run-model">Модель риска</label>
       <select id="run-model">
         <option value="baseline_v1">baseline_v1</option>
         <option value="multi_v1">multi_v1</option>
       </select>
-      <div style="margin-top:12px"><button id="btn-run" type="button">Запустить анализ</button></div>
+      <details>
+        <summary>Когда что выбирать</summary>
+        <p class="muted">OFFLINE — свои логи без ключей. LIVE — нужны ключи в <code>.env</code> и публичный IOC. RFC1918 и учебные диапазоны <code>203.0.113.0/24</code> наружу не уходят.</p>
+      </details>
+      <div class="row-actions">
+        <button id="btn-run" type="button">Запустить анализ</button>
+      </div>
     </section>
   </div>
 
   <section class="card">
-    <h2>3. Задачи</h2>
-    <div style="overflow-x:auto">
+    <h2>Задачи</h2>
+    <div class="table-wrap">
       <table>
-        <thead><tr><th>ID</th><th>Режим</th><th>Статус</th><th>Начало</th><th>Результат / ошибка</th><th>Отчёт</th></tr></thead>
+        <thead><tr><th>ID</th><th>Режим</th><th>Статус</th><th>Начало</th><th>Результат</th><th>Отчёт</th></tr></thead>
         <tbody id="jobs-body"><tr><td colspan="6" class="muted">Задач пока нет</td></tr></tbody>
       </table>
     </div>
   </section>
 
   <section class="card">
-    <h2>4. Сохранённые отчёты</h2>
-    <div style="overflow-x:auto">
+    <h2>Сохранённые отчёты</h2>
+    <div class="table-wrap">
       <table>
         <thead><tr><th>Кейс / запуск</th><th>Режим</th><th>Статус</th><th>IOC</th><th>Модель</th><th>Файлы</th></tr></thead>
         <tbody id="reports-body"><tr><td colspan="6" class="muted">Отчётов пока нет</td></tr></tbody>
@@ -127,12 +276,26 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
 <script>
 (function () {
   "use strict";
+  var STATUS_RU = {queued: "в очереди", running: "выполняется", completed: "готово", failed: "ошибка"};
   var token = new URLSearchParams(window.location.search).get("token") || "";
   if (token) {
     sessionStorage.setItem("tmh_web_token", token);
     window.history.replaceState({}, "", "/");
   }
   token = token || sessionStorage.getItem("tmh_web_token") || "";
+
+  var themeBtn = document.getElementById("theme-toggle");
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    themeBtn.textContent = theme === "dark" ? "Светлая тема" : "Тёмная тема";
+    try { localStorage.setItem("tmh_theme", theme); } catch (e) {}
+  }
+  applyTheme((function () {
+    try { return localStorage.getItem("tmh_theme") || "dark"; } catch (e) { return "dark"; }
+  })());
+  themeBtn.addEventListener("click", function () {
+    applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  });
 
   function headers(extra) {
     var h = {"X-Requested-With": "XMLHttpRequest"};
@@ -179,7 +342,7 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
       var box = document.getElementById("input-files");
       while (box.firstChild) box.removeChild(box.firstChild);
       if (!d.files.length) {
-        box.appendChild(el("span", {"class": "muted"}, "Каталог workspace/input пуст — загрузите файл выше"));
+        box.appendChild(el("span", {"class": "muted"}, "Каталог пуст — загрузите файл выше"));
         return;
       }
       d.files.forEach(function (f) {
@@ -206,8 +369,8 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
       d.jobs.slice().reverse().forEach(function (j) {
         var tr = el("tr");
         tr.appendChild(el("td", {}, j.id));
-        tr.appendChild(el("td", {}, j.mode + (j.full ? " --full" : "")));
-        var tdSt = el("td"); tdSt.appendChild(el("span", {"class": "badge " + j.status}, j.status)); tr.appendChild(tdSt);
+        tr.appendChild(el("td", {}, j.mode + (j.full ? " · полный" : "")));
+        var tdSt = el("td"); tdSt.appendChild(el("span", {"class": "badge " + j.status}, STATUS_RU[j.status] || j.status)); tr.appendChild(tdSt);
         tr.appendChild(el("td", {}, j.started_at || "—"));
         var tdMsg = el("td");
         tdMsg.appendChild(el("span", {}, j.message || "…"));
@@ -218,7 +381,7 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
         tr.appendChild(tdMsg);
         var tdLink = el("td");
         if (j.report_url) {
-          var a = el("a", {href: j.report_url, target: "_blank", rel: "noopener"}, "Открыть report.html");
+          var a = el("a", {href: j.report_url, target: "_blank", rel: "noopener"}, "Открыть HTML");
           tdLink.appendChild(a);
         } else { tdLink.textContent = "—"; }
         tr.appendChild(tdLink);
