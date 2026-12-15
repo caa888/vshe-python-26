@@ -34,7 +34,7 @@ has_mode=0
 for arg in "$@"; do
   case "$arg" in
     --workdir|--workdir=*) has_workdir=1 ;;
-    --web|--demo|--live|--offline|--setup|-h|--help|--version) has_mode=1 ;;
+    --web|--demo|--live|--offline|--setup|--console|--client|--client=*|-h|--help|--version) has_mode=1 ;;
   esac
 done
 

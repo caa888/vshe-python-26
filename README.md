@@ -76,7 +76,20 @@ sudo mkdir -p /opt/work
 sudo cp dist/tmh run.sh /opt/work/
 cd /opt/work
 ./run.sh                       # запускает Web на http://127.0.0.1:8080/?token=...
+./run.sh --console             # интерактивный консольный клиент (меню в терминале)
+./run.sh --client status       # статус окружения и настроенных ключей
+./run.sh --client demo --full  # DEMO из консоли с таблицей рисков и ссылкой на HTML
+./run.sh --client reports      # список сохранённых отчётов
 ./run.sh --demo --full         # или обычный CLI-запуск из /opt/work
+```
+
+Консольный клиент умеет также управлять **запущенным веб-сервером** из терминала через его API:
+```bash
+export TMH_WEB_TOKEN='<токен_из_ссылки_веб-сервера>'
+./tmh --client status  --server http://127.0.0.1:8080
+./tmh --client demo --full --server http://127.0.0.1:8080
+./tmh --client reports --server http://127.0.0.1:8080
+./tmh --console --server http://127.0.0.1:8080   # интерактивное меню поверх Web API
 ```
 
 Рабочий каталог берётся из текущего каталога (`$PWD`, например `/opt/work`) или `--workdir`; входы, кэш и отчёты хранятся в `<workdir>/workspace/`. Подробности, меры безопасности веб-режима и пример systemd unit — в [`docs/web-and-binary.md`](docs/web-and-binary.md).

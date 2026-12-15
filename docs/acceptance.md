@@ -77,4 +77,5 @@
 5. **Расширение «один бинарник + Web» (вне объёма ТЗ v1.1, 14.12.2026):**
    - `--workdir` (по умолчанию `$PWD`, например `/opt/work`), мягкий fallback на встроенный `config.json`, если файл не задан явно; CWD процесса восстанавливается через `contextlib.chdir`.
    - Опциональный `--web` на stdlib `ThreadingHTTPServer` (`tmh/web/server.py`): токен-сессия, проверка `Host`, CSP, `X-Requested-With`, защита от path traversal, один фоновый анализ за раз, просмотр отчётов.
-   - Сборка однофайлового бинарника `scripts/build_binary.sh` (PyInstaller) и скрипт `run.sh`. Проверка `tests/integration/test_web_workdir.py` (117 тестов всего, покрытие 83,6%).
+   - Сборка однофайлового бинарника `scripts/build_binary.sh` (PyInstaller) и скрипт `run.sh`. Проверка `tests/integration/test_web_workdir.py`.
+   - **Консольный CLI-клиент (`tmh/console_client.py`, 15.12.2026):** флаги `--console` (интерактивное TTY-меню) и `--client status|reports|demo|interactive`, локальный режим и HTTP-режим к запущенному `--web` (`--server` + `--token`/`TMH_WEB_TOKEN`), таблицы рисков с defang и поддержкой `NO_COLOR`. Проверка `tests/integration/test_console_client.py` (121 тест всего).

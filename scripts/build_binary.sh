@@ -37,6 +37,7 @@ fi
   --add-data "config.json:." \
   --hidden-import "tmh.web.server" \
   --hidden-import "tmh.web.page" \
+  --hidden-import "tmh.console_client" \
   --hidden-import "matplotlib.backends.backend_agg" \
   --exclude-module pytest \
   --exclude-module mypy \

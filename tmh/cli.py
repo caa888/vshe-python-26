@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import json
 import os
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -123,6 +124,26 @@ def build_parser() -> argparse.ArgumentParser:
         "--web-token", help="Токен доступа к веб-интерфейсу (по умолчанию генерируется)"
     )
     parser.add_argument(
+        "--console",
+        action="store_true",
+        help="Запустить интерактивный консольный клиент",
+    )
+    parser.add_argument(
+        "--client",
+        choices=["status", "reports", "demo", "interactive"],
+        help="Консольная команда клиента (локально или через --server)",
+    )
+    parser.add_argument(
+        "--server",
+        default=None,
+        help="URL запущенного веб-сервера TMH для --console/--client (например http://127.0.0.1:8080)",
+    )
+    parser.add_argument(
+        "--token",
+        default="",
+        help="Токен доступа к веб-серверу (или переменная TMH_WEB_TOKEN)",
+    )
+    parser.add_argument(
         "--config",
         default=None,
         help="Путь к config.json (если не задан, используется config.json рабочего каталога или значения по умолчанию)",
@@ -210,6 +231,51 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.setup:
         return _run_setup()
+
+    if args.console or args.client:
+        import http.client
+
+        from tmh.console_client import ConsoleClient
+
+        client = ConsoleClient.create(
+            workdir=Path(args.workdir).expanduser().resolve() if args.workdir else None,
+            server_url=args.server,
+            token=args.token,
+        )
+        action = args.client or "interactive"
+        try:
+            if action == "interactive":
+                return client.interactive()
+            if action == "status":
+                st = client.status()
+                print(json.dumps(st, ensure_ascii=False, indent=2))
+                return 0
+            if action == "reports":
+                reports = client.list_reports()
+                if not reports:
+                    print("Отчётов пока нет")
+                for rep in reports:
+                    print(
+                        f"{rep['case_id']} | {rep['mode']} | {rep['status']} | "
+                        f"IOC={rep['iocs']} | {rep['risk_model']}"
+                    )
+                return 0
+            if action == "demo":
+                if args.server:
+                    return client.run_remote_and_wait(
+                        {
+                            "mode": "demo",
+                            "full": bool(args.full),
+                            "risk_model": args.risk_model or "baseline_v1",
+                        }
+                    )
+                return client.run_local_demo(
+                    full=bool(args.full), risk_model=args.risk_model or "baseline_v1"
+                )
+        except (OSError, RuntimeError, ValueError, http.client.HTTPException) as exc:
+            print(f"Ошибка консольного клиента: {exc}")
+            return 2
+        return 2
 
     selected_mode = (
         Mode.DEMO
@@ -435,7 +501,7 @@ def _run_analysis_in_workdir(
 
     _print_summary(case, out_dir, manifest)
     if on_complete is not None:
-        on_complete(case, out_dir, manifest)
+        on_complete(case, out_dir.resolve(), manifest)
     if manifest["status"] == "failed":
         return 3
     if case.counters["events_total"] == 0 and not case.findings:
