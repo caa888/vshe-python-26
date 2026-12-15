@@ -84,9 +84,9 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
       <input type="file" id="file-upload" multiple>
       <label>Файлы в workspace/input (отметьте для анализа)</label>
       <div class="file-list" id="input-files"><span class="muted">Загрузка списка…</span></div>
-      <label for="manual-iocs">Ручные IOC (IP, домен, URL, MD5/SHA1/SHA256 — по одному на строку)</label>
+      <label for="manual-iocs">Ручные IOC (IP, домен, URL, MD5/SHA1/SHA256 — через пробел, запятую или с новой строки; пути к файлам вводить не нужно)</label>
       <textarea id="manual-iocs" placeholder="8.8.8.8&#10;example.com"></textarea>
-      <label for="allowlist">Allowlist для LIVE (IP, CIDR, домены — обязателен для LIVE)</label>
+      <label for="allowlist">Allowlist для LIVE (IP, CIDR, домены — необязателен при вводе IOC выше; если заполнен, сужает список разрешённых IOC)</label>
       <textarea id="allowlist" placeholder="8.8.8.8&#10;example.com"></textarea>
       <div class="checks">
         <label><input type="checkbox" id="opt-full"> --full</label>
@@ -209,7 +209,13 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
         tr.appendChild(el("td", {}, j.mode + (j.full ? " --full" : "")));
         var tdSt = el("td"); tdSt.appendChild(el("span", {"class": "badge " + j.status}, j.status)); tr.appendChild(tdSt);
         tr.appendChild(el("td", {}, j.started_at || "—"));
-        tr.appendChild(el("td", {}, j.message || "…"));
+        var tdMsg = el("td");
+        tdMsg.appendChild(el("span", {}, j.message || "…"));
+        if (j.log_url) {
+          tdMsg.appendChild(document.createTextNode(" "));
+          tdMsg.appendChild(el("a", {href: j.log_url, target: "_blank", rel: "noopener"}, "[лог]"));
+        }
+        tr.appendChild(tdMsg);
         var tdLink = el("td");
         if (j.report_url) {
           var a = el("a", {href: j.report_url, target: "_blank", rel: "noopener"}, "Открыть report.html");

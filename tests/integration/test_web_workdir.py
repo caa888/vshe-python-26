@@ -97,6 +97,34 @@ def test_web_server_auth_run_and_path_safety(tmp_path: Path) -> None:
             time.sleep(0.1)
         assert live_job["status"] == "failed"
         assert live_job["return_code"] == 2
+        assert "allowlist" in live_job["message"] or "разрешения" in live_job["message"]
+        assert live_job["log_url"]
+        st_log, _, log_body = request("GET", live_job["log_url"])
+        assert st_log == 200
+        assert b"allowlist" in log_body or b"allowlist" in log_body
+
+        # Путь к файлу в поле IOC отклоняется сразу с понятной ошибкой HTTP 400
+        st_bad, _, bad_body = request(
+            "POST",
+            "/api/run",
+            body=json.dumps(
+                {"mode": "offline", "iocs": "8.8.8.8 /opt/work/workspace/input/eve.json"}
+            ).encode(),
+            headers={"Content-Type": "application/json"},
+        )
+        assert st_bad == 400
+        assert "путь к файлу" in json.loads(bad_body)["error"]
+
+        # LIVE с --ioc и пустым полем allowlist должен работать (в DEMO-фикстурах не проверяем сеть, проверяем валидацию argv)
+        from tmh.web.server import WebJob, _build_argv
+
+        argv = _build_argv(
+            WebJob(id="web-testargv", mode="live", full=False),
+            {"mode": "live", "iocs": "8.8.8.8, 1.1.1.1", "allowlist": ""},
+            tmp_path,
+        )
+        assert "--allowlist" not in argv
+        assert argv.count("--ioc") == 2
 
         status, _, _ = request(
             "POST",

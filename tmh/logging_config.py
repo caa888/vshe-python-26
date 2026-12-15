@@ -23,7 +23,8 @@ def configure_logging(level_name: str, redactor: SecretRedactor) -> logging.Logg
     logger = logging.getLogger()
     logger.setLevel(level)
     for handler in list(logger.handlers):
-        logger.removeHandler(handler)
+        if isinstance(handler, logging.StreamHandler):
+            logger.removeHandler(handler)
     formatter = UTCFormatter("%(asctime)s %(levelname)s %(name)s %(message)s")
     console = logging.StreamHandler(sys.stderr)
     console.setFormatter(formatter)

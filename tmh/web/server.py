@@ -17,6 +17,8 @@ from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 from tmh import __version__
+from tmh.adapters.http import SecretRedactor
+from tmh.adapters.sources.manual import parse_manual_iocs
 from tmh.cli import build_parser, run_analysis
 from tmh.web.page import WEB_PAGE_HTML
 
@@ -49,7 +51,27 @@ class WebJob:
     finished_at: str = ""
     message: str = ""
     report_url: str | None = None
+    log_url: str | None = None
     return_code: int | None = None
+
+
+class _JobLogCapture(logging.Handler):
+    def __init__(self, thread_id: int) -> None:
+        super().__init__(level=logging.WARNING)
+        self.thread_id = thread_id
+        self.records: list[str] = []
+        self.redactor = SecretRedactor()
+
+    def emit(self, record: logging.LogRecord) -> None:
+        if record.thread != self.thread_id or record.levelno < logging.WARNING:
+            return
+        try:
+            msg = self.redactor.redact(record.getMessage())
+        except Exception:  # noqa: BLE001 - защита обработчика логов от сбоя форматирования
+            msg = "<ошибка форматирования лога>"
+        self.records.append(msg)
+        if len(self.records) > 50:
+            self.records.pop(0)
 
 
 @dataclass
@@ -72,23 +94,26 @@ class JobManager:
                 mode=mode,
                 full=bool(payload.get("full", False)),
             )
+            argv = _build_argv(job, payload, workdir)
             self.jobs[job.id] = job
 
         thread = threading.Thread(
             target=self._run_job,
-            args=(job, payload, workdir),
+            args=(job, argv, workdir),
             name=f"tmh-{job.id}",
             daemon=True,
         )
         thread.start()
         return job
 
-    def _run_job(self, job: WebJob, payload: dict[str, Any], workdir: Path) -> None:
+    def _run_job(self, job: WebJob, argv: list[str], workdir: Path) -> None:
         with self.lock:
             job.status = "running"
             job.started_at = time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())
+        capture = _JobLogCapture(threading.get_ident())
+        root_logger = logging.getLogger()
+        root_logger.addHandler(capture)
         try:
-            argv = _build_argv(job, payload, workdir)
             args = build_parser().parse_args(argv)
             captured: dict[str, Any] = {}
 
@@ -98,19 +123,27 @@ class JobManager:
                 captured["manifest_status"] = manifest.get("status")
 
             rc = run_analysis(args, on_complete=on_complete)
+            log_rel = _persist_job_log(workdir, job.id, capture.records)
             with self.lock:
                 job.return_code = rc
                 job.report_url = captured.get("report_url")
+                job.log_url = f"/reports/{log_rel}" if log_rel else None
                 job.finished_at = time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())
                 if rc == 0:
                     job.status = "completed"
                     job.message = f"Отчёт сформирован ({captured.get('manifest_status', 'ok')})"
                 elif rc == 2:
                     job.status = "failed"
-                    job.message = "Ошибка аргументов или политики доступа (см. monitoring.log)"
+                    detail = "; ".join(capture.records[-3:])
+                    job.message = (
+                        detail or "Ошибка аргументов или политики доступа (см. monitoring.log)"
+                    )
                 elif rc == 3:
                     job.status = "failed"
-                    job.message = "Нет пригодных входных данных или сбой обязательного отчёта"
+                    detail = "; ".join(capture.records[-3:])
+                    job.message = (
+                        detail or "Нет пригодных входных данных или сбой обязательного отчёта"
+                    )
                 else:
                     job.status = "failed"
                     job.message = f"Внутренний сбой (код {rc})"
@@ -123,6 +156,8 @@ class JobManager:
                 job.return_code = 1
                 job.message = f"{type(exc).__name__}: {exc}"[:300]
                 job.finished_at = time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())
+        finally:
+            root_logger.removeHandler(capture)
 
     def to_list(self) -> list[dict[str, Any]]:
         with self.lock:
@@ -136,6 +171,7 @@ class JobManager:
                     "finished_at": j.finished_at,
                     "message": j.message,
                     "report_url": j.report_url,
+                    "log_url": j.log_url,
                     "return_code": j.return_code,
                 }
                 for j in self.jobs.values()
@@ -186,9 +222,20 @@ def _build_argv(job: WebJob, payload: dict[str, Any], workdir: Path) -> list[str
             argv.extend(["--logs", abs_path])
 
     iocs_raw = str(payload.get("iocs") or "")
-    ioc_lines = [line.strip() for line in iocs_raw.splitlines() if line.strip()]
-    for line in ioc_lines[:100]:
-        argv.extend(["--ioc", line])
+    ioc_items = [item for item in re.split(r"[\s,;]+", iocs_raw) if item]
+    for item in ioc_items:
+        if not item.lower().startswith(("http://", "https://")) and (
+            "/" in item or "\\" in item or item.startswith(("~", "."))
+        ):
+            raise ValueError(
+                f"В поле IOC указан путь к файлу ({item!r}). Выберите файл в списке "
+                "workspace/input или загрузите его через форму, а в поле IOC оставьте только IP, домен, URL или хеш."
+            )
+    parsed_iocs = parse_manual_iocs(ioc_items[:100])
+    if parsed_iocs.errors:
+        raise ValueError("Некорректный IOC: " + "; ".join(parsed_iocs.errors[:3]))
+    for ioc in parsed_iocs.iocs:
+        argv.extend(["--ioc", ioc.value])
 
     if job.mode == "live":
         allow_text = str(payload.get("allowlist") or "")
@@ -196,11 +243,26 @@ def _build_argv(job: WebJob, payload: dict[str, Any], workdir: Path) -> list[str
         profile_dir.mkdir(parents=True, exist_ok=True)
         allow_path = profile_dir / "web_allowlist.txt"
         allow_path.write_text(allow_text, encoding="utf-8")
-        argv.extend(["--allowlist", str(allow_path.resolve())])
+        if allow_text.strip():
+            argv.extend(["--allowlist", str(allow_path.resolve())])
 
     out_dir = workdir / "workspace" / "reports" / job.id
     argv.extend(["--output", str(out_dir)])
     return argv
+
+
+def _persist_job_log(workdir: Path, job_id: str, records: list[str]) -> str | None:
+    if not records:
+        return None
+    try:
+        log_dir = workdir / "workspace" / "reports" / job_id
+        log_dir.mkdir(parents=True, exist_ok=True)
+        log_path = log_dir / "monitoring.log"
+        existing = log_path.read_text(encoding="utf-8") if log_path.is_file() else ""
+        log_path.write_text(existing + "\n".join(records) + "\n", encoding="utf-8")
+        return f"{job_id}/monitoring.log"
+    except OSError:
+        return None
 
 
 def _list_reports(workdir: Path) -> list[dict[str, Any]]:
