@@ -208,7 +208,12 @@ def _list_reports(workdir: Path) -> list[dict[str, Any]]:
     if not reports_root.is_dir():
         return []
     result: list[dict[str, Any]] = []
-    for manifest_path in sorted(reports_root.glob("*/*/manifest.json"), reverse=True)[:50]:
+    candidates = [
+        *reports_root.glob("*/*/manifest.json"),
+        *reports_root.glob("web-*/manifest.json"),
+    ]
+    candidates.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+    for manifest_path in candidates[:50]:
         try:
             data = json.loads(manifest_path.read_text(encoding="utf-8"))
             rel_dir = manifest_path.parent.resolve().relative_to(reports_root.resolve()).as_posix()

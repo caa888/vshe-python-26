@@ -57,6 +57,9 @@ def test_console_client_against_web_server(tmp_path: Path, capsys: object) -> No
 
         rc = cli.main(["--client", "reports", "--server", url, "--token", token])
         assert rc == 0
+        out3 = capsys.readouterr().out  # type: ignore[attr-defined]
+        assert "demo" in out3
+        assert "Отчётов пока нет" not in out3
 
         rc = cli.main(["--client", "status", "--server", url, "--token", "wrong-token"])
         assert rc == 2
