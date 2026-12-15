@@ -51,7 +51,9 @@ def _clip(text: str, width: int) -> str:
     return text[: width - 1] + "…"
 
 
-def _box(title: str, lines: list[str], *, width: int = 72, glyphs: dict[str, str] | None = None) -> str:
+def _box(
+    title: str, lines: list[str], *, width: int = 72, glyphs: dict[str, str] | None = None
+) -> str:
     g = glyphs or UNICODE_GLYPHS
     inner = max(8, width - 2)
     title = _clip(title, inner - 5)
@@ -94,8 +96,14 @@ def render_status(status: dict[str, Any], *, glyphs: dict[str, str] | None = Non
         lines.append(f"активных задач на сервере: {running}")
     lines.append("")
     lines.append(
-        "риск: low " + bar(0.10, 8, g) + " medium " + bar(0.35, 8, g)
-        + " high " + bar(0.62, 8, g) + " critical " + bar(0.88, 8, g)
+        "риск: low "
+        + bar(0.10, 8, g)
+        + " medium "
+        + bar(0.35, 8, g)
+        + " high "
+        + bar(0.62, 8, g)
+        + " critical "
+        + bar(0.88, 8, g)
     )
     return _box("СТАТУС", lines, glyphs=g)
 

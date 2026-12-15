@@ -65,7 +65,8 @@ cd /opt/work
 - Для фонового запуска как systemd-сервиса создайте unit с `WorkingDirectory=/opt/work`, `ExecStart=/opt/work/tmh --web`, `User=tmh`, `NoNewPrivileges=true`, `ProtectSystem=strict`, `ReadWritePaths=/opt/work/workspace`.
 
 ### Возможности веб-интерфейса
-1. **Демонстрация (без сети):** запуск DEMO (`baseline_v1` или `multi_v1`, опционально `--full`).
+1. **Демонстрация без сети:** запуск DEMO (`baseline_v1` или `multi_v1`, опционально `--full`);
+   отдельный чекбокс добавляет сгенерированный Python-образец и проверку через Suricata.
 2. **Анализ файлов и IOC:**
    - загрузка файлов в `workspace/input/` (лимит 100 МБ, проверка имён);
    - выбор файлов EVE/PCAP/Zeek из `workspace/input/`;
@@ -73,6 +74,16 @@ cd /opt/work
    - режимы `OFFLINE` (без сети) и `LIVE` (только по allowlist, с флагами `--deep`, `--allow-full-urls`, `--allow-file-hashes`, `--notify`).
 3. **Задачи:** статус выполнения в реальном времени и ссылка на готовый `report.html`.
 4. **Сохранённые отчёты:** просмотр и скачивание `report.html`, `report.csv`, `report.json`, `manifest.json` и вложенных графиков прямо из браузера.
+
+### Онбординг и матричная анимация
+
+- При открытии `/` показывается оверлей «Что это за утилита»: название TMH, назначение (пассивный разбор логов/IOC, корреляция, Risk Score, отчёт) и кнопка **Далее**. До нажатия основная форма заблокирована оверлеем.
+- При запуске задачи открывается полноэкранный оверлей с Canvas-анимацией в стиле «Матрицы». Анимация запускается вместе с POST `/api/run` и останавливается, когда `/api/jobs` показывает `completed` или `failed`; в этом же оверлее появляется результат и кнопка **Открыть отчёт** (или текст ошибки). Закрыть оверлей можно только после завершения задачи.
+- При `prefers-reduced-motion: reduce` матрица рисуется статикой, а не анимируется.
+
+### Providers & Suricata в отчёте
+
+HTML-отчёт получил раздел **Providers & Suricata**: статус и режим Suricata (binary/docker), хеши и артефакты сгенерированного образца, список алертов с `flow_id`, а также таблица результатов всех TI-провайдеров по IOC. `report.json` сохраняет `malware_demo`, а `manifest.json` дополнительно включает `malware_demo`, чтобы статус Suricata был виден в манифесте артефактов.
 
 ### Меры безопасности веб-режима
 - Привязка к `127.0.0.1` по умолчанию; проверка заголовка `Host` (защита от DNS rebinding).
@@ -106,6 +117,22 @@ cd /opt/work
 ```
 
 Если `config.json` в `/opt/work` отсутствует и `--config` не передан, используются встроенные настройки по умолчанию. Явно указанный несуществующий `--config` по-прежнему приводит к ошибке с кодом `2`.
+
+### Docker: Suricata внутри образа
+
+Образ `runtime` содержит `tshark` и Suricata 7.0.10 из Debian bookworm-backports.
+Сервис `threat-monitor-malware` запускает `--demo --demo-malware --full --workdir /workspace
+--output /workspace/reports/demo-malware` в `network_mode: none`; Suricata работает локально
+внутри контейнера, без Docker-сокета и внешнего контейнера. Отчёт и манифест содержат
+`malware_demo` со статусом, хешами, режимом `binary` и алертами.
+
+```bash
+docker compose build
+docker compose run --rm threat-monitor-malware
+```
+
+На хосте Suricata может отсутствовать: тогда `--demo-malware` использует
+`docker.io/jasonish/suricata:latest` (или код 2, если ни локального бинарника, ни Docker нет).
 
 ## 5. Консольный CLI-клиент
 

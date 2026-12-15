@@ -10,6 +10,11 @@ RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         tshark \
         ca-certificates \
+    && echo 'deb http://deb.debian.org/debian bookworm-backports main' > /etc/apt/sources.list.d/backports.list \
+    && apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        -t bookworm-backports suricata \
+    && rm -f /etc/apt/sources.list.d/backports.list \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --gid 10001 tmh \
     && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin tmh

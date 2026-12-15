@@ -8,3 +8,4 @@ networkx>=3.3,<4
 Pillow>=10.4,<14
 idna>=3.7,<4
 geoip2>=5.0,<6
+scapy>=2.5,<3

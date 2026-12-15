@@ -10,6 +10,47 @@ from tmh import cli
 from tmh.web.server import TMHWebServer
 
 
+def test_web_page_has_onboarding_matrix_and_api_contract(tmp_path: Path) -> None:
+    token = "test-page-token-1234567890"
+    server = TMHWebServer(("127.0.0.1", 0), token=token, workdir=tmp_path)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    port = int(server.server_address[1])
+    try:
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+        conn.request("GET", "/", headers={"Host": f"127.0.0.1:{port}", "X-TMH-Token": token})
+        resp = conn.getresponse()
+        body = resp.read().decode("utf-8")
+        conn.close()
+        assert resp.status == 200
+        for marker in (
+            'id="onboarding"',
+            'id="btn-next"',
+            "Что это за утилита",
+            'id="run-overlay"',
+            'id="matrix-canvas"',
+            "Анализ выполняется",
+            "Далее",
+        ):
+            assert marker in body, marker
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_web_demo_payload_includes_malware_flag(tmp_path: Path) -> None:
+    from tmh.web.server import WebJob, _build_argv
+
+    job = WebJob(id="web-malware", mode="demo", full=False)
+    argv = _build_argv(
+        job,
+        {"mode": "demo", "demo_malware": True, "risk_model": "baseline_v1"},
+        tmp_path,
+    )
+    assert "--demo-malware" in argv
+    assert argv[0] == "--demo"
+
+
 def test_workdir_without_config_uses_defaults(tmp_path: Path) -> None:
     out = tmp_path / "out"
     rc = cli.main(["--workdir", str(tmp_path), "--demo", "--output", str(out)])

@@ -101,6 +101,30 @@ docker compose run --rm threat-monitor-offline --demo --full --output /workspace
 
 Запуск без сети и с read-only root, пользователь не root. Отчёт — `workspace/reports/demo/report.html`.
 
+Для проверки встроенного Suricata в том же контейнере:
+
+```bash
+docker compose run --rm threat-monitor-malware
+```
+
+Образ `runtime` устанавливает Suricata 7.0.10 из Debian bookworm-backports и запускает его
+внутри контейнера (без внешнего Docker-демона и `docker.sock`). Отчёт —
+`workspace/reports/demo-malware/report.html`.
+
+### Порядок запуска: веб, консоль, Docker
+
+1. **Веб (опционально, локально):** `./run.sh` (или `tmh --web`), открыть выведенную ссылку
+   с токеном, нажать «Далее» в онбординге, выбрать задачу; во время выполнения работает
+   матричная анимация и останавливается по завершении/ошибке, затем открывается `report.html`.
+2. **Консольный агент:** `./run.sh --console` для интерактивного меню или
+   `./run.sh --client status|reports|demo`; для удалённого веб-сервера —
+   `--server http://127.0.0.1:8080` и токен. Консоль не открывает порт и не запускает
+   веб-сервер, если не указан `--web`.
+3. **Docker (one-shot):** `docker compose build`, затем
+   `docker compose run --rm threat-monitor-offline --demo --full` или
+   `docker compose run --rm threat-monitor-malware` (Suricata внутри образа). Постоянный
+   веб-сервер в Docker не запускается; веб-режим — опциональный флаг `--web` на хосте.
+
 ### Бинарник и веб-интерфейс (опционально, вне базового ТЗ)
 
 ```bash
@@ -133,12 +157,12 @@ docker compose run --rm threat-monitor-offline --demo --full --output /workspace
 
 ### DEMO с Python-образцом и Suricata
 
-`--demo-malware` генерирует синтетический Python-образец (безопасный маркер,
+`./run.sh --demo --demo-malware` генерирует синтетический Python-образец (безопасный маркер,
 не запускается), передаёт его через сгенерированный PCAP в Suricata и добавляет
 результат в отчёт: алерт, SHA-256/MD5/SHA-1 файла и найденные IOC попадают в
-оценку риска. Suricata запускается локально или через Docker
-`docker.io/jasonish/suricata:latest`; если ни то, ни другое нет, команда
-завершается с кодом 2 и понятной ошибкой.
+оценку риска. В Docker TMH Suricata установлена внутри образа; вне Docker она
+запускается локально или через `docker.io/jasonish/suricata:latest`, если локального
+бинарника нет. Если ни то, ни другое нет, команда завершается с кодом 2 и понятной ошибкой.
 
 ```bash
 ./run.sh --demo --demo-malware --risk-model baseline_v1 --format json --output out
@@ -301,10 +325,12 @@ ioc/{ip,domains,urls,hashes}.txt / indicators.json
 assets/
 ```
 
-HTML-отчёт — 13 разделов: Overview, IOC Explorer, Threat Intelligence, Relationships,
-Network Topology, Threat Map, Global IOC Map, Timeline & Replay, Threat Hunting, Response,
-Data Sources & Coverage, Evidence & Limitations, Export. Есть темы, клавиатурная навигация и
-CSP без фоновых сетевых запросов.
+HTML-отчёт — 14 разделов: Overview, IOC Explorer, Threat Intelligence,
+Providers & Suricata, Relationships, Network Topology, Threat Map, Global IOC Map,
+Timeline & Replay, Threat Hunting, Response, Data Sources & Coverage, Evidence &
+Limitations, Export. Раздел Providers & Suricata показывает статус, хеши, артефакты
+и алерты запущенного Suricata, а также результаты всех TI-провайдеров по IOC.
+Есть темы, клавиатурная навигация и CSP без фоновых сетевых запросов.
 
 ## Тесты и качество
 
@@ -316,7 +342,7 @@ ruff check tmh tests examples && ruff format --check tmh tests examples
 mypy tmh/domain tmh/application tmh/settings.py
 ```
 
-Текущее состояние: **121 тест**, покрытие `tmh` ≈ **83%**, `ruff`/`mypy` без замечаний.
+Текущее состояние: **131 тест**, покрытие `tmh` ≈ **83%**, `ruff`/`mypy` без замечаний.
 CI (`.github/workflows/ci.yml`): ruff, формат, mypy, pytest с порогом 70%, pip-audit, Gitleaks,
 Docker build и офлайн smoke с `network_mode none`.
 

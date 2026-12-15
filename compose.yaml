@@ -11,6 +11,7 @@ x-tmh-common: &tmh-common
     - no-new-privileges:true
   tmpfs:
     - /tmp:size=256m,uid=10001,gid=10001,mode=1777
+    - /workspace/workspace:size=64m,uid=10001,gid=10001,mode=1777
   environment:
     MPLCONFIGDIR: /tmp/matplotlib
     PYTHONDONTWRITEBYTECODE: "1"
@@ -34,3 +35,9 @@ services:
     <<: *tmh-common
     network_mode: none
     command: ["--demo", "--full"]
+
+  threat-monitor-malware:
+    <<: *tmh-common
+    network_mode: none
+    command:
+      ["--demo", "--demo-malware", "--full", "--workdir", "/workspace", "--output", "/workspace/reports/demo-malware"]

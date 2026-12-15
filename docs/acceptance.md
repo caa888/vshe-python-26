@@ -42,7 +42,7 @@
 | AT-09 | Нормализация IPv4/IPv6, `::ffff:` → IPv4, IDNA, хеш, URL, дубли | `tests/unit/test_validation.py` | passed |
 | AT-10 | DNS: норма, превышение, ответы/дубли, граница окна | `tests/unit/test_detection.py` | passed |
 | AT-11 | Отсутствие ключей / недоступность API | `tests/unit/test_risk.py`, `test_providers.py` | passed |
-| AT-12 | Docker offline `network_mode: none`, non-root | `compose.yaml`, `.github/workflows/ci.yml` | конфигурация готова; на хосте нет Docker-демона |
+| AT-12 | Docker offline `network_mode: none`, non-root, встроенный Suricata | `compose.yaml`, `.github/workflows/ci.yml`, `Dockerfile`, `threat-monitor-malware` | passed: Suricata 7.0.10 внутри образа, `--demo-malware` даёт 1 алерт, отчёт/`manifest` содержат `malware_demo` |
 | AT-13 | Шесть адаптеров: ok/empty/error/unsupported | `tests/unit/test_providers.py` | passed |
 | AT-14 | Policy block private/URL token/hash/`--live` без allowlist/redirect | `tests/unit/test_privacy.py`, `test_security.py`, `test_v11_requirements.py` | passed |
 | AT-15 | Кэш TTL, stale, quota, deep limit, VT pacing 4/min | `test_vt_pacing_never_exceeds_4_per_minute_even_in_deep`, `test_vt_daily_limit_and_url_id_unpadded` | passed |
@@ -63,12 +63,15 @@
 | AT-30 | Репозиторий, README, отсутствие секретов и реальных логов | `.gitignore`, CI Gitleaks, `reports/demo/` | passed |
 | AT-31 | ThreatFox `exact_match: true`, wildcard vs exact, `ip:port` | `test_threatfox_exact_match_and_wildcard_ignored` | passed |
 | AT-32 | Default privacy: U/H не applicable, `multi_v1`, `complete` | `test_at32_default_privacy_max_75_and_complete` | passed |
+| AT-33 | Web-онбординг «Что это за утилита» + Далее и матричный прогресс | `tests/integration/test_web_workdir.py` | passed: разметка `onboarding`, `matrix-canvas`, `/api/jobs`, остановка по завершению |
+| AT-34 | Report Providers & Suricata и `manifest.malware_demo` | `tests/integration/test_demo_malware.py` | passed: HTML содержит раздел, хеши и алерты; манифест содержит статус |
+| AT-35 | Suricata в Docker TMH без внешнего Docker-демона | `Dockerfile`, `compose.yaml`, CI | passed: image build, `threat-monitor-malware` в `network_mode: none`, Suricata 7.0.10, 1 alert |
 
 ## 4. Подтверждение LIVE-проверок (14.12.2026)
 
 1. **VirusTotal LIVE (AT-02):** выполнен реальный запрос `python main.py --live --ioc 8.8.8.8 --allowlist workspace/profiles/approved_iocs.txt --providers virustotal`. Результат: `mode=live`, `status=ok`, `cache_state=miss`, вердикт `benign` (`harmless=58`, `undetected=34`, `malicious=0`, `suspicious=0`), `assessment_state=preliminary` (`no_local_evidence` для ручного IOC). Код возврата `0`, ключ в артефактах отсутствует.
 2. **Telegram LIVE + VirusTotal (AT-05):** выполнен сквозной запуск `python main.py --live --logs workspace/input/telegram_notify_test_eve.json --allowlist workspace/profiles/approved_iocs.txt --providers virustotal --notify` (локальный синтетический EVE с 12 alert на разрешённый `8.8.8.8`, реальный VT lookup — `ok`/`hit`, score `60 high`, `complete`). Бот API подтвердил реальную отправку `sendMessage` в чат владельца: `notification_status=sent`, `status=executed`, `simulated=false`. Токен бота и ключ VT в `report.json`, `manifest.json`, `monitoring.log` и `report.csv` отсутствуют. Реальные логи и отчёты LIVE-проверок остались локально в `workspace/` (в Git не публикуются).
-3. **Docker offline (AT-12):** подтверждено в GitHub Actions (run `49088639982`): сборка образа с TShark, DEMO в контейнере с `network_mode: none`, non-root/read-only и 113 тестов внутри контейнера — `success`.
+3. **Docker offline (AT-12):** CI собирает образ и запускает `threat-monitor-offline` с `network_mode: none`; локально дополнительно собран `runtime` с Suricata 7.0.10 и выполнен `threat-monitor-malware`-сценарий (`--demo --demo-malware --full`, non-root, `network_mode: none`): `malware_demo.status=ok`, `alert_count=1`, `report.html` содержит Providers & Suricata, `manifest.json` содержит `malware_demo`.
 4. **OpenTIP, Hybrid Analysis, ThreatFox, OTX LIVE (AT-13):**
    - `ip:8.8.8.8`: OpenTIP → `ok`, зона `green`, вердикт `benign`; ThreatFox (`exact_match=true`) и OTX → штатный `not_found` (ключи приняты API, записей нет); Hybrid Analysis `/search/terms` → `provider_error` (`http_400`, метод недоступен на restricted-ключе).
    - Публичный безвредный тестовый хеш EICAR (`sha256:275a02…fd0f`, явный `--allow-file-hashes`): OpenTIP → `ok`, зона `red`, `malicious` (**K = +20**); Hybrid Analysis `GET /search/hash` → `ok`, `malicious` (1000 отчётов: 8 успешных `malicious`, 992 `state=ERROR`) (**H = +15**); итог `multi_v1` = `35 medium (preliminary)`; ThreatFox и OTX → `not_found`.
@@ -78,4 +81,4 @@
    - `--workdir` (по умолчанию `$PWD`, например `/opt/work`), мягкий fallback на встроенный `config.json`, если файл не задан явно; CWD процесса восстанавливается через `contextlib.chdir`.
    - Опциональный `--web` на stdlib `ThreadingHTTPServer` (`tmh/web/server.py`): токен-сессия, проверка `Host`, CSP, `X-Requested-With`, защита от path traversal, один фоновый анализ за раз, просмотр отчётов.
    - Сборка однофайлового бинарника `scripts/build_binary.sh` (PyInstaller) и скрипт `run.sh`. Проверка `tests/integration/test_web_workdir.py`.
-   - **Консольный CLI-клиент (`tmh/console_client.py`, 15.12.2026):** флаги `--console` (интерактивное TTY-меню) и `--client status|reports|demo|interactive`, локальный режим и HTTP-режим к запущенному `--web` (`--server` + `--token`/`TMH_WEB_TOKEN`), таблицы рисков с defang и поддержкой `NO_COLOR`. Проверка `tests/integration/test_console_client.py` (121 тест всего).
+   - **Консольный CLI-клиент (`tmh/console_client.py`, 15.12.2026):** флаги `--console` (интерактивное TTY-меню) и `--client status|reports|demo|interactive`, локальный режим и HTTP-режим к запущенному `--web` (`--server` + `--token`/`TMH_WEB_TOKEN`), таблицы рисков с defang и поддержкой `NO_COLOR`. Проверка `tests/integration/test_console_client.py` (131 тест всего).

@@ -78,6 +78,23 @@ jobs:
           test -f workspace/reports/ci-demo/report.html
           test -f workspace/reports/ci-demo/monitoring.log
 
+      - name: Docker DEMO with embedded Suricata
+        run: |
+          rm -rf workspace/reports/demo-malware
+          docker compose run --rm threat-monitor-malware
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("workspace/reports/demo-malware/report.json").read_text())
+          metadata = report["malware_demo"]
+          assert metadata["status"] == "ok"
+          assert metadata["suricata"]["alert_count"] == 1
+          html = Path("workspace/reports/demo-malware/report.html").read_text()
+          assert "Providers &amp; Suricata" in html
+          assert "tmh_demo_payload.py" in html
+          PY
+
       - name: Run pytest inside container with network_mode none
         run: |
           docker build --target test -t tmh:test .

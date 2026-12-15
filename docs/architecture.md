@@ -38,6 +38,19 @@ flowchart TD
 10. Построение топологии, графа IOC, хронологии и геомаркеров.
 11. Атомарная запись артефактов (временный файл + `os.replace`), `manifest.json` записывается последним с SHA256 всех сформированных файлов.
 
+```mermaid
+flowchart LR
+  Browser[Web UI / onboarding] -->|POST /api/run| Job[JobManager]
+  Job -->|thread| CLI[cli.run_analysis]
+  CLI --> Pipeline[Pipeline]
+  Pipeline --> Suricata[Suricata: binary or Docker]
+  Pipeline --> Providers[TI providers]
+  Pipeline --> Report[Reporter / report.json + HTML]
+  Report --> Job
+  Job -->|/api/jobs| Browser
+  Browser -->|matrix stops on completed/failed| Result[report.html]
+```
+
 ## 3. Принятые проектные решения (ADR)
 
 - **Python 3.12+ и pytest/Ruff/mypy:** соответствует рекомендациям ТЗ; `mypy` проходит на всём пакете `tmh`.
@@ -48,4 +61,7 @@ flowchart TD
 - **Per-provider pacing и бюджет (v1.1):** `RequestBudget` и `_request_json` в `tmh/adapters/providers/base.py` применяют интервал между запросами (для VT public — 15 с) к каждому HTTP-вызову, включая deep-связи и retry, независимо от общего бюджета 100 запросов. Часы (`monotonic`) и `sleeper` инжектируются для детерминированных тестов.
 - **Профили визуализаций (NFR-04, v1.1):** базовый `--demo` без `--full`/`--timelapse`/`--geo` формирует обязательные отчёты и 4 основных графика (~14 с), пропуская тяжёлые GIF/3D/карты с явной отметкой `skipped` в `manifest.json`.
 - **Опциональный Web и единый бинарник (расширение 14.12.2026):** `tmh/web/server.py` использует только stdlib (`ThreadingHTTPServer`) и вызывает тот же `cli.run_analysis` через фоновую задачу, не дублируя бизнес-логику. Рабочий каталог задаётся `--workdir` (по умолчанию `$PWD`), ресурсы в бинарнике PyInstaller ищутся через `tmh/paths.py` (`sys._MEIPASS` fallback). Веб-режим отключён по умолчанию и не меняет one-shot контракт CLI/Docker.
+- **Web-онбординг и матричный прогресс (расширение 15.12.2026):** `tmh/web/page.py` содержит оверлей описания утилиты («Далее») и полноэкранный Canvas-оверлей запуска. JS опрашивает `/api/jobs` по id задачи и останавливает матрицу при `completed`/`failed`; `prefers-reduced-motion` переключает анимацию на статичную сетку. Никакого дополнительного бэкенда/сокета не добавляется.
+- **Providers & Suricata (расширение 15.12.2026):** `report.html.j2` добавляет раздел Providers & Suricata; `report.json` уже получал `malware_demo` из CLI, `manifest.json` дополнительно включает его через `CaseResult.report_dict`. Suricata считается локальным детектором, а не TI-провайдером: его результат не участвует в формуле риска и не смешивается с вердиктами внешних API.
+- **Suricata в образе Docker (расширение 15.12.2026):** `Dockerfile` ставит `suricata` из `bookworm-backports` (7.0.10), Compose-сервис `threat-monitor-malware` выполняет `--demo --demo-malware --full` в `network_mode: none`; Suricata работает локально внутри контейнера. `scapy` добавлен как runtime-зависимость для генерации PCAP.
 - **Ограничение GIF до 30/25 кадров по умолчанию:** базовый кадр строится один раз в matplotlib, наложение маркеров выполняется через Pillow — полный DEMO укладывается в ~50 с.

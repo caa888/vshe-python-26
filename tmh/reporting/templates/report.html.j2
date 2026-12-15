@@ -25,6 +25,7 @@
     ("tab-overview", "Overview"),
     ("tab-iocs", "IOC Explorer"),
     ("tab-intel", "Threat Intelligence"),
+    ("tab-providers", "Providers & Suricata"),
     ("tab-rel", "Relationships"),
     ("tab-topology", "Network Topology"),
     ("tab-threatmap", "Threat Map"),
@@ -139,7 +140,7 @@
         </div>
         <h4>Ссылки на отчёты провайдеров</h4>
         <ul>
-        {% for p in f.providers %}
+        {% for p in f.provider_results %}
           {% if p.details.permalink %}
             <li>{{ p.provider }}: <a href="{{ p.details.permalink }}" target="_blank" rel="noopener noreferrer">{{ p.details.permalink }}</a> <span class="muted">(внешняя ссылка, открывается по нажатию)</span></li>
           {% endif %}
@@ -147,6 +148,74 @@
         </ul>
       </div>
     {% endfor %}
+  </section>
+
+  <section class="panel" id="tab-providers" role="tabpanel" aria-labelledby="btn-tab-providers">
+    <h2>Providers &amp; Suricata</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>Suricata (детектор)</h3>
+        {% if report.malware_demo %}
+          {% set md = report.malware_demo %}
+          {% set sur = md.suricata or {} %}
+          <p>
+            <span class="badge {{ 'completed' if md.status == 'ok' else 'failed' }}">{{ md.status }}</span>
+            <span class="badge">Образцы/файлы: {{ md.payload.filename if md.payload else '—' }}</span>
+            <span class="badge">Алертов: {{ sur.alert_count or 0 }}</span>
+          </p>
+          <table>
+            <thead><tr><th>Параметр</th><th>Значение</th></tr></thead>
+            <tbody>
+              <tr><td>Режим Suricata</td><td>{{ sur.mode or '—' }}{% if sur.image %} · <code>{{ sur.image }}</code>{% endif %}</td></tr>
+              <tr><td>SHA-256 образца</td><td><code>{{ md.payload.sha256 if md.payload else '—' }}</code></td></tr>
+              <tr><td>MD5 / SHA-1</td><td><code>{{ md.payload.md5 if md.payload else '—' }}</code> / <code>{{ md.payload.sha1 if md.payload else '—' }}</code></td></tr>
+              <tr><td>Артефакты</td><td>{{ md.artifacts.payload if md.artifacts else '—' }} · PCAP {{ md.artifacts.pcap if md.artifacts else '—' }} · правила {{ md.artifacts.rules if md.artifacts else '—' }}</td></tr>
+              <tr><td>Примечание</td><td>{{ md.note or '—' }}</td></tr>
+            </tbody>
+          </table>
+          {% if sur.alerts %}
+          <table>
+            <thead><tr><th>Сигнатура</th><th>Severity</th><th>src → dst</th><th>flow_id</th></tr></thead>
+            <tbody>
+            {% for a in sur.alerts %}
+              <tr><td>{{ a.signature }}</td><td>{{ a.severity }}</td><td><code>{{ a.src_ip }} → {{ a.dest_ip }}</code></td><td>{{ a.flow_id }}</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+          {% endif %}
+        {% else %}
+          <div class="notice">Suricata не запускался в этом отчёте. Для проверки запустите <code>--demo --demo-malware</code> или сервис <code>threat-monitor-malware</code> в Docker.</div>
+        {% endif %}
+      </div>
+      <div class="card">
+        <h3>Результаты провайдеров</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>IOC</th><th>Провайдер</th><th>Статус</th><th>Вердикт</th><th>Прямота</th><th>Кэш</th><th>Ошибка</th></tr></thead>
+            <tbody>
+            {% for f in findings %}
+              {% for p in f.provider_results %}
+                <tr>
+                  <td><code>{{ f.ioc.id | defang }}</code></td>
+                  <td>{{ p.provider }}</td>
+                  <td>{{ p.status }}</td>
+                  <td>{{ p.verdict }}</td>
+                  <td>{{ p.directness }}</td>
+                  <td>{{ p.cache_state }}</td>
+                  <td><code>{{ p.error_code or '—' }}</code></td>
+                </tr>
+              {% else %}
+                <tr><td colspan="7" class="muted">Для <code>{{ f.ioc.id | defang }}</code> результатов провайдеров нет</td></tr>
+              {% endfor %}
+            {% else %}
+              <tr><td colspan="7" class="muted">IOC не найдены</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <p class="muted">Suricata — локальный детектор, а не внешний TI: его результат показан отдельно и не смешивается с вердиктами VirusTotal/URLScan/OpenTIP/Hybrid/OTX/ThreatFox.</p>
+      </div>
+    </div>
   </section>
 
   <section class="panel" id="tab-rel" role="tabpanel" aria-labelledby="btn-tab-rel">

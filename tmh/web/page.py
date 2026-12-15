@@ -167,6 +167,65 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
     details { margin-top: 8px; }
     summary { cursor: pointer; color: var(--muted); }
     .row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      background: rgba(3, 6, 10, 0.82);
+      backdrop-filter: blur(4px);
+    }
+    .overlay[hidden] { display: none !important; }
+    .overlay-card {
+      width: min(100%, 46rem);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: clamp(20px, 4vw, 34px);
+      box-shadow: var(--shadow);
+    }
+    .overlay-card h2 { margin: 0 0 8px; font-size: clamp(1.4rem, 3vw, 2rem); }
+    .overlay-card p { color: var(--muted); }
+    .overlay-card ul { color: var(--text); padding-left: 20px; }
+    .overlay-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    .eyebrow { color: var(--accent); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+    .run-overlay { background: #020503; overflow: hidden; }
+    #matrix-canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.62; }
+    .run-card {
+      position: relative;
+      z-index: 1;
+      width: min(100%, 38rem);
+      background: rgba(8, 14, 12, 0.92);
+      border: 1px solid rgba(62, 224, 176, 0.35);
+      border-radius: 16px;
+      padding: clamp(20px, 4vw, 30px);
+      box-shadow: 0 20px 80px rgba(0, 0, 0, 0.65);
+    }
+    .run-card h2 { margin: 0 0 6px; font-size: clamp(1.3rem, 3vw, 1.9rem); }
+    .run-status { color: var(--muted); min-height: 2.4em; }
+    .run-status-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      margin-right: 8px;
+      border-radius: 50%;
+      background: var(--warn);
+      box-shadow: 0 0 12px currentColor;
+      vertical-align: middle;
+    }
+    .run-status-dot.running, .run-status-dot.queued { color: var(--warn); }
+    .run-status-dot.completed { color: var(--ok); }
+    .run-status-dot.failed { color: var(--err); }
+    .progress { height: 8px; margin: 16px 0 10px; overflow: hidden; border-radius: 999px; background: var(--panel-alt); }
+    .progress span { display: block; width: 8%; height: 100%; border-radius: inherit; background: var(--accent); transition: width .3s ease; }
+    .progress.failed span { background: var(--err); }
+    #run-result { margin-top: 14px; padding: 12px; border-radius: 8px; background: var(--panel-alt); border: 1px solid var(--border); }
+    @media (prefers-reduced-motion: reduce) {
+      #matrix-canvas { opacity: 0.16; }
+      .progress span { transition: none; }
+    }
     @media (max-width: 720px) {
       table { min-width: 28rem; }
       header { padding-top: max(12px, env(safe-area-inset-top)); }
@@ -187,6 +246,35 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
     <button type="button" class="secondary" id="theme-toggle">Светлая тема</button>
   </div>
 </header>
+<div id="onboarding" class="overlay" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+  <div class="overlay-card">
+    <div class="eyebrow">TMH · Threat Monitor &amp; Hunter</div>
+    <h2 id="onboarding-title">Что это за утилита</h2>
+    <p>TMH пассивно разбирает журналы Suricata и дампы, ищет подозрительные IOC, обогащает их внешними источниками, считает учебный Risk Score и формирует HTML-отчёт. Сеть не сканируется; блокировка в отчёте — имитация.</p>
+    <ul>
+      <li><b>Вход:</b> EVE JSON, PCAP/PCAPNG, Zeek, инвентарь или ручной IOC.</li>
+      <li><b>Выход:</b> отчёт с корреляцией, риском, топологией и проверками Suricata.</li>
+      <li><b>DEMO:</b> синтетические данные без внешних ключей и без сети.</li>
+    </ul>
+    <div class="overlay-actions">
+      <button type="button" id="btn-next">Далее</button>
+    </div>
+  </div>
+</div>
+<div id="run-overlay" class="overlay run-overlay" hidden>
+  <canvas id="matrix-canvas" aria-hidden="true"></canvas>
+  <div class="run-card" role="dialog" aria-modal="true" aria-labelledby="run-title">
+    <span class="run-status-dot running" id="run-dot"></span>
+    <h2 id="run-title">Анализ выполняется</h2>
+    <p class="run-status" id="run-status" role="status" aria-live="polite">Инициализация…</p>
+    <div class="progress" id="run-progress"><span></span></div>
+    <div id="run-result" hidden></div>
+    <div class="overlay-actions">
+      <button type="button" class="secondary" id="btn-open-report" hidden>Открыть отчёт</button>
+      <button type="button" id="btn-close-run" disabled>Закрыть</button>
+    </div>
+  </div>
+</div>
 <main>
   <section class="intro">
     <p class="muted" style="margin:0">Пассивный разбор журналов и IOC. Сеть не сканируется. Блокировка в отчёте — имитация. Risk Score — учебный приоритет, не CVSS.</p>
@@ -204,6 +292,7 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
       </select>
       <div class="checks">
         <label><input type="checkbox" id="demo-full"> Полный отчёт (карты, GIF, draw.io)</label>
+        <label><input type="checkbox" id="demo-malware"> Добавить сгенерированный Python-образец и проверить Suricata</label>
       </div>
       <div class="row-actions">
         <button id="btn-demo" type="button">Запустить DEMO</button>
@@ -324,6 +413,174 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
     });
   }
 
+  document.getElementById("btn-next").addEventListener("click", function () {
+    document.getElementById("onboarding").hidden = true;
+  });
+
+  var runOverlay = document.getElementById("run-overlay");
+  var matrixCanvas = document.getElementById("matrix-canvas");
+  var matrixCtx = matrixCanvas ? matrixCanvas.getContext("2d") : null;
+  var matrixRaf = 0;
+  var matrixRunning = false;
+  var matrixColumns = [];
+  var jobPollTimer = 0;
+  var activeJobId = null;
+  var jobFailures = 0;
+  var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function sizeMatrix() {
+    if (!matrixCanvas || !matrixCtx) return;
+    var width = matrixCanvas.clientWidth;
+    var height = matrixCanvas.clientHeight;
+    if (!width || !height) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    matrixCanvas.width = Math.floor(width * dpr);
+    matrixCanvas.height = Math.floor(height * dpr);
+    matrixCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var cols = Math.max(1, Math.floor(width / 18));
+    matrixColumns = Array.from({ length: cols }, function (_, index) {
+      return { x: index * 18 + 8, y: Math.random() * height, speed: 0.4 + Math.random() * 1.2 };
+    });
+  }
+
+  function drawMatrixFrame() {
+    if (!matrixRunning || !matrixCtx) return;
+    var width = matrixCanvas.clientWidth;
+    var height = matrixCanvas.clientHeight;
+    matrixCtx.fillStyle = "rgba(2, 5, 3, 0.1)";
+    matrixCtx.fillRect(0, 0, width, height);
+    matrixCtx.font = "16px ui-monospace, Consolas, monospace";
+    matrixColumns.forEach(function (dot) {
+      matrixCtx.fillStyle = dot.y > height - 90 ? "rgba(62, 224, 176, 0.28)" : "#3ee0b0";
+      matrixCtx.shadowColor = "#3ee0b0";
+      matrixCtx.shadowBlur = 6;
+      matrixCtx.fillText(String.fromCharCode(0x30a2 + Math.floor(Math.random() * 0x5a)), dot.x, dot.y);
+      dot.y += dot.speed;
+      if (dot.y > height) dot.y = -20 - Math.random() * 40;
+    });
+    matrixCtx.shadowBlur = 0;
+    matrixRaf = requestAnimationFrame(drawMatrixFrame);
+  }
+
+  function drawStaticMatrix() {
+    if (!matrixCtx) return;
+    var width = matrixCanvas.clientWidth;
+    var height = matrixCanvas.clientHeight;
+    matrixCtx.fillStyle = "#020503";
+    matrixCtx.fillRect(0, 0, width, height);
+    matrixCtx.font = "16px ui-monospace, Consolas, monospace";
+    matrixColumns.forEach(function (dot) {
+      matrixCtx.fillStyle = "rgba(62, 224, 176, 0.6)";
+      matrixCtx.fillText(String.fromCharCode(0x30a2 + Math.floor(Math.random() * 0x5a)), dot.x, dot.y);
+    });
+  }
+
+  function startMatrix() {
+    if (!matrixCanvas || matrixRunning) return;
+    matrixRunning = true;
+    runOverlay.hidden = false;
+    requestAnimationFrame(sizeMatrix);
+    if (reducedMotion) {
+      sizeMatrix();
+      drawStaticMatrix();
+    } else {
+      drawMatrixFrame();
+    }
+  }
+
+  function stopMatrix() {
+    matrixRunning = false;
+    if (matrixRaf) cancelAnimationFrame(matrixRaf);
+    matrixRaf = 0;
+    if (matrixCtx) matrixCtx.clearRect(0, 0, matrixCanvas.width, matrixCanvas.height);
+  }
+
+  function setRunState(kind, title, status) {
+    document.getElementById("run-title").textContent = title;
+    document.getElementById("run-status").textContent = status;
+    var dot = document.getElementById("run-dot");
+    dot.className = "run-status-dot " + kind;
+    var progress = document.getElementById("run-progress");
+    progress.classList.toggle("failed", kind === "failed");
+    progress.firstElementChild.style.width = kind === "running" || kind === "queued" ? "18%" : "100%";
+  }
+
+  function showRunOverlay(jobId) {
+    activeJobId = jobId;
+    jobFailures = 0;
+    runOverlay.hidden = false;
+    document.body.classList.add("run-open");
+    setRunState("running", "Анализ выполняется", "Инициализация…");
+    startMatrix();
+    pollJob(jobId);
+    jobPollTimer = setInterval(function () { pollJob(jobId); }, 700);
+  }
+
+  async function pollJob(jobId) {
+    if (activeJobId !== jobId) return;
+    try {
+      var data = await api("/api/jobs");
+      var job = data.jobs.find(function (item) { return item.id === jobId; });
+      if (!job) {
+        document.getElementById("run-status").textContent = "Статус задачи ещё не отображается…";
+        return;
+      }
+      jobFailures = 0;
+      if (job.status === "completed" || job.status === "failed") {
+        stopMatrix();
+        clearInterval(jobPollTimer);
+        jobPollTimer = 0;
+        activeJobId = null;
+        if (job.status === "completed") {
+          setRunState("completed", "Задача завершена", job.message || "Отчёт сформирован");
+          var result = document.getElementById("run-result");
+          result.hidden = false;
+          result.textContent = job.report_url ? "Готово. Отчёт готов к открытию." : "Готово.";
+          document.getElementById("btn-open-report").hidden = false;
+          document.getElementById("btn-open-report").href = job.report_url || "#";
+        } else {
+          setRunState("failed", "Задача завершилась с ошибкой", job.message || "См. лог задачи");
+          var errorResult = document.getElementById("run-result");
+          errorResult.hidden = false;
+          errorResult.textContent = "Подробности — в логе задачи. Отчёт не сформирован.";
+          document.getElementById("btn-open-report").hidden = true;
+        }
+        document.getElementById("btn-close-run").disabled = false;
+        return;
+      }
+      document.getElementById("run-status").textContent =
+        job.status === "queued" ? "Ожидание запуска…" : "Анализ выполняется…";
+      document.getElementById("run-status").textContent += " · " + job.id;
+    } catch (error) {
+      jobFailures += 1;
+      if (jobFailures >= 5) {
+        stopMatrix();
+        clearInterval(jobPollTimer);
+        jobPollTimer = 0;
+        activeJobId = null;
+        setRunState("failed", "Нет ответа сервера", error.message);
+        document.getElementById("run-result").hidden = false;
+        document.getElementById("run-result").textContent = "Задача могла выполняться; проверьте список задач.";
+        document.getElementById("btn-close-run").disabled = false;
+      }
+    }
+  }
+
+  async function submitRun(payload) {
+    notice("", false);
+    try {
+      var data = await api("/api/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      showRunOverlay(data.job_id);
+      refresh();
+    } catch (error) {
+      notice(error.message, true);
+    }
+  }
+
   function loadInfo() {
     api("/api/info").then(function (d) {
       var saved = d.allowlist || "";
@@ -425,38 +682,42 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
     }).catch(function (e) { notice("Ошибка загрузки: " + e.message, true); });
   });
 
+  document.getElementById("btn-open-report").addEventListener("click", function () {
+    var href = document.getElementById("btn-open-report").href;
+    if (href && href !== "#") window.open(href, "_blank", "noopener");
+  });
+  document.getElementById("btn-close-run").addEventListener("click", function () {
+    runOverlay.hidden = true;
+    document.body.classList.remove("run-open");
+    stopMatrix();
+    clearInterval(jobPollTimer);
+    jobPollTimer = 0;
+    activeJobId = null;
+  });
+
   document.getElementById("btn-demo").addEventListener("click", function () {
-    notice("", false);
-    api("/api/run", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({
-        mode: "demo",
-        full: document.getElementById("demo-full").checked,
-        risk_model: document.getElementById("demo-model").value
-      })
-    }).then(function () { refresh(); }).catch(function (e) { notice(e.message, true); });
+    submitRun({
+      mode: "demo",
+      full: document.getElementById("demo-full").checked,
+      demo_malware: document.getElementById("demo-malware").checked,
+      risk_model: document.getElementById("demo-model").value
+    });
   });
 
   document.getElementById("btn-run").addEventListener("click", function () {
-    notice("", false);
     var files = Array.prototype.slice.call(document.querySelectorAll(".input-file-cb:checked")).map(function (cb) { return cb.value; });
-    api("/api/run", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({
-        mode: document.getElementById("run-mode").value,
-        files: files,
-        iocs: document.getElementById("manual-iocs").value,
-        allowlist: document.getElementById("allowlist").value,
-        full: document.getElementById("opt-full").checked,
-        deep: document.getElementById("opt-deep").checked,
-        allow_full_urls: document.getElementById("opt-urls").checked,
-        allow_file_hashes: document.getElementById("opt-hashes").checked,
-        notify: document.getElementById("opt-notify").checked,
-        risk_model: document.getElementById("run-model").value
-      })
-    }).then(function () { loadFiles(); refresh(); }).catch(function (e) { notice(e.message, true); });
+    submitRun({
+      mode: document.getElementById("run-mode").value,
+      files: files,
+      iocs: document.getElementById("manual-iocs").value,
+      allowlist: document.getElementById("allowlist").value,
+      full: document.getElementById("opt-full").checked,
+      deep: document.getElementById("opt-deep").checked,
+      allow_full_urls: document.getElementById("opt-urls").checked,
+      allow_file_hashes: document.getElementById("opt-hashes").checked,
+      notify: document.getElementById("opt-notify").checked,
+      risk_model: document.getElementById("run-model").value
+    });
   });
 
   loadInfo();

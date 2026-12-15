@@ -204,6 +204,8 @@ def _safe_input_files(workdir: Path, raw_files: Any) -> list[str]:
 
 def _build_argv(job: WebJob, payload: dict[str, Any], workdir: Path) -> list[str]:
     argv = [f"--{job.mode}", "--risk-model", str(payload.get("risk_model") or "baseline_v1")]
+    if payload.get("demo_malware"):
+        argv.append("--demo-malware")
     if job.full:
         argv.append("--full")
     if payload.get("deep"):

@@ -14,10 +14,15 @@
 - DEMO со сгенерированным Python-образцом: Suricata проверяет PCAP, хеши и
   алерт попадают в оценку риска (`--demo-malware`).
 - Автономный бинарник (PyInstaller) и `run.sh`; сборка — `scripts/build_binary.sh`.
-- Расширенный HTML-отчёт: 13 разделов, топология, карты, timeline/replay, hunting, response,
+- Расширенный HTML-отчёт: 14 разделов, топология, карты, timeline/replay, hunting, response,
   data sources, evidence & limitations, export.
-- Тесты и CI: 121 тест, покрытие `tmh` ≈ 83%, GitHub Actions с ruff/mypy/pytest/pip-audit/
-  gitleaks и Docker smoke.
+- Веб-онбординг («Что это за утилита» → Далее) и матричный прогресс запуска: Canvas-анимация
+  останавливается по `completed`/`failed`, с учётом `prefers-reduced-motion`.
+- Раздел **Providers & Suricata** в HTML-отчёте и `malware_demo` в `manifest.json`.
+- Suricata 7.0.10 в образе Docker (`bookworm-backports`) и сервис
+  `threat-monitor-malware`; `scapy` стал runtime-зависимостью для генерации PCAP.
+- Тесты и CI: 131 тест, покрытие `tmh` ≈ 83%, GitHub Actions с ruff/mypy/pytest/pip-audit/
+  gitleaks и Docker smoke (включая встроенный Suricata).
 
 ### Изменено
 

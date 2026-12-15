@@ -428,6 +428,7 @@ class Reporter:
             "anomalies": case.anomalies,
             "source_stats": case.source_stats,
             "artifacts": artifacts,
+            "malware_demo": case.report_dict.get("malware_demo"),
         }
         atomic_write_text(output_dir / "manifest.json", safe_json_for_html(manifest))
         return manifest

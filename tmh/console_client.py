@@ -290,9 +290,7 @@ class ConsoleClient:
         include_demo: bool = False,
     ) -> int:
         actions, weights = self._sampler_actions(include_demo=include_demo)
-        return run_sampler_loop(
-            steps, actions, weights, seed=seed, delay=delay, out=sys.stdout
-        )
+        return run_sampler_loop(steps, actions, weights, seed=seed, delay=delay, out=sys.stdout)
 
     def interactive(self) -> int:
         if not sys.stdin.isatty():
