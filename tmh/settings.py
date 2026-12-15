@@ -40,7 +40,13 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "max_retry_wait_seconds": 30,
         "max_response_bytes": 5242880,
     },
-    "enrichment": {"cache_ttl_hours": 24, "max_depth": 1, "max_related_per_ioc": 20},
+    "enrichment": {
+        "cache_ttl_hours": 24,
+        "max_depth": 1,
+        "max_related_per_ioc": 20,
+        "related_pass": False,
+        "related_pass_limit": 20,
+    },
     "privacy": {
         "outbound_policy": "allowlist",
         "allow_full_urls": False,

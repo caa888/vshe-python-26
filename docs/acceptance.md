@@ -66,6 +66,8 @@
 | AT-33 | Web-онбординг «Что это за утилита» + Далее и матричный прогресс | `tests/integration/test_web_workdir.py` | passed: разметка `onboarding`, `matrix-canvas`, `/api/jobs`, остановка по завершению |
 | AT-34 | Report Providers & Suricata и `manifest.malware_demo` | `tests/integration/test_demo_malware.py` | passed: HTML содержит раздел, хеши и алерты; манифест содержит статус |
 | AT-35 | Suricata в Docker TMH без внешнего Docker-демона | `Dockerfile`, `compose.yaml`, CI | passed: image build, `threat-monitor-malware` в `network_mode: none`, Suricata 7.0.10, 1 alert |
+| AT-36 | Повторный цикл по связанным IOC: только LIVE, policy/budget, одно раскрытие, origin `related`, счётчики в `report.json` | `tests/unit/test_pipeline_related.py`, `tests/unit/test_web_related_pass.py`, `tmh/application/pipeline.py` | passed: фикстура → второй запрос связанного домена, `candidates=1/queried=1/findings_added=1`, `origin=related`; веб-флаг попадает в argv |
+| AT-37 | Гайд отчёта по всем меню и скриншоты веб-интерфейса | `docs/report-guide.md`, `docs/web-and-binary.md`, `docs/screenshots/web-*.png` | passed: описаны Overview…Export, общие поля TI, повторный цикл; скриншоты onboarding/main/matrix/report |
 
 ## 4. Подтверждение LIVE-проверок (14.12.2026)
 

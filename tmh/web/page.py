@@ -316,7 +316,8 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
       <textarea id="allowlist" placeholder="8.8.8.8&#10;example.com"></textarea>
       <div class="checks">
         <label><input type="checkbox" id="opt-full"> Полный отчёт</label>
-        <label><input type="checkbox" id="opt-deep"> Связанные IOC (--deep)</label>
+        <label><input type="checkbox" id="opt-deep"> Глубокий контекст (--deep)</label>
+        <label><input type="checkbox" id="opt-related-pass"> Повторный цикл по связанным IOC (--related-pass)</label>
         <label><input type="checkbox" id="opt-urls"> Передавать полный URL</label>
         <label><input type="checkbox" id="opt-hashes" checked> Передавать хеши файлов <span class="muted">(включено; снятие — запрет)</span></label>
         <label><input type="checkbox" id="opt-notify"> Telegram (только LIVE)</label>
@@ -713,6 +714,7 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
       allowlist: document.getElementById("allowlist").value,
       full: document.getElementById("opt-full").checked,
       deep: document.getElementById("opt-deep").checked,
+      related_pass: document.getElementById("opt-related-pass").checked,
       allow_full_urls: document.getElementById("opt-urls").checked,
       allow_file_hashes: document.getElementById("opt-hashes").checked,
       notify: document.getElementById("opt-notify").checked,

@@ -33,7 +33,9 @@
   "enrichment": {
     "cache_ttl_hours": 24,
     "max_depth": 1,
-    "max_related_per_ioc": 20
+    "max_related_per_ioc": 20,
+    "related_pass": false,
+    "related_pass_limit": 20
   },
   "privacy": {
     "outbound_policy": "allowlist",

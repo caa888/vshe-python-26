@@ -85,6 +85,29 @@ cd /opt/work
 
 HTML-отчёт получил раздел **Providers & Suricata**: статус и режим Suricata (binary/docker), хеши и артефакты сгенерированного образца, список алертов с `flow_id`, а также таблица результатов всех TI-провайдеров по IOC. `report.json` сохраняет `malware_demo`, а `manifest.json` дополнительно включает `malware_demo`, чтобы статус Suricata был виден в манифесте артефактов.
 
+### Повторный цикл по связанным IOC
+
+Если первому ответу нужен глубокий контекст (`--deep`/`--full`), в `ProviderResult.related` могут быть
+связанные IOC. Чекбокс **«Повторный цикл по связанным IOC»** (CLI `--related-pass`,
+`enrichment.related_pass`) включает второй, конечный проход: кандидаты берутся только из `related`,
+исключают уже проанализированные IOC, ограничиваются `related_pass_limit` (по умолчанию 20) и проходят
+ту же политику/allowlist/HTTP-бюджет. Запрос идёт без повторного глубокого раскрытия; результат
+добавляется отдельным finding с origin `related`, а `report.json`/отчёт содержит счётчики
+`enrichment.related_pass` (`enabled`, `candidates`, `queried`, `findings_added`). В `DEMO`/`OFFLINE`
+и при отсутствии `related` дополнительных запросов нет; реальные блокировки не выполняются.
+
+Подробное описание всех разделов отчёта, общих полей TI и источников — в
+[гайде отчёта](report-guide.md).
+
+### Скриншоты веб-интерфейса
+
+- [Онбординг](screenshots/web-onboarding.png)
+- [Основная форма](screenshots/web-main.png)
+- [Матричная анимация](screenshots/web-matrix.png)
+- [Providers & Suricata](screenshots/web-report.png)
+
+Скриншоты лежат в `docs/screenshots/`; после изменения UI их следует переснять и обновить гайд.
+
 ### Меры безопасности веб-режима
 - Привязка к `127.0.0.1` по умолчанию; проверка заголовка `Host` (защита от DNS rebinding).
 - Обязательный токен (`X-TMH-Token`, `Authorization: Bearer` или `HttpOnly` cookie), сравнение через `hmac.compare_digest`.

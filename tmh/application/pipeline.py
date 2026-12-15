@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import logging
 import uuid
 from dataclasses import dataclass, field
@@ -82,6 +83,7 @@ def run_pipeline(
     notifier: TelegramNotifier | None = None,
     geo_resolver: GeoIPResolver | None = None,
     deep: bool = False,
+    related_pass: bool = False,
     notify: bool = False,
     now: datetime | None = None,
     logger: logging.Logger | None = None,
@@ -254,6 +256,42 @@ def run_pipeline(
     for ioc in manual_only.values():
         findings.append(Finding(ioc=ioc, provider_results=results_by_ioc.get(ioc.id, [])))
 
+    related_summary = {
+        "enabled": bool(related_pass),
+        "candidates": 0,
+        "queried": 0,
+        "findings_added": 0,
+    }
+    if related_pass:
+        related_candidates: dict[str, IOC] = {}
+        for ioc in selected_iocs:
+            for res in results_by_ioc.get(ioc.id, []):
+                for rel in res.related:
+                    if rel.ioc.id not in {c.id for c in selected_iocs}:
+                        related_candidates.setdefault(rel.ioc.id, rel.ioc)
+        related_summary["candidates"] = len(related_candidates)
+        if mode == Mode.LIVE and related_candidates:
+            related_results: dict[str, list[ProviderResult]] = {}
+            limit = int(enrichment_cfg.get("related_pass_limit", 20))
+            for ioc in list(related_candidates.values())[:limit]:
+                decision = policy.check(ioc, mode)
+                if not decision.allowed:
+                    continue
+                for provider in providers or []:
+                    if provider.supports(ioc.type):
+                        related_results.setdefault(ioc.id, []).append(
+                            provider.lookup(ioc, deep=False, max_related=0)
+                        )
+                if related_results.get(ioc.id):
+                    related_summary["queried"] += 1
+            for ioc_id, results in related_results.items():
+                findings.append(Finding(ioc=related_candidates[ioc_id], provider_results=results))
+                related_summary["findings_added"] += 1
+        log.info(
+            "related_pass=%s",
+            json.dumps(related_summary, ensure_ascii=False, sort_keys=True),
+        )
+
     enabled_scoring = tuple(p.name for p in (providers or []) if p.scoring and _provider_enabled(p))
     enabled_context = tuple(
         p.name for p in (providers or []) if not p.scoring and _provider_enabled(p)
@@ -354,6 +392,7 @@ def run_pipeline(
         settings_digest=settings.digest,
         risk_model=settings.section("risk")["model"],
     )
+    report_dict["enrichment"] = {"related_pass": related_summary}
     return CaseResult(
         case_id=case_id,
         run_id=run_id,

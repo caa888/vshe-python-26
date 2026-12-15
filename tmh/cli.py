@@ -218,6 +218,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--deep", action="store_true", help="Получать связанные IOC (глубина 1, в пределах бюджета)"
     )
+    parser.add_argument(
+        "--related-pass",
+        action="store_true",
+        help="После совпадений дополнительно запросить связанные IOC (только LIVE, по политике и бюджету)",
+    )
     parser.add_argument("--topology", action="store_true", help="Построить топологию сети")
     parser.add_argument("--timeline", action="store_true", help="Построить хронологию")
     parser.add_argument("--timelapse", action="store_true", help="Сформировать GIF-хронологию")
@@ -507,6 +512,8 @@ def _run_analysis_in_workdir(
             notifier=notifier,
             geo_resolver=geo_resolver,
             deep=args.deep or args.full,
+            related_pass=args.related_pass
+            or bool(settings.section("enrichment").get("related_pass", False)),
             notify=args.notify,
             now=datetime(2026, 12, 12, 12, 0, tzinfo=UTC) if selected_mode == Mode.DEMO else None,
             logger=logger,

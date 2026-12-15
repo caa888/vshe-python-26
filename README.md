@@ -203,9 +203,13 @@ python main.py --offline --logs workspace/input/eve.json \
 
 Флаги: `--config`, `--output`, `--profile/--no-profile`, `--inventory`, `--zeek-dir`,
 `--window-minutes`, `--dns-threshold`, пороги риска, `--risk-model`, `--max-indicators`,
-`--providers`, `--deep`, `--topology`, `--timeline`, `--timelapse`, `--geo`, `--full`,
+`--providers`, `--deep`, `--related-pass`, `--topology`, `--timeline`, `--timelapse`, `--geo`, `--full`,
 `--interactive`, `--allow-manual-file`, `--allow-full-urls`, `--allow-file-hashes`,
 `--notify`, `--log-level`, `--version`.
+
+`--related-pass` включает второй, конечный проход по связанным IOC из `--deep`-ответов; он работает
+только в `LIVE`, проверяет ту же политику/allowlist/бюджет и добавляет findings с origin `related`.
+Детали и счётчики `enrichment.related_pass` — в [гайде отчёта](docs/report-guide.md).
 
 Коды выхода:
 
@@ -367,7 +371,8 @@ Docker build и офлайн smoke с `network_mode none`.
 
 Дополнительно: [архитектура](docs/architecture.md) · [модель риска](docs/risk-model.md) ·
 [возможности API](docs/api-capabilities.md) · [приёмка](docs/acceptance.md) ·
-[веб и бинарник](docs/web-and-binary.md) · [третьи компоненты](THIRD_PARTY_NOTICES.md).
+[веб и бинарник](docs/web-and-binary.md) · [гайд отчёта по меню и скриншотов](docs/report-guide.md) ·
+[третьи компоненты](THIRD_PARTY_NOTICES.md).
 
 ## Участие и лицензия
 

@@ -206,6 +206,8 @@ def _build_argv(job: WebJob, payload: dict[str, Any], workdir: Path) -> list[str
     argv = [f"--{job.mode}", "--risk-model", str(payload.get("risk_model") or "baseline_v1")]
     if payload.get("demo_malware"):
         argv.append("--demo-malware")
+    if payload.get("related_pass"):
+        argv.append("--related-pass")
     if job.full:
         argv.append("--full")
     if payload.get("deep"):
