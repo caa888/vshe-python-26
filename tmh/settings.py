@@ -76,6 +76,7 @@ ENV_OVERRIDES: dict[str, tuple[str, str, Callable[[str], Any]]] = {
     "TMH_RISK_CRITICAL": ("risk", "critical", int),
     "TMH_MAX_REQUESTS_PER_RUN": ("http", "max_requests_per_run", int),
     "TMH_OUTBOUND_POLICY": ("privacy", "outbound_policy", str),
+    "TMH_ALLOW_FILE_HASHES": ("privacy", "allow_file_hashes", _parse_bool),
     "TMH_TELEGRAM_ENABLED": ("response", "telegram_enabled", _parse_bool),
     "TMH_LOG_LEVEL": ("output", "log_level", str),
 }

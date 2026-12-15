@@ -212,6 +212,8 @@ def _build_argv(job: WebJob, payload: dict[str, Any], workdir: Path) -> list[str
         argv.append("--allow-full-urls")
     if payload.get("allow_file_hashes"):
         argv.append("--allow-file-hashes")
+    else:
+        argv.append("--deny-file-hashes")
     if payload.get("notify") and job.mode == "live":
         argv.append("--notify")
     argv.extend(["--workdir", str(workdir.resolve())])

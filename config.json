@@ -38,7 +38,7 @@
   "privacy": {
     "outbound_policy": "allowlist",
     "allow_full_urls": false,
-    "allow_file_hashes": false
+    "allow_file_hashes": true
   },
   "response": {
     "simulate_blocking": true,

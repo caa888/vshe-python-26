@@ -101,10 +101,16 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Разрешить передачу полного URL (иначе только хост)",
     )
-    parser.add_argument(
+    hash_group = parser.add_mutually_exclusive_group()
+    hash_group.add_argument(
         "--allow-file-hashes",
         action="store_true",
         help="Разрешить передачу хешей файлов в TI API",
+    )
+    hash_group.add_argument(
+        "--deny-file-hashes",
+        action="store_true",
+        help="Запретить передачу хешей файлов (переопределяет config.json)",
     )
 
     parser.add_argument(
@@ -327,6 +333,8 @@ def _run_analysis_in_workdir(
     except ConfigError as exc:
         logger.error("config_error %s", exc)
         return 2
+    if settings.section("privacy").get("allow_file_hashes"):
+        logger.info("privacy_allow_file_hashes enabled")
 
     default_env = Path(".env")
     env_path = (
@@ -534,7 +542,9 @@ def _build_cli_overrides(args: argparse.Namespace) -> dict[str, Any]:
         overrides.setdefault("response", {})["telegram_enabled"] = True
     if args.allow_full_urls:
         overrides.setdefault("privacy", {})["allow_full_urls"] = True
-    if args.allow_file_hashes:
+    if args.deny_file_hashes:
+        overrides.setdefault("privacy", {})["allow_file_hashes"] = False
+    elif args.allow_file_hashes:
         overrides.setdefault("privacy", {})["allow_file_hashes"] = True
     return overrides
 
