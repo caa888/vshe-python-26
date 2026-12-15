@@ -84,7 +84,7 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
       <input type="file" id="file-upload" multiple>
       <label>Файлы в workspace/input (отметьте для анализа)</label>
       <div class="file-list" id="input-files"><span class="muted">Загрузка списка…</span></div>
-      <label for="manual-iocs">Ручные IOC (IP, домен, URL, MD5/SHA1/SHA256 — через пробел, запятую или с новой строки; пути к файлам вводить не нужно)</label>
+      <label for="manual-iocs">Ручные IOC (IP, домен, URL, MD5/SHA1/SHA256 — через пробел, запятую или с новой строки; пути к файлам будут пропущены, для файла укажите его хеш)</label>
       <textarea id="manual-iocs" placeholder="8.8.8.8&#10;example.com"></textarea>
       <label for="allowlist">Allowlist для LIVE (IP, CIDR, домены — необязателен при вводе IOC выше; если заполнен, сужает список разрешённых IOC)</label>
       <textarea id="allowlist" placeholder="8.8.8.8&#10;example.com"></textarea>

@@ -53,6 +53,7 @@ class WebJob:
     report_url: str | None = None
     log_url: str | None = None
     return_code: int | None = None
+    warnings: list[str] = field(default_factory=list)
 
 
 class _JobLogCapture(logging.Handler):
@@ -131,7 +132,10 @@ class JobManager:
                 job.finished_at = time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())
                 if rc == 0:
                     job.status = "completed"
-                    job.message = f"Отчёт сформирован ({captured.get('manifest_status', 'ok')})"
+                    suffix = f"; {'; '.join(job.warnings)}" if job.warnings else ""
+                    job.message = (
+                        f"Отчёт сформирован ({captured.get('manifest_status', 'ok')}){suffix}"
+                    )
                 elif rc == 2:
                     job.status = "failed"
                     detail = "; ".join(capture.records[-3:])
@@ -222,18 +226,30 @@ def _build_argv(job: WebJob, payload: dict[str, Any], workdir: Path) -> list[str
             argv.extend(["--logs", abs_path])
 
     iocs_raw = str(payload.get("iocs") or "")
-    ioc_items = [item for item in re.split(r"[\s,;]+", iocs_raw) if item]
-    for item in ioc_items:
-        if not item.lower().startswith(("http://", "https://")) and (
-            "/" in item or "\\" in item or item.startswith(("~", "."))
-        ):
-            raise ValueError(
-                f"В поле IOC указан путь к файлу ({item!r}). Выберите файл в списке "
-                "workspace/input или загрузите его через форму, а в поле IOC оставьте только IP, домен, URL или хеш."
-            )
-    parsed_iocs = parse_manual_iocs(ioc_items[:100])
+    ioc_items = [
+        item for item in re.split(r"[\s,;]+", iocs_raw) if item and not item.startswith("#")
+    ]
+    parsed_iocs = parse_manual_iocs(ioc_items)
+    if ioc_items and not parsed_iocs.iocs:
+        raise ValueError(
+            "В поле IOC нет ни одного корректного индикатора. Пути к файлам не являются IOC — "
+            "укажите IP, домен, URL или хеш файла (MD5/SHA1/SHA256)."
+        )
     if parsed_iocs.errors:
-        raise ValueError("Некорректный IOC: " + "; ".join(parsed_iocs.errors[:3]))
+        paths_count = sum(
+            1
+            for item in ioc_items
+            if not item.lower().startswith(("http://", "https://"))
+            and ("/" in item or "\\" in item or item.startswith(("~", ".")))
+        )
+        job.warnings.append(
+            f"Пропущено строк в поле IOC: {len(parsed_iocs.errors)}"
+            + (
+                f" (из них путей к файлам: {paths_count}; для проверки файла укажите его хеш)"
+                if paths_count
+                else ""
+            )
+        )
     for ioc in parsed_iocs.iocs:
         argv.extend(["--ioc", ioc.value])
 

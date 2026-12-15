@@ -103,28 +103,53 @@ def test_web_server_auth_run_and_path_safety(tmp_path: Path) -> None:
         assert st_log == 200
         assert b"allowlist" in log_body or b"allowlist" in log_body
 
-        # Путь к файлу в поле IOC отклоняется сразу с понятной ошибкой HTTP 400
+        # Список только из путей к файлам отклоняется сразу с понятной ошибкой HTTP 400
         st_bad, _, bad_body = request(
             "POST",
             "/api/run",
             body=json.dumps(
-                {"mode": "offline", "iocs": "8.8.8.8 /opt/work/workspace/input/eve.json"}
+                {"mode": "offline", "iocs": "/opt/trueconf/a.php\n/usr/lib/libmlzma.so.5"}
             ).encode(),
             headers={"Content-Type": "application/json"},
         )
         assert st_bad == 400
-        assert "путь к файлу" in json.loads(bad_body)["error"]
+        assert "нет ни одного корректного индикатора" in json.loads(bad_body)["error"]
 
-        # LIVE с --ioc и пустым полем allowlist должен работать (в DEMO-фикстурах не проверяем сеть, проверяем валидацию argv)
+        # Смешанный список (пути + дубли IP) пропускает пути с предупреждением и обрабатывает IP
         from tmh.web.server import WebJob, _build_argv
 
+        mixed_job = WebJob(id="web-testargv", mode="live", full=False)
         argv = _build_argv(
-            WebJob(id="web-testargv", mode="live", full=False),
-            {"mode": "live", "iocs": "8.8.8.8, 1.1.1.1", "allowlist": ""},
+            mixed_job,
+            {
+                "mode": "live",
+                "iocs": "/opt/trueconf/a.php\n8.8.8.8, 1.1.1.1\n8.8.8.8\n/usr/lib/libmlzma.so.5",
+                "allowlist": "",
+            },
             tmp_path,
         )
         assert "--allowlist" not in argv
         assert argv.count("--ioc") == 2
+        assert len(mixed_job.warnings) == 1
+        assert "Пропущено строк в поле IOC: 2" in mixed_job.warnings[0]
+
+        st_mix, _, _ = request(
+            "POST",
+            "/api/run",
+            body=json.dumps(
+                {"mode": "offline", "iocs": "/opt/trueconf/a.php\n8.8.8.8\n1.1.1.1\n8.8.8.8"}
+            ).encode(),
+            headers={"Content-Type": "application/json"},
+        )
+        assert st_mix == 202
+        for _ in range(100):
+            jobs = json.loads(request("GET", "/api/jobs")[2])["jobs"]
+            mix_res = jobs[-1]
+            if mix_res["status"] not in {"queued", "running"}:
+                break
+            time.sleep(0.1)
+        assert mix_res["status"] == "completed"
+        assert "Пропущено строк в поле IOC: 1" in mix_res["message"]
 
         status, _, _ = request(
             "POST",
