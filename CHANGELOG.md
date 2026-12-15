@@ -1,0 +1,41 @@
+# Changelog
+
+Все заметные изменения документируются здесь. Формат — Keep a Changelog, версии — SemVer.
+
+## [1.1.0] — 2026-12-15
+
+### Добавлено
+
+- Локальный веб-интерфейс (`python main.py --web`): запуск DEMO/OFFLINE/LIVE, загрузка файлов,
+  список задач и отчётов, тёмная/светлая тема, адаптивная вёрстка.
+- Консольный клиент (`--client status|demo|reports`) и интерактивное меню (`--console`).
+- Автономный бинарник (PyInstaller) и `run.sh`; сборка — `scripts/build_binary.sh`.
+- Расширенный HTML-отчёт: 13 разделов, топология, карты, timeline/replay, hunting, response,
+  data sources, evidence & limitations, export.
+- Тесты и CI: 121 тест, покрытие `tmh` ≈ 83%, GitHub Actions с ruff/mypy/pytest/pip-audit/
+  gitleaks и Docker smoke.
+
+### Изменено
+
+- Модель риска по умолчанию — `baseline_v1`; `multi_v1` включается явно.
+- Исправлены: form-encoded запросы Hybrid для не-хешей, `exact_match` у ThreatFox, обработка
+  повреждённых строк EVE, отсутствие абсолютных путей в веб-статусе и консольном выводе.
+- README переписан: языковые теги, структура репозитория, краткое описание моделей риска.
+
+### Исправлено
+
+- `--client reports` корректно показывает отчёты после DEMO и не требует абсолютного пути.
+- Web-сервис не отдаёт локальный рабочий каталог в `/api/status`.
+
+## [1.0.0] — 2026-12-12
+
+### Добавлено
+
+- Базовый анализ Suricata EVE, нормализация, корреляция, риск `baseline_v1`, имитация
+  реагирования, CSV/JSON/PNG-отчёт, Telegram-уведомление (имитация в DEMO), Docker, тесты.
+- Адаптеры шести TI API и локальные источники (EVE, PCAP через TShark, Zeek, ручной IOC,
+  инвентаризация).
+- README, документация по ТЗ, acceptance-критериям и модели риска.
+
+[1.1.0]: https://github.com/caa888/vshe-python-26/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/caa888/vshe-python-26/releases/tag/v1.0.0
