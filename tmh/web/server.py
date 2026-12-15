@@ -487,7 +487,7 @@ class TMHRequestHandler(BaseHTTPRequestHandler):
             saved = allow_file.read_text(encoding="utf-8") if allow_file.is_file() else ""
             self._send_json(
                 HTTPStatus.OK,
-                {"version": __version__, "workdir": str(self.server.workdir), "allowlist": saved},
+                {"version": __version__, "session": "local", "allowlist": saved},
             )
         elif path == "/api/jobs":
             self._send_json(HTTPStatus.OK, {"jobs": self.server.manager.to_list()})

@@ -1,35 +1,35 @@
 :root {
-  --bg: #0f1419;
-  --panel: #171e26;
-  --panel-alt: #1f2935;
-  --text: #e6edf3;
-  --muted: #8b98a5;
-  --border: #2d3a48;
-  --accent: #4da3ff;
-  --low: #2e9e5b;
-  --medium: #d4a017;
-  --high: #e67e22;
-  --critical: #d64545;
-  --unknown: #7f8c8d;
-  --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  --bg: #07090c;
+  --panel: #12181f;
+  --panel-alt: #0d1117;
+  --text: #d7e0ea;
+  --muted: #7d8b99;
+  --border: #1e2833;
+  --accent: #3ee0b0;
+  --low: #3ee0b0;
+  --medium: #e3b341;
+  --high: #f0a05a;
+  --critical: #ff5d6c;
+  --unknown: #6b7785;
+  --mono: ui-monospace, "IBM Plex Mono", "SFMono-Regular", Menlo, Consolas, monospace;
 }
 [data-theme="light"] {
   --bg: #f4f6f8;
   --panel: #ffffff;
   --panel-alt: #eef2f6;
-  --text: #1c2430;
-  --muted: #5b6875;
-  --border: #d0d7de;
-  --accent: #0969da;
+  --text: #1a2330;
+  --muted: #5c6b7a;
+  --border: #d5dde5;
+  --accent: #0f8f6e;
 }
 * { box-sizing: border-box; }
 body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.45;
 }
 a { color: var(--accent); text-decoration: none; }
 a:hover, a:focus { text-decoration: underline; }
@@ -50,7 +50,7 @@ header.topbar {
   background: var(--panel);
   border-bottom: 1px solid var(--border);
 }
-.topbar h1 { margin: 0; font-size: 18px; }
+.topbar h1 { margin: 0; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 650; }
 .badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .badge {
   display: inline-block;

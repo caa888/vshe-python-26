@@ -6,17 +6,17 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
   <title>TMH — Threat Monitor &amp; Hunter</title>
   <style>
     :root {
-      --bg: #0e1218;
-      --panel: #171e27;
-      --panel-alt: #1f2833;
-      --text: #e8eef4;
-      --muted: #8b98a5;
-      --border: #2c3948;
-      --accent: #4da3ff;
-      --accent-ink: #06121f;
-      --ok: #2e9e5b;
-      --warn: #d4a017;
-      --err: #d64545;
+      --bg: #07090c;
+      --panel: #12181f;
+      --panel-alt: #0d1117;
+      --text: #d7e0ea;
+      --muted: #7d8b99;
+      --border: #1e2833;
+      --accent: #3ee0b0;
+      --accent-ink: #04110c;
+      --ok: #3ee0b0;
+      --warn: #e3b341;
+      --err: #f07178;
       --radius: 12px;
       --pad: clamp(12px, 2.2vw, 28px);
       --max: min(100%, 88rem);
@@ -40,7 +40,7 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
       min-height: 100dvh;
       background: var(--bg);
       color: var(--text);
-      font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      font: 14px/1.45 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
     }
     header {
       display: flex;
@@ -55,7 +55,7 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
       top: 0;
       z-index: 8;
     }
-    header h1 { margin: 0; font-size: clamp(1.05rem, 2.4vw, 1.35rem); font-weight: 700; }
+    header h1 { margin: 0; font-size: 13px; font-weight: 650; letter-spacing: 0.14em; text-transform: uppercase; }
     .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     main {
       width: var(--max);
@@ -180,7 +180,6 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
 <header>
   <div>
     <h1>Threat Monitor &amp; Hunter</h1>
-    <div class="muted">Рабочий каталог: <code id="workdir">…</code></div>
   </div>
   <div class="header-actions">
     <span class="badge">Локальный веб-режим</span>
@@ -190,12 +189,7 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
 </header>
 <main>
   <section class="intro">
-    <p class="muted" style="margin:0">Пассивный анализ журналов и IOC. Сеть не сканируется. Блокировка в отчёте — всегда имитация. Risk Score — учебный приоритет, не CVSS.</p>
-    <div class="steps">
-      <div class="step"><b>1. Выберите сценарий</b><span class="muted">DEMO без сети, OFFLINE по своим файлам или LIVE по разрешённым IOC.</span></div>
-      <div class="step"><b>2. Дождитесь задачи</b><span class="muted">Статус появится в таблице ниже. Одновременно выполняется один анализ.</span></div>
-      <div class="step"><b>3. Откройте отчёт</b><span class="muted">HTML, CSV и JSON открываются в новой вкладке и работают без сервера.</span></div>
-    </div>
+    <p class="muted" style="margin:0">Пассивный разбор журналов и IOC. Сеть не сканируется. Блокировка в отчёте — имитация. Risk Score — учебный приоритет, не CVSS.</p>
   </section>
   <div id="notice" role="status"></div>
 
@@ -332,7 +326,6 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
 
   function loadInfo() {
     api("/api/info").then(function (d) {
-      document.getElementById("workdir").textContent = d.workdir;
       var saved = d.allowlist || "";
       if (saved && !document.getElementById("allowlist").value) document.getElementById("allowlist").value = saved;
     }).catch(function (e) { notice(e.message, true); });

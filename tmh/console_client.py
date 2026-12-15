@@ -115,7 +115,7 @@ class ConsoleClient:
         )
         return {
             "version": __version__,
-            "workdir": str(self.workdir),
+            "workdir": "local",
             "transport": "local",
             "configured_keys": configured,
             "input_files": input_files,
@@ -145,6 +145,11 @@ class ConsoleClient:
         for path in [*manifests, *web_manifests][:limit]:
             try:
                 data = json.loads(path.read_text(encoding="utf-8"))
+                rel = path.parent.resolve()
+                try:
+                    stored = str(rel.relative_to(self.workdir.resolve()))
+                except ValueError:
+                    stored = rel.name
                 result.append(
                     {
                         "case_id": data.get("case_id", path.parent.name),
@@ -153,7 +158,7 @@ class ConsoleClient:
                         "status": data.get("status", "unknown"),
                         "iocs": data.get("counters", {}).get("iocs_total", 0),
                         "risk_model": data.get("tool_versions", {}).get("risk_model", "—"),
-                        "path": str(path.parent),
+                        "path": stored,
                     }
                 )
             except (OSError, ValueError):
@@ -161,9 +166,12 @@ class ConsoleClient:
         return result
 
     def show_report(self, report_dir: Path) -> int:
-        report_json = report_dir / "report.json"
+        path = Path(report_dir)
+        if not path.is_absolute():
+            path = self.workdir / path
+        report_json = path / "report.json"
         if not report_json.is_file():
-            print(f"Файл не найден: {report_json}")
+            print("Файл отчёта не найден")
             return 3
         data = json.loads(report_json.read_text(encoding="utf-8"))
         print(
@@ -171,9 +179,9 @@ class ConsoleClient:
             f"модель: {data.get('risk_model')}"
         )
         self._print_findings_table(data.get("findings", []))
-        html = report_dir / "report.html"
+        html = path / "report.html"
         if html.is_file():
-            print(f"\nHTML-отчёт: {html}")
+            print("\nHTML-отчёт: report.html")
         return 0
 
     def _print_findings_table(self, findings: list[dict[str, Any]]) -> None:
@@ -261,9 +269,7 @@ class ConsoleClient:
         while True:
             st = self.status()
             print("\n=== TMH Console Client ===")
-            print(
-                f"Каталог: {st['workdir']} | Режим: {'Web API' if self.server_url else 'Локальный'}"
-            )
+            print(f"Режим: {'Web API' if self.server_url else 'локальный CLI'}")
             print("  1. Запустить быстрый DEMO")
             print("  2. Запустить полный DEMO (--full)")
             print("  3. Проверить ручной IOC (локально / LIVE)")
@@ -380,7 +386,7 @@ class ConsoleClient:
             self.show_report(Path(reports[int(choice) - 1]["path"]))
 
     def _print_status(self, st: dict[str, Any]) -> None:
-        print(f"TMH v{st['version']} | {st['workdir']}")
+        print(f"TMH v{st['version']} | session=local")
         if st["transport"] == "web":
             running = [j for j in st.get("jobs", []) if j["status"] in {"queued", "running"}]
             print(f"Активных задач на сервере: {len(running)}")
