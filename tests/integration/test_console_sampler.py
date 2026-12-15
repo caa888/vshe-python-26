@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import sys
-from typing import Callable
+from collections.abc import Callable
 
 from tmh import cli
 from tmh.console_tui import run_sampler

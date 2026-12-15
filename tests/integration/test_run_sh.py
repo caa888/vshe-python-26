@@ -15,7 +15,7 @@ def test_run_sh_ignores_directory_named_tmh(tmp_path):
     fake.write_text("#!/bin/sh\necho FAKE_DIST\n")
     fake.chmod(0o755)
 
-    result = subprocess.run(
+    result = subprocess.run(  # noqa: S603 - тестовый запуск своего run.sh
         [str(tmp_path / "run.sh"), "--version"],
         capture_output=True,
         text=True,

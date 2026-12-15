@@ -41,6 +41,7 @@ TMH — локальный инструмент для Blue Team/SOC. Он ра�
 │   ├── cli.py              # argparse, режимы, коды выхода
 │   ├── console_client.py   # --client status/demo/reports, интерактивное меню
 │   ├── console_tui.py      # псевдографика и sampler случайных выборов
+│   ├── demo_malware.py     # синтетический Python-образец и проверка Suricata
 │   ├── settings.py         # конфигурация и приоритет источников
 │   ├── logging_config.py   # логи UTC, фильтр секретов
 │   ├── domain/             # правила и модели (без I/O)
@@ -107,6 +108,7 @@ docker compose run --rm threat-monitor-offline --demo --full --output /workspace
 ./run.sh                            # веб на http://127.0.0.1:8080/?token=...
 ./run.sh --console                  # интерактивное меню
 ./run.sh --client status
+./run.sh --demo --demo-malware       # DEMO с Python-образцом и Suricata
 ```
 
 Подробности — `docs/web-and-binary.md`.
@@ -128,6 +130,23 @@ docker compose run --rm threat-monitor-offline --demo --full --output /workspace
 
 В интерактивном меню тот же sampler доступен как пункт 6 (спросит число выборов).
 Без TTY `--console` не блокируется: используйте `--console-sampler` напрямую.
+
+### DEMO с Python-образцом и Suricata
+
+`--demo-malware` генерирует синтетический Python-образец (безопасный маркер,
+не запускается), передаёт его через сгенерированный PCAP в Suricata и добавляет
+результат в отчёт: алерт, SHA-256/MD5/SHA-1 файла и найденные IOC попадают в
+оценку риска. Suricata запускается локально или через Docker
+`docker.io/jasonish/suricata:latest`; если ни то, ни другое нет, команда
+завершается с кодом 2 и понятной ошибкой.
+
+```bash
+./run.sh --demo --demo-malware --risk-model baseline_v1 --format json --output out
+```
+
+В `report.json` раздел `malware_demo` содержит имя/хеш образца, статус Suricata
+и алерты; находка по SHA-256 имеет `alert_count=1` и ненулевой score. Образец
+не исполняется: это тестовый сигнал для проверки детекта и модели риска.
 
 ## Режимы
 

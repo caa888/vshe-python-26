@@ -5,7 +5,8 @@ from __future__ import annotations
 import random
 import sys
 import time
-from typing import Any, Callable, Mapping, TextIO
+from collections.abc import Callable, Mapping
+from typing import Any, TextIO
 
 Action = Callable[[], int]
 
@@ -155,10 +156,10 @@ def run_sampler(
         print("Веса должны быть положительными", file=out)
         return 2
 
-    rng = random.Random(seed)
+    rng = random.Random(seed)  # noqa: S311 - детерминированный sampler, не крипто
     total = sum(weights.values())
     names = labels or {key: key for key in actions}
-    print(f"\n=== TMH SAMPLER ===", file=out)
+    print("\n=== TMH SAMPLER ===", file=out)
     print(f"Шагов: {steps} | seed: {seed if seed is not None else 'random'}", file=out)
     print(f"Веса: {', '.join(f'{names[k]}={weights[k]:g}' for k in weights)}", file=out)
 

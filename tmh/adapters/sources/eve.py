@@ -141,6 +141,12 @@ class SuricataEveCollector:
             severity = int(sev) if isinstance(sev, int) and not isinstance(sev, bool) else None
             fields["signature_id"] = alert.get("signature_id")
             fields["category"] = alert.get("category")
+            fileinfo = payload.get("fileinfo")
+            if isinstance(fileinfo, dict):
+                fields["filename"] = fileinfo.get("filename")
+                for algo in ("md5", "sha1", "sha256"):
+                    if isinstance(fileinfo.get(algo), str):
+                        hashes[algo] = fileinfo[algo].lower()
         elif event_type == EventType.DNS and isinstance(payload.get("dns"), dict):
             dns = payload["dns"]
             dns_type = _str_or_none(dns.get("type"))

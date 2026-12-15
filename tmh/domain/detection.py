@@ -8,6 +8,11 @@ from tmh.domain.models import IOC, Candidate, Event, EventType, IOCOrigin, IOCTy
 from tmh.domain.validation import InvalidIOCError, make_ioc_id, normalize_domain
 
 LOCAL_SUFFIXES = (".local", ".localhost", ".arpa", ".internal", ".lan", ".home.arpa")
+_HASH_TYPES = {
+    "md5": IOCType.MD5,
+    "sha1": IOCType.SHA1,
+    "sha256": IOCType.SHA256,
+}
 
 
 @dataclass(frozen=True)
@@ -158,6 +163,23 @@ def detect(
                     ioc,
                     event.id,
                     f"Suricata alert: {event.signature or 'без сигнатуры'}",
+                    internal_ip,
+                    direction,
+                )
+            for algo, value in event.hashes.items():
+                hash_type = _HASH_TYPES.get(algo)
+                if hash_type is None:
+                    continue
+                hash_ioc = IOC(
+                    id=make_ioc_id(hash_type, value),
+                    type=hash_type,
+                    value=value,
+                    origin=IOCOrigin.OBSERVED,
+                )
+                add_candidate(
+                    hash_ioc,
+                    event.id,
+                    f"Suricata alert: файл {event.fields.get('filename') or 'sample'}",
                     internal_ip,
                     direction,
                 )

@@ -53,6 +53,11 @@ def build_parser() -> argparse.ArgumentParser:
     mode_group.add_argument(
         "--offline", action="store_true", help="Только локальный анализ без внешних запросов"
     )
+    parser.add_argument(
+        "--demo-malware",
+        action="store_true",
+        help="DEMO со сгенерированным Python-образцом и проверкой через Suricata",
+    )
 
     parser.add_argument(
         "--setup", action="store_true", help="Интерактивное создание профиля инфраструктуры"
@@ -450,6 +455,7 @@ def _run_analysis_in_workdir(
 
     eve_paths = [Path(p) for p in args.logs]
     inventory_path = Path(args.inventory) if args.inventory else None
+    malware_bundle = None
     if selected_mode == Mode.DEMO:
         demo_eve = find_resource("examples/eve.json")
         demo_inventory = find_resource("examples/inventory.json")
@@ -457,6 +463,15 @@ def _run_analysis_in_workdir(
             eve_paths = [demo_eve]
         if inventory_path is None and demo_inventory.is_file():
             inventory_path = demo_inventory
+        if args.demo_malware:
+            from tmh.demo_malware import DemoMalwareError, prepare_demo_malware
+
+            try:
+                malware_bundle = prepare_demo_malware(Path("workspace/demo-malware"))
+            except DemoMalwareError as exc:
+                logger.error("demo_malware_failed %s", exc)
+                return 2
+            eve_paths.append(malware_bundle.eve)
 
     try:
         providers = _build_providers(args, settings, secrets, selected_mode, redactor)
@@ -506,6 +521,8 @@ def _run_analysis_in_workdir(
         logger.error(
             "no_usable_input Нет пригодных входных событий или ручных IOC: %s", case.reasons
         )
+    if malware_bundle is not None:
+        case.report_dict["malware_demo"] = malware_bundle.metadata
 
     reporter = Reporter()
     full_visuals = args.full
@@ -704,6 +721,15 @@ def _print_summary(case: Any, out_dir: Path, manifest: dict[str, Any]) -> None:
     for reason in manifest["reasons"]:
         print(f"  ! {reason}")
     print(f"Отчёты сохранены в: {out_dir}")
+    malware = case.report_dict.get("malware_demo")
+    if malware:
+        payload = malware.get("payload", {})
+        suricata = malware.get("suricata", {})
+        print(
+            "Демо-образец: "
+            f"{payload.get('filename', '?')} sha256={payload.get('sha256', '?')} | "
+            f"Suricata: {suricata.get('mode', '?')}, алертов={suricata.get('alert_count', 0)}"
+        )
 
 
 __all__ = ["IOC", "build_parser", "main", "run_analysis"]

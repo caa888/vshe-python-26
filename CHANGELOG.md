@@ -11,6 +11,8 @@
 - Консольный клиент (`--client status|demo|reports`) и интерактивное меню (`--console`).
 - Псевдографика в консоли и sampler: случайные выборы пунктов по весам с seed
   (`--console-sampler`, `--console-sampler-seed`, `--console-sampler-demo`).
+- DEMO со сгенерированным Python-образцом: Suricata проверяет PCAP, хеши и
+  алерт попадают в оценку риска (`--demo-malware`).
 - Автономный бинарник (PyInstaller) и `run.sh`; сборка — `scripts/build_binary.sh`.
 - Расширенный HTML-отчёт: 13 разделов, топология, карты, timeline/replay, hunting, response,
   data sources, evidence & limitations, export.
