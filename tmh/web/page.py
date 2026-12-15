@@ -229,7 +229,7 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
         <label><input type="checkbox" id="opt-full"> Полный отчёт</label>
         <label><input type="checkbox" id="opt-deep"> Связанные IOC (--deep)</label>
         <label><input type="checkbox" id="opt-urls"> Передавать полный URL</label>
-        <label><input type="checkbox" id="opt-hashes"> Передавать хеши файлов</label>
+        <label><input type="checkbox" id="opt-hashes"> Передавать хеши файлов <span class="muted">(только при отметке)</span></label>
         <label><input type="checkbox" id="opt-notify"> Telegram (только LIVE)</label>
       </div>
       <label for="run-model">Модель риска</label>
