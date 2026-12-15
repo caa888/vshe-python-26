@@ -13,16 +13,30 @@ if [[ ! -d "$WORKDIR" ]]; then
 fi
 WORKDIR="$(cd "$WORKDIR" && pwd)"
 
+python_can_run_tmh() {
+  local py="$1"
+  [[ -n "$py" && -x "$py" ]] || return 1
+  PYTHONPATH="$SCRIPT_DIR${PYTHONPATH:+:$PYTHONPATH}" "$py" -c 'import tmh.cli' >/dev/null 2>&1
+}
+
 if [[ -n "${TMH_BIN:-}" ]]; then
+  if [[ ! -f "$TMH_BIN" || ! -x "$TMH_BIN" ]]; then
+    echo "TMH_BIN не является исполняемым файлом: $TMH_BIN" >&2
+    exit 1
+  fi
   CMD=("$TMH_BIN")
-elif [[ -x "$SCRIPT_DIR/tmh" ]]; then
+elif [[ -f "$SCRIPT_DIR/tmh" && -x "$SCRIPT_DIR/tmh" ]]; then
   CMD=("$SCRIPT_DIR/tmh")
-elif [[ -x "$SCRIPT_DIR/.venv/bin/python" ]]; then
+elif python_can_run_tmh "$SCRIPT_DIR/.venv/bin/python"; then
   CMD=("$SCRIPT_DIR/.venv/bin/python" "$SCRIPT_DIR/main.py")
-elif [[ -x "$SCRIPT_DIR/dist/tmh" ]]; then
+elif python_can_run_tmh "$(command -v python3 || true)"; then
+  CMD=("$(command -v python3)" "$SCRIPT_DIR/main.py")
+elif [[ -f "$SCRIPT_DIR/dist/tmh" && -x "$SCRIPT_DIR/dist/tmh" ]]; then
   CMD=("$SCRIPT_DIR/dist/tmh")
 else
-  echo "Не найден исполняемый файл tmh или .venv/bin/python рядом со скриптом $SCRIPT_DIR" >&2
+  echo "Не найден рабочий Python для TMH. Установите зависимости:" >&2
+  echo "  python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt" >&2
+  echo "Или соберите бинарник: ./scripts/build_binary.sh" >&2
   exit 1
 fi
 
