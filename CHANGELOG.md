@@ -9,6 +9,8 @@
 - Локальный веб-интерфейс (`python main.py --web`): запуск DEMO/OFFLINE/LIVE, загрузка файлов,
   список задач и отчётов, тёмная/светлая тема, адаптивная вёрстка.
 - Консольный клиент (`--client status|demo|reports`) и интерактивное меню (`--console`).
+- Псевдографика в консоли и sampler: случайные выборы пунктов по весам с seed
+  (`--console-sampler`, `--console-sampler-seed`, `--console-sampler-demo`).
 - Автономный бинарник (PyInstaller) и `run.sh`; сборка — `scripts/build_binary.sh`.
 - Расширенный HTML-отчёт: 13 разделов, топология, карты, timeline/replay, hunting, response,
   data sources, evidence & limitations, export.

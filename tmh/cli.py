@@ -135,6 +135,30 @@ def build_parser() -> argparse.ArgumentParser:
         help="Запустить интерактивный консольный клиент",
     )
     parser.add_argument(
+        "--console-sampler",
+        type=int,
+        default=0,
+        metavar="STEPS",
+        help="Сделать N случайных выборов пунктов консоли и вывести псевдографику",
+    )
+    parser.add_argument(
+        "--console-sampler-seed",
+        type=int,
+        default=None,
+        help="Seed для повторяемого sampler",
+    )
+    parser.add_argument(
+        "--console-sampler-delay",
+        type=float,
+        default=0.0,
+        help="Пауза между выборов sampler, секунд",
+    )
+    parser.add_argument(
+        "--console-sampler-demo",
+        action="store_true",
+        help="Включить быстрый DEMO в выборы sampler",
+    )
+    parser.add_argument(
         "--client",
         choices=["status", "reports", "demo", "interactive"],
         help="Консольная команда клиента (локально или через --server)",
@@ -238,7 +262,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.setup:
         return _run_setup()
 
-    if args.console or args.client:
+    if args.console or args.client or args.console_sampler > 0:
         import http.client
 
         from tmh.console_client import ConsoleClient
@@ -248,6 +272,13 @@ def main(argv: list[str] | None = None) -> int:
             server_url=args.server,
             token=args.token,
         )
+        if args.console_sampler > 0 and not args.client:
+            return client.run_sampler(
+                args.console_sampler,
+                seed=args.console_sampler_seed,
+                delay=args.console_sampler_delay,
+                include_demo=args.console_sampler_demo,
+            )
         action = args.client or "interactive"
         try:
             if action == "interactive":

@@ -7,10 +7,12 @@ import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 from urllib.parse import urlsplit
 
 from tmh import __version__
+from tmh.console_tui import render_menu, render_reports, render_status
+from tmh.console_tui import run_sampler as run_sampler_loop
 from tmh.domain.validation import defang
 from tmh.settings import Secrets
 
@@ -258,26 +260,55 @@ class ConsoleClient:
             self.show_report(captured["dir"])
         return rc
 
+    def _run_quick_demo(self) -> int:
+        if self.server_url:
+            return self.run_remote_and_wait(
+                {"mode": "demo", "full": False, "risk_model": "baseline_v1"}
+            )
+        return self.run_local_demo(full=False)
+
+    def _sampler_actions(
+        self, *, include_demo: bool
+    ) -> tuple[dict[str, Callable[[], int]], dict[str, float]]:
+        actions: dict[str, Callable[[], int]] = {
+            "status": lambda: (print(render_status(self.status())), 0)[1],
+            "reports": lambda: (print(render_reports(self.list_reports())), 0)[1],
+        }
+        weights: dict[str, float] = {"status": 5.0, "reports": 3.0}
+        if include_demo:
+            actions["demo"] = self._run_quick_demo
+            weights["demo"] = 2.0
+        return actions, weights
+
+    def run_sampler(
+        self,
+        steps: int,
+        *,
+        seed: int | None = None,
+        delay: float = 0.0,
+        include_demo: bool = False,
+    ) -> int:
+        actions, weights = self._sampler_actions(include_demo=include_demo)
+        return run_sampler_loop(
+            steps, actions, weights, seed=seed, delay=delay, out=sys.stdout
+        )
+
     def interactive(self) -> int:
         if not sys.stdin.isatty():
             print(
                 "Интерактивная консоль требует TTY. Используйте команды:\n"
-                "  tmh --client status|reports|demo [--server URL --token TOKEN]\n"
+                "  tmh --client status|reports|demo [--server URL --token «redacted-secret»]\n"
+                "  tmh --console --console-sampler 5\n"
                 "  tmh --demo | --offline --logs ... | --live --ioc ... --allowlist ..."
             )
             return 0
         while True:
             st = self.status()
-            print("\n=== TMH Console Client ===")
-            print(f"Режим: {'Web API' if self.server_url else 'локальный CLI'}")
-            print("  1. Запустить быстрый DEMO")
-            print("  2. Запустить полный DEMO (--full)")
-            print("  3. Проверить ручной IOC (локально / LIVE)")
-            print("  4. Показать последние отчёты")
-            print("  5. Статус окружения и ключей")
-            print("  0. Выход")
+            print()
+            print(render_status(st))
+            print(render_menu())
             try:
-                choice = input("Выбор [0-5]: ").strip()
+                choice = input("Выбор [0-6]: ").strip()
             except (EOFError, KeyboardInterrupt):
                 print()
                 return 0
@@ -293,7 +324,22 @@ class ConsoleClient:
                 elif choice == "4":
                     self._do_reports_menu()
                 elif choice == "5":
-                    self._print_status(st)
+                    print(render_status(st))
+                    if st["transport"] != "web":
+                        keys = ", ".join(st["configured_keys"]) or "не заданы"
+                        print(f"Ключи: {keys}")
+                elif choice == "6":
+                    raw = input("Сколько выборов? [3]: ").strip()
+                    try:
+                        steps = int(raw or 3)
+                    except ValueError:
+                        print("Нужно целое число")
+                        continue
+                    if steps < 1:
+                        print("Нужно число больше или равно 1")
+                        continue
+                    if self.run_sampler(steps) != 0:
+                        print("Sampler завершился с ошибками")
                 else:
                     print("Неизвестный пункт меню")
             except (EOFError, KeyboardInterrupt):

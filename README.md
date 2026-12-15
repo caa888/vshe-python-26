@@ -40,6 +40,7 @@ TMH — локальный инструмент для Blue Team/SOC. Он ра�
 ├── tmh/                    # основной пакет
 │   ├── cli.py              # argparse, режимы, коды выхода
 │   ├── console_client.py   # --client status/demo/reports, интерактивное меню
+│   ├── console_tui.py      # псевдографика и sampler случайных выборов
 │   ├── settings.py         # конфигурация и приоритет источников
 │   ├── logging_config.py   # логи UTC, фильтр секретов
 │   ├── domain/             # правила и модели (без I/O)
@@ -109,6 +110,24 @@ docker compose run --rm threat-monitor-offline --demo --full --output /workspace
 ```
 
 Подробности — `docs/web-and-binary.md`.
+
+### Консольный режим и sampler
+
+Интерактивное меню рисует рамки и индикаторы в терминале; пункт 6 запускает sampler —
+случайный выбор пунктов по весам (статус 5, отчёты 3, быстрый DEMO 2 при
+`--console-sampler-demo`) с выводом каждого шага в консоль. Seed делает прогон
+воспроизводимым.
+
+![Интерактивное меню TMH](docs/screenshots/console-tui.png)
+
+```bash
+./run.sh --console --console-sampler 5
+./run.sh --console --console-sampler 20 --console-sampler-seed 42
+./run.sh --console --console-sampler 5 --console-sampler-demo
+```
+
+В интерактивном меню тот же sampler доступен как пункт 6 (спросит число выборов).
+Без TTY `--console` не блокируется: используйте `--console-sampler` напрямую.
 
 ## Режимы
 
