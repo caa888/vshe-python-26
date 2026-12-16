@@ -38,12 +38,13 @@ fi
   --hidden-import "tmh.web.server" \
   --hidden-import "tmh.web.page" \
   --hidden-import "tmh.console_client" \
+  --hidden-import "tmh.console_tui" \
+  --hidden-import "tmh.demo_malware" \
   --hidden-import "matplotlib.backends.backend_agg" \
   --exclude-module pytest \
   --exclude-module mypy \
   --exclude-module ruff \
   --exclude-module pip_audit \
-  --exclude-module scapy \
   main.py
 
 chmod 755 dist/tmh

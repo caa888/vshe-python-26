@@ -24,7 +24,7 @@
 | pytest / pytest-cov / coverage / pluggy / iniconfig / Pygments (dev) | MIT / MIT / Apache-2.0 / MIT / MIT / BSD-2-Clause | Тестирование и покрытие |
 | ruff / mypy / mypy_extensions / pathspec (dev) | MIT / MIT / MIT / MPL-2.0 | Линтинг, форматирование и статическая типизация |
 | pip-audit / CacheControl / cyclonedx-python-lib / boolean.py / license-expression / packageurl-python / pip-api / pip-requirements-parser / platformdirs / py-serializable / rich / markdown-it-py / mdurl / sortedcontainers / tomli / tomli-w / defusedxml / filelock / attrs / aiohttp / yarl / multidict / frozenlist / aiosignal / propcache / msgpack (dev) | Apache-2.0 / BSD / MIT / BSD-3-Clause и др. | Аудит зависимостей и безопасный разбор XML в тестах |
-| scapy (dev) | GPL-2.0 | Генерация синтетических PCAP/PCAPNG фикстур (не входит в runtime-образ) |
+| scapy | GPL-2.0 | Генерация синтетических PCAP/PCAPNG фикстур и демонстрационного образца (`--demo-malware`) |
 | pyinstaller / pyinstaller-hooks-contrib / altgraph / setuptools (build) | GPL-2.0-or-later с bootloader exception / MIT / MIT / MIT | Сборка опционального однофайлового бинарника `dist/tmh` |
 
 ## Системные компоненты в Docker
