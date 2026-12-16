@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import logging
 from dataclasses import dataclass
 
@@ -60,20 +61,35 @@ class TelegramNotifier:
         state = risk.assessment_state.value if risk else "unknown"
         score = risk.score if risk else 0
         shown_ioc = finding.ioc.value if self.allow_sensitive else defang(finding.ioc.value)
+        has_local = bool(finding.alert_count or finding.anomaly_count)
+        title = (
+            "TMH: предупреждение по наблюдаемому IOC"
+            if has_local
+            else "TMH: результат проверки репутации IOC (не инцидент)"
+        )
         lines = [
-            f"TMH Case: {case_id}",
-            f"IOC: {finding.ioc.type.value} {shown_ioc}",
+            title,
+            f"Case: {case_id}",
+            f"IOC: {finding.ioc.type.value} {shown_ioc} (origin={finding.ioc.origin.value})",
             f"Risk: {level} ({score}/100), state={state}",
-            f"Основание: {finding.alert_count} alert, {finding.anomaly_count} аномалий; "
-            f"полнота scoring {risk.coverage.scoring_informative}/{risk.coverage.scoring_applicable}"
-            if risk
-            else "Нет оценки",
         ]
+        if risk:
+            lines.append(
+                f"Локально: {finding.alert_count} alert, {finding.anomaly_count} аномалий; "
+                f"scoring {risk.coverage.scoring_informative}/{risk.coverage.scoring_applicable}"
+            )
+        verdicts = [
+            f"{p.provider}={p.verdict.value}"
+            for p in finding.provider_results
+            if p.status.value in {"ok", "not_found"}
+        ]
+        if verdicts:
+            lines.append("TI: " + ", ".join(verdicts[:6]))
         if state != "complete":
             lines.append(
                 "ВНИМАНИЕ: оценка предварительная/недостаточная — требуется проверка аналитиком."
             )
-        text = "\n".join(lines)
+        text = "\n".join(lines)[:4000]
         try:
             response = self.transport.request(
                 "POST",
@@ -96,8 +112,14 @@ class TelegramNotifier:
         if response.status_code == 429:
             return NotificationResult(status="failed", simulated=False, error_code="rate_limited")
         if response.status_code != 200:
+            description = _telegram_error_description(response.body, self.bot_token)
+            self.logger.warning(
+                "telegram_api_error status=%s detail=%s", response.status_code, description
+            )
             return NotificationResult(
-                status="failed", simulated=False, error_code=f"http_{response.status_code}"
+                status="failed",
+                simulated=False,
+                error_code=f"http_{response.status_code}: {description}"[:200],
             )
         try:
             payload = response.json()
@@ -114,3 +136,16 @@ class TelegramNotifier:
             simulated=False,
             message_id=message_id if isinstance(message_id, int) else None,
         )
+
+
+def _telegram_error_description(body: bytes, token: str) -> str:
+    try:
+        data = json.loads(body.decode("utf-8", errors="replace"))
+        raw = (
+            str(data.get("description") or "unknown_error")
+            if isinstance(data, dict)
+            else "unknown_error"
+        )
+    except ValueError:
+        raw = "non_json_error_response"
+    return raw.replace(token, "***") if token else raw

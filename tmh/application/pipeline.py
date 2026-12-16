@@ -145,6 +145,7 @@ def run_pipeline(
     deep: bool = False,
     related_pass: bool = False,
     notify: bool = False,
+    notify_all: bool = False,
     now: datetime | None = None,
     logger: logging.Logger | None = None,
 ) -> CaseResult:
@@ -425,6 +426,7 @@ def run_pipeline(
             planned_at=run_now,
             simulate_blocking=settings.section("response")["simulate_blocking"],
             notify_allowed=notify and settings.section("response")["telegram_enabled"],
+            notify_all=notify_all or bool(settings.section("response").get("notify_all", False)),
         )
         for idx, action in enumerate(finding.actions):
             if action.type.value == "notify":

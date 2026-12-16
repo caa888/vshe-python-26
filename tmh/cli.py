@@ -235,6 +235,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Разрешить уведомления Telegram (только LIVE при настройке)",
     )
+    parser.add_argument(
+        "--notify-all",
+        action="store_true",
+        help="Отправлять уведомления Telegram для всех уровней риска (включая low/medium)",
+    )
     parser.add_argument("--geoip-city", help="Путь к локальной GeoLite2-City.mmdb")
     parser.add_argument("--geoip-country", help="Путь к локальной GeoLite2-Country.mmdb")
     parser.add_argument("--geoip-asn", help="Путь к локальной GeoLite2-ASN.mmdb")
@@ -514,7 +519,8 @@ def _run_analysis_in_workdir(
             deep=args.deep or args.full,
             related_pass=args.related_pass
             or bool(settings.section("enrichment").get("related_pass", False)),
-            notify=args.notify,
+            notify=args.notify or args.notify_all,
+            notify_all=args.notify_all,
             now=datetime(2026, 12, 12, 12, 0, tzinfo=UTC) if selected_mode == Mode.DEMO else None,
             logger=logger,
         )
@@ -558,6 +564,27 @@ def _run_analysis_in_workdir(
             len(case.findings),
             case.report_dict["risk_model"],
         )
+        if args.notify or args.notify_all:
+            notify_actions = [
+                a for f in case.findings for a in f.actions if a.type.value == "notify"
+            ]
+            sent = sum(1 for a in notify_actions if a.notification_status == "sent")
+            simulated = sum(1 for a in notify_actions if a.simulated)
+            failed = [a for a in notify_actions if a.status.value == "failed"]
+            skipped = [a for a in notify_actions if a.notification_status.startswith("skipped")]
+            logger.info(
+                "telegram_summary sent=%d simulated=%d skipped=%d failed=%d",
+                sent,
+                simulated,
+                len(skipped),
+                len(failed),
+            )
+            for action in [*failed, *skipped]:
+                logger.warning(
+                    "telegram_not_sent status=%s reason=%s",
+                    action.notification_status,
+                    action.reason,
+                )
     except OSError as exc:
         logger.error("report_write_failed %s", exc)
         return 3
@@ -593,8 +620,10 @@ def _build_cli_overrides(args: argparse.Namespace) -> dict[str, Any]:
         overrides.setdefault("output", {})["format"] = args.format
     if args.log_level:
         overrides.setdefault("output", {})["log_level"] = args.log_level
-    if args.notify:
+    if args.notify or args.notify_all:
         overrides.setdefault("response", {})["telegram_enabled"] = True
+    if args.notify_all:
+        overrides.setdefault("response", {})["notify_all"] = True
     if args.allow_full_urls:
         overrides.setdefault("privacy", {})["allow_full_urls"] = True
     if args.deny_file_hashes:

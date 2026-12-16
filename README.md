@@ -222,7 +222,7 @@ python main.py --offline --logs workspace/input/eve.json \
   --zeek-dir examples/zeek --inventory examples/inventory.json
 ```
 
-Основные флаги: `--config`, `--workdir`, `--output`, `--profile` / `--no-profile`, `--inventory`, `--zeek-dir`, `--window-minutes`, `--dns-threshold`, пороги риска, `--risk-model`, `--max-indicators`, `--providers`, `--deep`, `--related-pass`, `--topology`, `--timeline`, `--timelapse`, `--geo`, `--full`, `--interactive`, `--allow-manual-file`, `--allow-full-urls`, `--allow-file-hashes` / `--deny-file-hashes`, `--notify`, `--log-level`, `--version`.
+Основные флаги: `--config`, `--workdir`, `--output`, `--profile` / `--no-profile`, `--inventory`, `--zeek-dir`, `--window-minutes`, `--dns-threshold`, пороги риска, `--risk-model`, `--max-indicators`, `--providers`, `--deep`, `--related-pass`, `--topology`, `--timeline`, `--timelapse`, `--geo`, `--full`, `--interactive`, `--allow-manual-file`, `--allow-full-urls`, `--allow-file-hashes` / `--deny-file-hashes`, `--notify` / `--notify-all`, `--log-level`, `--version`.
 
 Флаг `--related-pass` включает второй, конечный проход по связанным IOC, полученным в ответах обогащения. Флаги `--deep` / `--full` увеличивают число получаемых связей, но `--related-pass` может сработать и без них, если провайдер вернул связи в базовом ответе. Повторный проход выполняется только в режиме `LIVE`, проверяет ту же политику, allowlist и бюджет, ограничен параметром `enrichment.related_pass_limit` (по умолчанию 20) и добавляет находки с origin `related`. Дубли не создаются: совпадения с уже существующими находками объединяются. Подробности и счётчики `enrichment.related_pass` — в [гайде по отчёту](docs/report-guide.md).
 
@@ -303,6 +303,12 @@ Risk Score — приоритет для аналитика, а не вероя�
 Отключённые и неприменимые источники (в том числе `U` без `--allow-full-urls` и `H` для не-хешей или без разрешения хешей) не входят в знаменатель `complete` и не перенормируют балл при отказе API.
 
 **Реагирование (имитация):** `low` — запись в журнал и отчёт; `medium` — предупреждение в консоли; `high` — предупреждение + уведомление Telegram (если разрешено `--notify`); `critical` — имитация блокировки/карантина + уведомление.
+
+**Правила отправки в Telegram (только LIVE при `--notify` и заполненных `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID`):**
+- При `high` и `critical` уведомление отправляется всегда, если передан `--notify`.
+- Для ручных (`--ioc`) и связанных (`related`) IOC при `--notify` отправляется **уведомление о результате проверки репутации** (даже при `low`/`medium`, с явной пометкой, что это не инцидент).
+- Для наблюдаемых в логах IOC с уровнем `low`/`medium` уведомление по умолчанию пропускается с явной записью `skipped_below_threshold` в отчёте; флаг `--notify-all` включает отправку для всех уровней.
+- При `insufficient` отправка пропускается (`skipped_insufficient_data`). Любая ошибка Telegram API (например, `chat not found` или блокировка бота) сохраняется в `report.json` с описанием причины.
 
 ## Что получится на DEMO
 

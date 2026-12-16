@@ -1,4 +1,4 @@
-WEB_PAGE_HTML = """<!DOCTYPE html>
+WEB_PAGE_HTML = r"""<!DOCTYPE html>
 <html lang="ru" data-theme="dark">
 <head>
   <meta charset="utf-8">
@@ -222,6 +222,35 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
     .progress span { display: block; width: 8%; height: 100%; border-radius: inherit; background: var(--accent); transition: width .3s ease; }
     .progress.failed span { background: var(--err); }
     #run-result { margin-top: 14px; padding: 12px; border-radius: 8px; background: var(--panel-alt); border: 1px solid var(--border); }
+    .tg-badge { display: inline-block; margin-top: 6px; padding: 4px 10px; border-radius: 999px; font-size: 0.82rem; border: 1px solid var(--border); }
+    .tg-badge.ok { color: var(--ok); border-color: var(--ok); }
+    .tg-badge.warn { color: var(--warn); border-color: var(--warn); }
+    .tg-badge.err { color: var(--err); border-color: var(--err); }
+    .dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 16px; margin: 14px 0; }
+    .dash-box { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+    .dash-box h3 { margin: 0 0 10px; font-size: 0.95rem; }
+    .bar-row { display: grid; grid-template-columns: 5.2rem 1fr 2.2rem; align-items: center; gap: 8px; margin: 6px 0; font-size: 0.85rem; }
+    .bar-track { height: 12px; border-radius: 6px; background: var(--panel); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 6px; min-width: 2px; transition: width .35s ease; }
+    .lvl-critical { background: #d64545; }
+    .lvl-high { background: #e67e22; }
+    .lvl-medium { background: #d4a017; }
+    .lvl-low { background: #2e9e5b; }
+    .lvl-related { background: #9b59b6; }
+    .matrix { display: grid; gap: 4px; font-size: 0.78rem; }
+    .matrix-row { display: grid; grid-template-columns: 7.5rem repeat(4, 1fr); gap: 4px; align-items: center; }
+    .matrix-cell { padding: 4px 6px; border-radius: 5px; text-align: center; background: var(--panel); border: 1px solid var(--border); }
+    .matrix-cell.ok { color: var(--ok); border-color: var(--ok); }
+    .matrix-cell.warn { color: var(--warn); border-color: var(--warn); }
+    .matrix-cell.err { color: var(--err); border-color: var(--err); }
+    .matrix-cell.muted { color: var(--muted); }
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+    .filter-bar input, .filter-bar select { max-width: 16rem; }
+    tr.ioc-row { cursor: pointer; }
+    tr.ioc-row:hover { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+    tr.ioc-detail td { background: var(--panel-alt); font-size: 0.85rem; }
+    .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 12px; }
+    .pill { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 0.75rem; border: 1px solid var(--border); margin: 1px 3px 1px 0; }
     @media (prefers-reduced-motion: reduce) {
       #matrix-canvas { opacity: 0.16; }
       .progress span { transition: none; }
@@ -271,6 +300,7 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
     <div id="run-result" hidden></div>
     <div class="overlay-actions">
       <button type="button" class="secondary" id="btn-open-report" hidden>Открыть отчёт</button>
+      <button type="button" class="secondary" id="btn-show-dashboard" hidden>Дашборд</button>
       <button type="button" id="btn-close-run" disabled>Закрыть</button>
     </div>
   </div>
@@ -321,6 +351,7 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
         <label><input type="checkbox" id="opt-urls"> Передавать полный URL</label>
         <label><input type="checkbox" id="opt-hashes" checked> Передавать хеши файлов <span class="muted">(включено; снятие — запрет)</span></label>
         <label><input type="checkbox" id="opt-notify"> Telegram (только LIVE)</label>
+        <label><input type="checkbox" id="opt-notify-all"> Telegram для всех уровней (--notify-all)</label>
       </div>
       <label for="run-model">Модель риска</label>
       <select id="run-model">
@@ -336,6 +367,46 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
       </div>
     </section>
   </div>
+
+  <section class="card" id="dashboard-card" hidden>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <h2 style="margin:0">Дашборд результатов</h2>
+      <button type="button" class="secondary" id="btn-close-dashboard">Скрыть</button>
+    </div>
+    <p class="muted" id="dash-meta"></p>
+    <div class="dash-grid">
+      <div class="dash-box">
+        <h3>Уровни риска</h3>
+        <div id="dash-risk"></div>
+        <div id="dash-states" style="margin-top:10px"></div>
+      </div>
+      <div class="dash-box">
+        <h3>Топ-5 IOC по наблюдениям</h3>
+        <div id="dash-top"></div>
+      </div>
+      <div class="dash-box">
+        <h3>Матрица провайдеров</h3>
+        <div id="dash-providers"></div>
+      </div>
+    </div>
+    <div class="filter-bar">
+      <input type="text" id="dash-search" placeholder="Поиск по IOC (IP, домен, хеш)">
+      <select id="dash-level">
+        <option value="">Все уровни</option>
+        <option value="critical">critical</option>
+        <option value="high">high</option>
+        <option value="medium">medium</option>
+        <option value="low">low</option>
+      </select>
+      <span class="muted" id="dash-count"></span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>IOC</th><th>Origin</th><th>Alerts</th><th>Аномалии</th><th>Score</th><th>Уровень</th><th>Состояние</th><th>Полнота</th><th>Telegram</th></tr></thead>
+        <tbody id="dash-iocs"></tbody>
+      </table>
+    </div>
+  </section>
 
   <section class="card">
     <h2>Задачи</h2>
@@ -506,9 +577,30 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
     progress.firstElementChild.style.width = kind === "running" || kind === "queued" ? "18%" : "100%";
   }
 
+  var lastSummaryUrl = "";
+
+  function telegramSummaryText(notifications) {
+    if (!notifications || !Object.keys(notifications).length) return null;
+    var parts = [];
+    var cls = "ok";
+    if (notifications.sent) parts.push("отправлено: " + notifications.sent);
+    if (notifications.failed) { parts.push("ошибок: " + notifications.failed); cls = "err"; }
+    Object.keys(notifications).forEach(function (k) {
+      if (k.indexOf("skipped") === 0 || k === "disabled") {
+        parts.push("пропущено: " + notifications[k]);
+        if (cls === "ok") cls = "warn";
+      }
+    });
+    if (notifications.simulated_demo_offline) parts.push("имитация: " + notifications.simulated_demo_offline);
+    return { text: "Telegram — " + parts.join(", "), cls: cls };
+  }
+
   function showRunOverlay(jobId) {
     activeJobId = jobId;
     jobFailures = 0;
+    lastSummaryUrl = "";
+    document.getElementById("btn-show-dashboard").hidden = true;
+    document.getElementById("run-result").hidden = true;
     runOverlay.hidden = false;
     document.body.classList.add("run-open");
     setRunState("running", "Анализ выполняется", "Инициализация…");
@@ -532,26 +624,35 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
         clearInterval(jobPollTimer);
         jobPollTimer = 0;
         activeJobId = null;
+        lastSummaryUrl = job.summary_url || "";
         if (job.status === "completed") {
           setRunState("completed", "Задача завершена", job.message || "Отчёт сформирован");
           var result = document.getElementById("run-result");
           result.hidden = false;
-          result.textContent = job.report_url ? "Готово. Отчёт готов к открытию." : "Готово.";
-          document.getElementById("btn-open-report").hidden = false;
+          while (result.firstChild) result.removeChild(result.firstChild);
+          result.appendChild(el("div", {}, job.report_url ? "Готово. Отчёт готов к открытию или просмотру на дашборде." : "Готово."));
+          var tg = telegramSummaryText(job.notifications);
+          if (tg) result.appendChild(el("span", {"class": "tg-badge " + tg.cls}, tg.text));
+          document.getElementById("btn-open-report").hidden = !job.report_url;
           document.getElementById("btn-open-report").href = job.report_url || "#";
+          document.getElementById("btn-show-dashboard").hidden = !lastSummaryUrl;
+          if (lastSummaryUrl) loadDashboard(lastSummaryUrl, false);
         } else {
           setRunState("failed", "Задача завершилась с ошибкой", job.message || "См. лог задачи");
           var errorResult = document.getElementById("run-result");
           errorResult.hidden = false;
-          errorResult.textContent = "Подробности — в логе задачи. Отчёт не сформирован.";
+          errorResult.textContent = job.log_url ? "Подробности — по ссылке [лог] в списке задач." : "Отчёт не сформирован.";
           document.getElementById("btn-open-report").hidden = true;
+          document.getElementById("btn-show-dashboard").hidden = true;
         }
         document.getElementById("btn-close-run").disabled = false;
         return;
       }
-      document.getElementById("run-status").textContent =
-        job.status === "queued" ? "Ожидание запуска…" : "Анализ выполняется…";
-      document.getElementById("run-status").textContent += " · " + job.id;
+      var stageText = job.status === "queued" ? "Ожидание запуска…" : (job.stage || "Анализ выполняется…");
+      document.getElementById("run-status").textContent = stageText + " · " + job.id;
+      if (typeof job.progress === "number") {
+        document.getElementById("run-progress").firstElementChild.style.width = Math.max(8, job.progress) + "%";
+      }
     } catch (error) {
       jobFailures += 1;
       if (jobFailures >= 5) {
@@ -635,6 +736,15 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
           var a = el("a", {href: j.report_url, target: "_blank", rel: "noopener"}, "Открыть HTML");
           tdLink.appendChild(a);
         } else { tdLink.textContent = "—"; }
+        var jtg = telegramSummaryText(j.notifications);
+        if (jtg) {
+          tdLink.appendChild(el("div", {}, el("span", {"class": "tg-badge " + jtg.cls}, jtg.text)));
+        }
+        if (j.summary_url) {
+          var dBtn = el("button", {"class": "secondary", type: "button", style: "min-height:30px;padding:3px 10px;margin-top:4px"}, "Дашборд");
+          dBtn.addEventListener("click", function () { loadDashboard(j.summary_url, true); });
+          tdLink.appendChild(dBtn);
+        }
         tr.appendChild(tdLink);
         tbody.appendChild(tr);
       });
@@ -656,6 +766,11 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
         tr.appendChild(el("td", {}, String(r.iocs)));
         tr.appendChild(el("td", {}, r.risk_model));
         var td = el("td");
+        var dashBtn = el("button", {"class": "secondary", type: "button", style: "min-height:30px;padding:3px 10px;margin-right:8px"}, "Дашборд");
+        dashBtn.addEventListener("click", function () {
+          loadDashboard("/api/report-summary?path=" + encodeURIComponent(r.base_url.replace(/^\/reports\//, "") + "/report.json"), true);
+        });
+        td.appendChild(dashBtn);
         ["report.html", "report.csv", "report.json", "manifest.json"].forEach(function (name, idx) {
           if (idx) td.appendChild(document.createTextNode(" · "));
           td.appendChild(el("a", {href: r.base_url + "/" + name, target: "_blank", rel: "noopener"}, name));
@@ -681,6 +796,159 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
       ev.target.value = "";
       loadFiles();
     }).catch(function (e) { notice("Ошибка загрузки: " + e.message, true); });
+  });
+
+  var dashboardData = null;
+
+  function barRow(label, value, max, cls) {
+    var row = el("div", {"class": "bar-row"});
+    row.appendChild(el("span", {}, label));
+    var track = el("div", {"class": "bar-track"});
+    var fill = el("div", {"class": "bar-fill " + cls});
+    fill.style.width = (max > 0 ? Math.max(2, Math.round(value / max * 100)) : 0) + "%";
+    track.appendChild(fill);
+    row.appendChild(track);
+    row.appendChild(el("strong", {}, String(value)));
+    return row;
+  }
+
+  function renderDashboard() {
+    if (!dashboardData) return;
+    var d = dashboardData;
+    document.getElementById("dash-meta").textContent =
+      "Кейс " + d.case_id + " · режим " + d.mode + " · модель " + d.risk_model +
+      " · окно " + ((d.time_range && d.time_range.risk_window_start) || "—");
+    var riskBox = document.getElementById("dash-risk");
+    while (riskBox.firstChild) riskBox.removeChild(riskBox.firstChild);
+    var levels = ["critical", "high", "medium", "low"];
+    var maxLvl = Math.max(1, levels.reduce(function (m, k) { return Math.max(m, d.risk_levels[k] || 0); }, 0));
+    levels.forEach(function (k) { riskBox.appendChild(barRow(k, d.risk_levels[k] || 0, maxLvl, "lvl-" + k)); });
+    var stBox = document.getElementById("dash-states");
+    while (stBox.firstChild) stBox.removeChild(stBox.firstChild);
+    Object.keys(d.states || {}).forEach(function (k) {
+      stBox.appendChild(el("span", {"class": "pill"}, k + ": " + d.states[k]));
+    });
+
+    var topBox = document.getElementById("dash-top");
+    while (topBox.firstChild) topBox.removeChild(topBox.firstChild);
+    if (!d.top_iocs.length) topBox.appendChild(el("span", {"class": "muted"}, "Нет наблюдений"));
+    var maxObs = Math.max(1, d.top_iocs.reduce(function (m, x) { return Math.max(m, x.observations); }, 0));
+    d.top_iocs.forEach(function (x) {
+      topBox.appendChild(barRow(x.ioc_id.split(":").slice(1).join(":").slice(0, 18), x.observations, maxObs, "lvl-" + x.level));
+    });
+
+    var provBox = document.getElementById("dash-providers");
+    while (provBox.firstChild) provBox.removeChild(provBox.firstChild);
+    var statuses = ["ok", "not_found", "missing_key", "policy_skipped"];
+    var head = el("div", {"class": "matrix-row muted"});
+    head.appendChild(el("span", {}, "Провайдер"));
+    ["ok", "не найден", "нет ключа", "политика"].forEach(function (h) { head.appendChild(el("span", {style: "text-align:center"}, h)); });
+    provBox.appendChild(head);
+    Object.keys(d.provider_matrix || {}).forEach(function (pname) {
+      var row = el("div", {"class": "matrix-row"});
+      row.appendChild(el("span", {}, pname));
+      statuses.forEach(function (st) {
+        var cnt = (d.provider_matrix[pname] && d.provider_matrix[pname][st]) || 0;
+        var cls = st === "ok" ? "ok" : (st === "not_found" ? "muted" : "warn");
+        row.appendChild(el("div", {"class": "matrix-cell " + (cnt ? cls : "muted")}, String(cnt)));
+      });
+      provBox.appendChild(row);
+    });
+    renderIocRows();
+  }
+
+  function tgCell(notifications) {
+    if (!notifications || !notifications.length) return el("span", {"class": "muted"}, "—");
+    var n = notifications[0];
+    var st = n.notification_status || n.status;
+    var cls = st === "sent" ? "ok" : (st.indexOf("failed") === 0 || st === "failed" ? "err" : "warn");
+    var label = st === "sent" ? "отправлено" : (st === "skipped_below_threshold" ? "пропущено (low/medium)" : (st === "skipped_insufficient_data" ? "пропущено (insufficient)" : st));
+    var span = el("span", {"class": "pill", style: "color:var(--" + (cls === "ok" ? "ok" : cls === "err" ? "err" : "warn") + ")"}, label);
+    if (n.reason) span.title = n.reason;
+    return span;
+  }
+
+  function renderIocRows() {
+    if (!dashboardData) return;
+    var q = document.getElementById("dash-search").value.trim().toLowerCase();
+    var lv = document.getElementById("dash-level").value;
+    var tbody = document.getElementById("dash-iocs");
+    while (tbody.firstChild) tbody.removeChild(tbody.firstChild);
+    var shown = 0;
+    dashboardData.findings.forEach(function (f) {
+      if (lv && f.level !== lv) return;
+      if (q && f.ioc_id.toLowerCase().indexOf(q) === -1) return;
+      shown++;
+      var tr = el("tr", {"class": "ioc-row", tabindex: "0"});
+      tr.appendChild(el("td", {}, f.ioc_id.replace(/\./g, "[.]")));
+      tr.appendChild(el("td", {}, f.origin));
+      tr.appendChild(el("td", {}, String(f.alerts)));
+      tr.appendChild(el("td", {}, String(f.anomalies)));
+      tr.appendChild(el("td", {}, el("span", {"class": "pill lvl-" + f.level, style: "color:#fff"}, String(f.score))));
+      tr.appendChild(el("td", {}, f.level));
+      tr.appendChild(el("td", {}, f.state));
+      tr.appendChild(el("td", {}, f.scoring));
+      tr.appendChild(el("td", {}, tgCell(f.notifications)));
+      var detailTr = el("tr", {"class": "ioc-detail", hidden: ""});
+      var detailTd = el("td", {colspan: "9"});
+      var grid = el("div", {"class": "detail-grid"});
+      var pBox = el("div");
+      pBox.appendChild(el("strong", {}, "Провайдеры"));
+      var ul = el("ul");
+      f.providers.forEach(function (p) {
+        ul.appendChild(el("li", {}, p.provider + ": " + p.status + " / " + p.verdict + " (" + p.directness + ")"));
+      });
+      pBox.appendChild(ul);
+      grid.appendChild(pBox);
+      var cBox = el("div");
+      cBox.appendChild(el("strong", {}, "Вклад в риск"));
+      var cul = el("ul");
+      Object.keys(f.contributions || {}).forEach(function (k) {
+        cul.appendChild(el("li", {}, k + ": +" + f.contributions[k]));
+      });
+      cBox.appendChild(cul);
+      grid.appendChild(cBox);
+      var nBox = el("div");
+      nBox.appendChild(el("strong", {}, "Telegram"));
+      if (!f.notifications.length) nBox.appendChild(el("p", {"class": "muted"}, "Уведомление не запрашивалось (--notify)"));
+      f.notifications.forEach(function (n) {
+        nBox.appendChild(el("p", {}, (n.notification_status || n.status) + " — " + n.reason));
+      });
+      grid.appendChild(nBox);
+      detailTd.appendChild(grid);
+      detailTr.appendChild(detailTd);
+      function toggle() { detailTr.hidden = !detailTr.hidden; }
+      tr.addEventListener("click", toggle);
+      tr.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggle(); } });
+      tbody.appendChild(tr);
+      tbody.appendChild(detailTr);
+    });
+    document.getElementById("dash-count").textContent = "Показано IOC: " + shown + " из " + dashboardData.findings.length + " (нажмите на строку для деталей)";
+  }
+
+  async function loadDashboard(summaryUrl, scrollTo) {
+    try {
+      var data = await api(summaryUrl);
+      dashboardData = data;
+      renderDashboard();
+      var card = document.getElementById("dashboard-card");
+      card.hidden = false;
+      if (scrollTo) card.scrollIntoView({behavior: "smooth", block: "start"});
+    } catch (e) {
+      notice("Не удалось загрузить дашборд: " + e.message, true);
+    }
+  }
+
+  document.getElementById("dash-search").addEventListener("input", renderIocRows);
+  document.getElementById("dash-level").addEventListener("change", renderIocRows);
+  document.getElementById("btn-close-dashboard").addEventListener("click", function () {
+    document.getElementById("dashboard-card").hidden = true;
+  });
+  document.getElementById("btn-show-dashboard").addEventListener("click", function () {
+    document.getElementById("run-overlay").hidden = true;
+    document.body.classList.remove("run-open");
+    stopMatrix();
+    if (lastSummaryUrl) loadDashboard(lastSummaryUrl, true);
   });
 
   document.getElementById("btn-open-report").addEventListener("click", function () {
@@ -718,6 +986,7 @@ WEB_PAGE_HTML = """<!DOCTYPE html>
       allow_full_urls: document.getElementById("opt-urls").checked,
       allow_file_hashes: document.getElementById("opt-hashes").checked,
       notify: document.getElementById("opt-notify").checked,
+      notify_all: document.getElementById("opt-notify-all").checked,
       risk_model: document.getElementById("run-model").value
     });
   });

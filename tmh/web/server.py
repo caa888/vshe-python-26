@@ -54,25 +54,52 @@ class WebJob:
     log_url: str | None = None
     return_code: int | None = None
     warnings: list[str] = field(default_factory=list)
+    stage: str = "Чтение входов"
+    progress: int = 5
+    enriched: int = 0
+    notifications: dict[str, int] = field(default_factory=dict)
+    summary_url: str | None = None
 
 
 class _JobLogCapture(logging.Handler):
-    def __init__(self, thread_id: int) -> None:
-        super().__init__(level=logging.WARNING)
+    def __init__(self, thread_id: int, job: WebJob, lock: threading.Lock) -> None:
+        super().__init__(level=logging.INFO)
         self.thread_id = thread_id
+        self.job = job
+        self.job_lock = lock
         self.records: list[str] = []
         self.redactor = SecretRedactor()
 
     def emit(self, record: logging.LogRecord) -> None:
-        if record.thread != self.thread_id or record.levelno < logging.WARNING:
+        if record.thread != self.thread_id:
             return
         try:
             msg = self.redactor.redact(record.getMessage())
         except Exception:  # noqa: BLE001 - защита обработчика логов от сбоя форматирования
             msg = "<ошибка форматирования лога>"
-        self.records.append(msg)
-        if len(self.records) > 50:
-            self.records.pop(0)
+        if record.levelno >= logging.WARNING:
+            self.records.append(msg)
+            if len(self.records) > 50:
+                self.records.pop(0)
+            if msg.startswith("telegram_not_sent"):
+                with self.job_lock:
+                    self.job.warnings.append(msg)
+            return
+        with self.job_lock:
+            if msg.startswith("detection_complete"):
+                m = re.search(r"candidates=(\d+)", msg)
+                count = m.group(1) if m else "0"
+                self.job.stage = f"Локальная детекция: {count} кандидатов"
+                self.job.progress = max(self.job.progress, 25)
+            elif msg.startswith("enrichment_ioc"):
+                self.job.enriched += 1
+                ioc_match = re.search(r"ioc=(\S+)", msg)
+                ioc_label = ioc_match.group(1) if ioc_match else ""
+                self.job.stage = f"TI-обогащение: {self.job.enriched} IOC ({ioc_label})"
+                self.job.progress = min(85, max(self.job.progress, 30 + self.job.enriched * 5))
+            elif msg.startswith("report_written"):
+                self.job.stage = "Запись отчётов и графиков"
+                self.job.progress = max(self.job.progress, 95)
 
 
 @dataclass
@@ -111,8 +138,10 @@ class JobManager:
         with self.lock:
             job.status = "running"
             job.started_at = time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())
-        capture = _JobLogCapture(threading.get_ident())
+        capture = _JobLogCapture(threading.get_ident(), job, self.lock)
         root_logger = logging.getLogger()
+        was_level = root_logger.level
+        root_logger.setLevel(min(was_level, logging.INFO))
         root_logger.addHandler(capture)
         try:
             args = build_parser().parse_args(argv)
@@ -121,17 +150,35 @@ class JobManager:
             def on_complete(_case: Any, out_dir: Path, manifest: dict[str, Any]) -> None:
                 rel = out_dir.resolve().relative_to((workdir / "workspace" / "reports").resolve())
                 captured["report_url"] = f"/reports/{rel.as_posix()}/report.html"
+                captured["summary_url"] = f"/api/report-summary?path={rel.as_posix()}/report.json"
                 captured["manifest_status"] = manifest.get("status")
+                report_file = out_dir / "report.json"
+                if report_file.is_file():
+                    try:
+                        report_data = json.loads(report_file.read_text(encoding="utf-8"))
+                        for finding in report_data.get("findings", []):
+                            for action in finding.get("actions", []):
+                                if action.get("type") == "notify":
+                                    nstatus = str(action.get("notification_status") or "unknown")
+                                    with self.lock:
+                                        job.notifications[nstatus] = (
+                                            job.notifications.get(nstatus, 0) + 1
+                                        )
+                    except (OSError, ValueError):
+                        pass
 
             rc = run_analysis(args, on_complete=on_complete)
             log_rel = _persist_job_log(workdir, job.id, capture.records)
             with self.lock:
                 job.return_code = rc
                 job.report_url = captured.get("report_url")
+                job.summary_url = captured.get("summary_url")
                 job.log_url = f"/reports/{log_rel}" if log_rel else None
                 job.finished_at = time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())
                 if rc == 0:
                     job.status = "completed"
+                    job.progress = 100
+                    job.stage = "Завершено"
                     suffix = f"; {'; '.join(job.warnings)}" if job.warnings else ""
                     job.message = (
                         f"Отчёт сформирован ({captured.get('manifest_status', 'ok')}){suffix}"
@@ -162,6 +209,7 @@ class JobManager:
                 job.finished_at = time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())
         finally:
             root_logger.removeHandler(capture)
+            root_logger.setLevel(was_level)
 
     def to_list(self) -> list[dict[str, Any]]:
         with self.lock:
@@ -176,6 +224,10 @@ class JobManager:
                     "message": j.message,
                     "report_url": j.report_url,
                     "log_url": j.log_url,
+                    "stage": j.stage,
+                    "progress": j.progress,
+                    "notifications": dict(j.notifications),
+                    "summary_url": j.summary_url,
                     "return_code": j.return_code,
                 }
                 for j in self.jobs.values()
@@ -220,6 +272,8 @@ def _build_argv(job: WebJob, payload: dict[str, Any], workdir: Path) -> list[str
         argv.append("--deny-file-hashes")
     if payload.get("notify") and job.mode == "live":
         argv.append("--notify")
+    if payload.get("notify_all") and job.mode == "live":
+        argv.append("--notify-all")
     argv.extend(["--workdir", str(workdir.resolve())])
 
     files = _safe_input_files(workdir, payload.get("files"))
@@ -315,6 +369,87 @@ def _list_reports(workdir: Path) -> list[dict[str, Any]]:
         except (OSError, ValueError):
             continue
     return result
+
+
+def _report_summary(workdir: Path, relative_json: str) -> dict[str, Any] | None:
+    if not relative_json.endswith("/report.json"):
+        return None
+    target = _safe_report_path(workdir, f"/reports/{relative_json}")
+    if target is None:
+        return None
+    try:
+        report = json.loads(target.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    findings = report.get("findings", [])
+    risk_levels = {"critical": 0, "high": 0, "medium": 0, "low": 0}
+    states: dict[str, int] = {}
+    provider_matrix: dict[str, dict[str, int]] = {}
+    items: list[dict[str, Any]] = []
+    for f in findings:
+        risk = f.get("risk") or {}
+        level = str(risk.get("level") or "low")
+        state = str(risk.get("assessment_state") or "insufficient")
+        if level in risk_levels:
+            risk_levels[level] += 1
+        states[state] = states.get(state, 0) + 1
+        providers = []
+        for p in f.get("providers", []):
+            pname = str(p.get("provider", ""))
+            pstatus = str(p.get("status", ""))
+            bucket = provider_matrix.setdefault(pname, {})
+            bucket[pstatus] = bucket.get(pstatus, 0) + 1
+            providers.append(
+                {
+                    "provider": pname,
+                    "status": pstatus,
+                    "verdict": p.get("verdict", "unknown"),
+                    "directness": p.get("directness", "none"),
+                }
+            )
+        notifications = [
+            {
+                "status": a.get("status"),
+                "notification_status": a.get("notification_status"),
+                "reason": a.get("reason", ""),
+            }
+            for a in f.get("actions", [])
+            if a.get("type") == "notify"
+        ]
+        items.append(
+            {
+                "ioc_id": f.get("ioc", {}).get("id", ""),
+                "type": f.get("ioc", {}).get("type", ""),
+                "origin": f.get("ioc", {}).get("origin", ""),
+                "alerts": f.get("alert_count", 0),
+                "anomalies": f.get("anomaly_count", 0),
+                "observations": f.get("alert_count", 0) + f.get("anomaly_count", 0),
+                "score": risk.get("score", 0),
+                "level": level,
+                "state": state,
+                "model": risk.get("model_version", report.get("risk_model", "")),
+                "contributions": risk.get("contributions", {}),
+                "scoring": f"{(risk.get('coverage') or {}).get('scoring_informative', 0)}/{(risk.get('coverage') or {}).get('scoring_applicable', 0)}",
+                "providers": providers,
+                "notifications": notifications,
+            }
+        )
+    items.sort(key=lambda x: (-int(x["score"]), -int(x["observations"]), str(x["ioc_id"])))
+    top = sorted(
+        [x for x in items if x["observations"] > 0],
+        key=lambda x: (-int(x["observations"]), str(x["ioc_id"])),
+    )[:5]
+    return {
+        "case_id": report.get("case_id", ""),
+        "mode": report.get("mode", ""),
+        "risk_model": report.get("risk_model", ""),
+        "time_range": report.get("time_range", {}),
+        "risk_levels": risk_levels,
+        "states": states,
+        "top_iocs": top,
+        "provider_matrix": provider_matrix,
+        "findings": items,
+    }
 
 
 def _safe_report_path(workdir: Path, url_path: str) -> Path | None:
@@ -499,6 +634,13 @@ class TMHRequestHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"jobs": self.server.manager.to_list()})
         elif path == "/api/reports":
             self._send_json(HTTPStatus.OK, {"reports": _list_reports(self.server.workdir)})
+        elif path == "/api/report-summary":
+            rel = parse_qs(parsed.query).get("path", [""])[0]
+            summary = _report_summary(self.server.workdir, rel)
+            if summary is None:
+                self._send_error_json(HTTPStatus.NOT_FOUND, "Отчёт не найден или повреждён")
+            else:
+                self._send_json(HTTPStatus.OK, summary)
         elif path == "/api/input-files":
             input_dir = self.server.workdir / "workspace" / "input"
             files = [

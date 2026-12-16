@@ -22,9 +22,11 @@ def plan_actions(
     planned_at: datetime,
     simulate_blocking: bool = True,
     notify_allowed: bool = False,
+    notify_all: bool = False,
 ) -> list[ActionResult]:
     actions: list[ActionResult] = []
     is_internal_subject = finding.ioc.origin == IOCOrigin.OBSERVED and bool(finding.event_ids)
+    is_reputation_check = finding.ioc.origin in {IOCOrigin.MANUAL, IOCOrigin.RELATED}
 
     actions.append(
         ActionResult(
@@ -49,6 +51,21 @@ def plan_actions(
                 notification_status="insufficient_data_warning",
             )
         )
+        if notify_allowed:
+            actions.append(
+                ActionResult(
+                    type=ActionType.NOTIFY,
+                    planned_at=planned_at,
+                    completed_at=None,
+                    status=ActionStatus.SKIPPED,
+                    simulated=True,
+                    reason=(
+                        "Уведомление не отправлено: недостаточно данных для оценки "
+                        "(insufficient), уровень 0/low не является подтверждённой угрозой"
+                    ),
+                    notification_status="skipped_insufficient_data",
+                )
+            )
         return actions
 
     if risk.level in {RiskLevel.MEDIUM, RiskLevel.HIGH, RiskLevel.CRITICAL}:
@@ -63,7 +80,15 @@ def plan_actions(
             )
         )
 
-    if risk.level in {RiskLevel.HIGH, RiskLevel.CRITICAL}:
+    should_notify = (
+        risk.level in {RiskLevel.HIGH, RiskLevel.CRITICAL} or notify_all or is_reputation_check
+    )
+    if should_notify:
+        kind = (
+            "Уведомление о результате проверки репутации ручного/связанного IOC"
+            if is_reputation_check and risk.level not in {RiskLevel.HIGH, RiskLevel.CRITICAL}
+            else "Уведомление о повышенном уровне риска"
+        )
         actions.append(
             ActionResult(
                 type=ActionType.NOTIFY,
@@ -72,11 +97,26 @@ def plan_actions(
                 status=ActionStatus.PLANNED if notify_allowed else ActionStatus.SKIPPED,
                 simulated=not notify_allowed,
                 reason=(
-                    "Уведомление разрешено (--notify и настройка Telegram)"
+                    f"{kind} разрешено (--notify и настройка Telegram)"
                     if notify_allowed
-                    else "Уведомление пропущено: требуется --notify и telegram_enabled=true"
+                    else f"{kind} пропущено: требуется --notify"
                 ),
                 notification_status="pending" if notify_allowed else "disabled",
+            )
+        )
+    elif notify_allowed:
+        actions.append(
+            ActionResult(
+                type=ActionType.NOTIFY,
+                planned_at=planned_at,
+                completed_at=None,
+                status=ActionStatus.SKIPPED,
+                simulated=True,
+                reason=(
+                    f"Уведомление пропущено: уровень {risk.level.value} ниже порога high "
+                    "для наблюдаемых в логах IOC (используйте --notify-all для всех уровней)"
+                ),
+                notification_status="skipped_below_threshold",
             )
         )
 

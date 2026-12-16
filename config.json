@@ -45,6 +45,7 @@
   "response": {
     "simulate_blocking": true,
     "telegram_enabled": false,
+    "notify_all": false,
     "retrospective_days": {
       "low": 1,
       "medium": 7,
