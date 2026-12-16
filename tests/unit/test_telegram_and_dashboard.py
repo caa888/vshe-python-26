@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from tmh.adapters.telegram import TelegramNotifier
 from tmh.domain.models import (
@@ -121,6 +122,55 @@ def test_telegram_api_error_description_is_surfaced() -> None:
     assert res.status == "failed"
     assert res.error_code == "http_400: Bad Request: chat not found"
     assert "secret" not in (res.error_code or "")
+
+
+def test_suricata_docker_fallback_uses_absolute_paths_and_no_network(
+    tmp_path: Path, monkeypatch: Any
+) -> None:
+    import subprocess
+
+    from tmh import demo_malware
+
+    pcap = tmp_path / "probe.pcap"
+    pcap.write_bytes(b"pcap")
+    rules = tmp_path / "local.rules"
+    rules.write_text("alert ip any any -> any any (sid:1;)")
+    outdir = tmp_path / "out"
+    outdir.mkdir()
+    (outdir / "eve.json").write_text(
+        json.dumps(
+            {
+                "event_type": "alert",
+                "alert": {"signature": "demo", "severity": 1},
+                "src_ip": "192.168.8.20",
+                "dest_ip": "203.0.113.200",
+            }
+        )
+        + "\n"
+    )
+
+    def fake_which(name: str) -> str | None:
+        return "/usr/bin/docker" if name == "docker" else None
+
+    captured: dict[str, list[str]] = {}
+
+    def fake_run(cmd: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        captured["cmd"] = cmd
+        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(demo_malware.shutil, "which", fake_which)
+    monkeypatch.setattr(demo_malware.subprocess, "run", fake_run)
+    monkeypatch.chdir(tmp_path)
+
+    status, alerts, _ = demo_malware._run_suricata(
+        Path("probe.pcap"), Path("local.rules"), Path("out"), "example/suricata:1"
+    )
+    assert status == "ok"
+    assert len(alerts) == 1
+    cmd = captured["cmd"]
+    assert "--network" in cmd and "none" in cmd
+    mounts = [cmd[i + 1] for i, a in enumerate(cmd) if a == "--mount"]
+    assert all(f"source={tmp_path}" in m for m in mounts)
 
 
 def test_report_summary_api(tmp_path: Path) -> None:
