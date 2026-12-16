@@ -2,17 +2,29 @@
 
 **Версия:** 1.1.0 · **Лицензия:** MIT · **Python:** 3.12+ · **ТЗ:** `TMH_TZ_v1.1.md`
 
-TMH — локальный инструмент для Blue Team/SOC. Он разбирает пассивные журналы Suricata EVE,
-сетевые дампы PCAP/PCAPNG (через TShark) и логи Zeek, ищет подозрительные IOC, уточняет их
-внешними Threat Intelligence API, показывает приоритет расследования и формирует отчёт.
-Сеть не сканируется, живой трафик не захватывается, блокировка — имитация.
+TMH — локальный инструмент для специалистов Blue Team / SOC. Он выполняет пассивный разбор журналов Suricata EVE, сетевых дампов PCAP/PCAPNG (через TShark) и логов Zeek, выявляет подозрительные индикаторы компрометации (IOC), обогащает их сведениями из внешних Threat Intelligence API, рассчитывает приоритет расследования и формирует отчёт. Сеть не сканируется, живой трафик не захватывается, а блокировка в отчёте является имитацией.
 
-Основной интерфейс — CLI и автономный HTML-отчёт (открывается из файла, без сервера).
-Дополнительно есть локальный веб-интерфейс и консольный клиент.
+Основные интерфейсы — CLI, интерактивный HTML-отчёт (открывается из файла без сервера), опциональный локальный веб-интерфейс и консольный клиент.
 
-> **Границы:** TMH не делает активное сканирование, не изменяет Firewall/ACL/EDR, не выполняет
-> удалённые команды, не скачивает вредоносные образцы и не посещает исследуемые URL.
-> Risk Score — учебный приоритет, **не CVSS** и не доказательство компрометации.
+> **Границы применения:** TMH не выполняет активное сканирование, не изменяет Firewall/ACL/EDR, не запускает удалённые команды, не скачивает вредоносные образцы и не посещает исследуемые URL.
+> Risk Score — учебный приоритет расследования, **не CVSS** и не доказательство компрометации.
+
+## Содержание
+
+- [Языки и инструменты](#языки-и-инструменты)
+- [Структура репозитория](#структура-репозитория)
+- [Быстрый старт](#быстрый-старт)
+- [Скриншоты веб-интерфейса и отчёта](#скриншоты-веб-интерфейса-и-отчёта)
+- [Консольный режим и sampler](#консольный-режим-и-sampler)
+- [DEMO с Python-образцом и Suricata](#demo-с-python-образцом-и-suricata)
+- [Режимы и параметры CLI](#режимы-и-параметры-cli)
+- [Конфигурация, allowlist и секреты](#конфигурация-allowlist-и-секреты)
+- [Модели риска](#модели-риска)
+- [Что получится на DEMO](#что-получится-на-demo)
+- [Отчёты](#отчёты)
+- [Тесты и качество](#тесты-и-качество)
+- [Проверка LIVE без раскрытия ключей](#проверка-live-без-раскрытия-ключей)
+- [Ограничения и публикация](#ограничения-и-публикация)
 
 ## Языки и инструменты
 
@@ -23,54 +35,52 @@ TMH — локальный инструмент для Blue Team/SOC. Он ра�
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=flat&logo=css3&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat&logo=javascript&logoColor=black)
 
-- **Python 3.12+** — основной код: анализ, риск, отчёты, CLI и веб-сервер (80 файлов `.py` в репозитории).
-- **Shell** — запуск (`run.sh`) и сборка бинарника (`scripts/build_binary.sh`).
-- **Docker/Compose** — изолированный офлайн-режим и CI-прогон.
-- **YAML/JSON/TOML** — конфигурация, профиль, метаданные пакета.
-- **HTML/CSS/JavaScript + Jinja2** — локальный отчёт и веб-интерфейс (шаблоны и статика в
-  `tmh/reporting/`).
+- **Python 3.12+** — основной код: анализ, модель риска, отчёты, CLI, консольный клиент и локальный веб-сервер.
+- **Shell** — скрипт запуска (`run.sh`) и сборка однофайлового бинарника (`scripts/build_binary.sh`).
+- **Docker / Compose** — изолированный офлайн-режим и проверки в CI.
+- **YAML / JSON / TOML** — конфигурация, профиль инфраструктуры и метаданные пакета.
+- **HTML / CSS / JavaScript + Jinja2** — автономный отчёт и веб-интерфейс (шаблоны и статика в `tmh/reporting/`).
 
 ## Структура репозитория
 
 ```text
 .
 ├── main.py                 # точка входа CLI
-├── TMH_TZ_v1.1.md / TMH_TZ_v1.0.md  # ТЗ (v1.1 — актуальное)
+├── TMH_TZ_v1.1.md          # актуальное ТЗ (v1.0 сохранено для истории)
 ├── tmh/                    # основной пакет
 │   ├── cli.py              # argparse, режимы, коды выхода
 │   ├── console_client.py   # --client status/demo/reports, интерактивное меню
-│   ├── console_tui.py      # псевдографика и sampler случайных выборов
+│   ├── console_tui.py      # псевдографика и sampler взвешенных выборов
 │   ├── demo_malware.py     # синтетический Python-образец и проверка Suricata
 │   ├── settings.py         # конфигурация и приоритет источников
-│   ├── logging_config.py   # логи UTC, фильтр секретов
-│   ├── domain/             # правила и модели (без I/O)
+│   ├── logging_config.py   # журналы UTC, фильтр секретов
+│   ├── domain/             # предметная логика и модели (без сетевых вызовов)
 │   │   ├── detection.py    # агрегация событий, аномалии DNS
 │   │   ├── correlation.py  # группировка по IOC
 │   │   ├── risk.py         # baseline_v1 / multi_v1, уровни, состояния
 │   │   ├── response.py     # имитация реагирования
-│   │   ├── privacy.py      # что можно передавать наружу
-│   │   └── models.py       # данные и сериализация
+│   │   ├── privacy.py      # политика внешней передачи (SEC-02)
+│   │   └── models.py       # сущности и сериализация
 │   ├── adapters/           # источники и внешние API
 │   │   ├── sources/        # eve, pcap (TShark), zeek, manual, inventory
 │   │   └── providers/      # virustotal, urlscan, otx, opentip, hybrid, threatfox
 │   ├── application/        # оркестрация пайплайна и порты
-│   ├── reporting/          # отчёты, графики, экспорт, шаблоны/статика
-│   ├── network/            # топология, связи, таймлайн
+│   ├── reporting/          # отчёты, графики, экспорт, шаблоны и статика
+│   ├── network/            # топология, связи, хронология
 │   ├── hunting/            # профиль, анкета, рекомендации
 │   └── web/                # локальный веб-сервер и страница
-├── examples/               # синтетические фикстуры (EVE, PCAP, Zeek, IOC, инвентарь)
-├── tests/                  # unit и интеграционные тесты (без интернета)
+├── examples/               # синтетические фикстуры (EVE, PCAP, Zeek, IOC, инвентаризация)
+├── tests/                  # модульные и интеграционные тесты (без внешней сети)
 ├── docs/                   # ТЗ, архитектура, модель риска, API, приёмка, гайд отчёта, скриншоты
 ├── scripts/                # сборка бинарника
 ├── config.json             # несекретные настройки
-├── .env.example            # имена переменных, без значений
+├── .env.example            # имена переменных без значений
 ├── Dockerfile / compose.yaml
 ├── CONTRIBUTING.md / SECURITY.md / CHANGELOG.md / THIRD_PARTY_NOTICES.md
 └── .github/                # CI и шаблоны issue/PR
 ```
 
-`tmh/domain` не обращается к сети, `tmh/adapters` — наружу; это позволяет тестировать логику
-с моками и не зависеть от API-квот.
+Слой `tmh/domain` не выполняет сетевых вызовов, а `tmh/adapters` изолируют работу с источниками и внешними API. Это позволяет тестировать логику с моками и не зависеть от квот сервисов.
 
 ## Быстрый старт
 
@@ -81,78 +91,84 @@ python -m venv .venv
 source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
-python main.py --demo                 # синтетика, ~14 с, без GIF/3D
+python main.py --demo                # синтетические данные, ~14 с, без GIF и 3D
 python main.py --demo --full --ioc-file examples/ioc.txt
 ```
 
-Отчёт: `workspace/reports/<case>/<run>/report.html`. Откройте его в браузере.
+Отчёт сохраняется в `workspace/reports/<case>/<run>/report.html` — откройте этот файл в браузере.
 
-Для PCAP на хосте нужен `tshark`. В Docker он уже внутри образа.
+Для разбора PCAP на хосте требуется установленный `tshark`. В Docker-образе он уже есть.
 
 ### Docker
 
 ```bash
-cp .env.example .env                # при необходимости
+cp .env.example .env                 # при необходимости заполните ключи
 mkdir -p workspace/input workspace/profiles workspace/cache workspace/reports
 docker compose build
 docker compose run --rm threat-monitor-offline
 ```
 
-Запуск без сети и с read-only root, пользователь не root. Отчёт — `workspace/reports/demo/report.html`.
+Контейнер работает без сети (`network_mode: none`), с read-only корневой ФС и от непривилегированного пользователя. Отчёт: `workspace/reports/demo/report.html`.
 
-Для проверки встроенного Suricata в том же контейнере:
+Проверка со встроенным Suricata внутри того же контейнера:
 
 ```bash
 docker compose run --rm threat-monitor-malware
 ```
 
-Образ `runtime` устанавливает Suricata 7.0.10 из Debian bookworm-backports и запускает его
-внутри контейнера (без внешнего Docker-демона и `docker.sock`). Отчёт —
-`workspace/reports/demo-malware/report.html`.
+Образ `runtime` устанавливает Suricata из Debian bookworm-backports и запускает её локально внутри контейнера (без внешнего Docker-демона и `docker.sock`). Отчёт: `workspace/reports/demo-malware/report.html`.
 
 ### Порядок запуска: веб, консоль, Docker
 
-1. **Веб (опционально, локально):** `./run.sh` (или `tmh --web`), открыть выведенную ссылку
-   с токеном, нажать «Далее» в онбординге, выбрать задачу; во время выполнения работает
-   матричная анимация и останавливается по завершении/ошибке, затем открывается `report.html`.
-2. **Консольный агент:** `./run.sh --console` для интерактивного меню или
-   `./run.sh --client status|reports|demo`; для удалённого веб-сервера —
-   `--server http://127.0.0.1:8080` и токен. Консоль не открывает порт и не запускает
-   веб-сервер, если не указан `--web`.
-3. **Docker (one-shot):** `docker compose build`, затем
-   `docker compose run --rm threat-monitor-offline` (DEMO, Suricata не нужен) или
-   `docker compose run --rm threat-monitor-malware` (Suricata внутри образа). Постоянный
-   веб-сервер в Docker не запускается; веб-режим — опциональный флаг `--web` на хосте.
+1. **Веб (опционально, локально):** `./run.sh` (или `./tmh --web`), откройте выведенную ссылку с токеном, пройдите онбординг и выберите задачу. Во время выполнения отображается матричная анимация; по завершении или ошибке она останавливается и открывается доступ к `report.html`.
+2. **Консольный клиент:** `./run.sh --console` для интерактивного меню или `./run.sh --client status|reports|demo` для разовых команд. Для управления запущенным веб-сервером укажите `--server http://127.0.0.1:8080` и токен. Консольный клиент сам не открывает порт и не запускает веб-сервер.
+3. **Docker (one-shot):** `docker compose build`, затем `docker compose run --rm threat-monitor-offline` (базовый DEMO) или `docker compose run --rm threat-monitor-malware` (DEMO с Suricata внутри образа). Постоянный веб-сервер в Docker не запускается; веб-режим — опциональный флаг `--web` на хосте.
 
 ### Бинарник и веб-интерфейс (опционально, вне базового ТЗ)
 
 ```bash
-./scripts/build_binary.sh           # dist/tmh; требует binutils и libpython3.12 (версия .venv)
-./run.sh                            # веб на http://127.0.0.1:8080/?token=...
-./run.sh --console                  # интерактивное меню
-./run.sh --client status
+./scripts/build_binary.sh            # dist/tmh; требуются binutils и libpython той же версии, что в .venv
+./run.sh                             # веб на http://127.0.0.1:8080/?token=...
+./run.sh --console                   # интерактивное меню в терминале
+./run.sh --client status             # статус каталога и настроенных ключей
 ./run.sh --demo --demo-malware       # DEMO с Python-образцом и Suricata
 ```
 
-Подробности — `docs/web-and-binary.md`.
+Подробности — в [`docs/web-and-binary.md`](docs/web-and-binary.md).
 
-### Консольный режим и sampler
+## Скриншоты веб-интерфейса и отчёта
 
-Интерактивное меню рисует рамки и индикаторы в терминале; пункт 6 запускает sampler —
-случайный выбор пунктов по весам (статус 5, отчёты 3, быстрый DEMO 2 при
-`--console-sampler-demo`) с выводом каждого шага в консоль. Seed делает прогон
-воспроизводимым.
+Все скриншоты сделаны на синтетических данных (`--demo`), без реальных ключей и адресов инфраструктуры.
+
+### Онбординг при первом входе
+
+![Онбординг «Что это за утилита»](docs/screenshots/web-onboarding.png)
+
+### Основная форма запуска
+
+Слева — безопасный DEMO без сети; справа — анализ своих файлов и ручных IOC в режимах OFFLINE и LIVE.
+
+![Основная форма веб-интерфейса](docs/screenshots/web-main.png)
+
+### Индикатор выполнения задачи
+
+![Матричная анимация и завершение задачи](docs/screenshots/web-matrix.png)
+
+### Раздел отчёта Overview
+
+![Обзор кейса в HTML-отчёте](docs/screenshots/report-overview.png)
+
+### Раздел Providers & Suricata
+
+![Providers & Suricata в HTML-отчёте](docs/screenshots/web-report.png)
+
+Подробное описание всех разделов отчёта — в [гайде по отчёту](docs/report-guide.md).
+
+## Консольный режим и sampler
+
+Интерактивное меню (`./run.sh --console`) отображает рамки и индикаторы в терминале (с автоматическим переходом на ASCII, если кодировка не поддерживает Unicode). Пункт **6** запускает sampler — случайный выбор действий по весам: `status` (вес 5), `reports` (вес 3), а при флаге `--console-sampler-demo` добавляется быстрый `demo` (вес 2). Параметр `--console-sampler-seed` делает прогон воспроизводимым.
 
 ![Интерактивное меню TMH](docs/screenshots/console-tui.png)
-
-### Скриншоты веб-интерфейса
-
-- [Онбординг «Что это за утилита»](docs/screenshots/web-onboarding.png)
-- [Основная форма](docs/screenshots/web-main.png)
-- [Матричная анимация](docs/screenshots/web-matrix.png)
-- [Providers & Suricata в отчёте](docs/screenshots/web-report.png)
-
-Подробное описание разделов отчёта — в [гайде](docs/report-guide.md).
 
 ```bash
 ./run.sh --console --console-sampler 5
@@ -160,165 +176,139 @@ docker compose run --rm threat-monitor-malware
 ./run.sh --console --console-sampler 5 --console-sampler-demo
 ```
 
-В интерактивном меню тот же sampler доступен как пункт 6 (спросит число выборов).
-Без TTY `--console` не блокируется: используйте `--console-sampler` напрямую.
+Без TTY интерактивное меню не блокируется: используйте `--console-sampler` напрямую или разовые команды `--client`.
 
-### DEMO с Python-образцом и Suricata
+## DEMO с Python-образцом и Suricata
 
-`./run.sh --demo --demo-malware` генерирует синтетический Python-образец (безопасный маркер,
-не запускается), передаёт его через сгенерированный PCAP в Suricata и добавляет
-результат в отчёт: алерт, SHA-256/MD5/SHA-1 файла и найденные IOC попадают в
-оценку риска. В Docker TMH Suricata установлена внутри образа; вне Docker она
-запускается локально или через `docker.io/jasonish/suricata:latest`, если локального
-бинарника нет. Если ни то, ни другое нет, команда завершается с кодом 2 и понятной ошибкой.
+Команда `./run.sh --demo --demo-malware` генерирует синтетический Python-образец (безопасный маркер, который **не исполняется**), передаёт его через сгенерированный PCAP в Suricata и добавляет результат в отчёт: алерт, хеши SHA-256/MD5/SHA-1 файла и найденные IOC участвуют в оценке риска.
+
+Порядок выбора детектора:
+1. локальный бинарник `suricata`, если он установлен на хосте;
+2. иначе Docker-образ `docker.io/jasonish/suricata:latest` (загружается только при явном запуске `--demo-malware`);
+3. если недоступны оба варианта, команда завершается с кодом `2` и понятным сообщением.
 
 ```bash
 ./run.sh --demo --demo-malware --risk-model baseline_v1 --format json --output out
 ```
 
-В `report.json` раздел `malware_demo` содержит имя/хеш образца, статус Suricata
-и алерты; находка по SHA-256 имеет `alert_count=1` и ненулевой score. Образец
-не исполняется: это тестовый сигнал для проверки детекта и модели риска.
+В `report.json` раздел `malware_demo` содержит имя и хеши образца, статус Suricata и список алертов; находка по SHA-256 получает `alert_count=1` и ненулевой Risk Score. Это тестовый сигнал для проверки детектора и модели риска, а не реальное ВПО.
 
-## Режимы
+## Режимы и параметры CLI
 
 | Режим | Сеть | Что делает |
 |---|---|---|
 | `--demo` | выключена | синтетические логи и фикстуры всех 6 API, Telegram только имитируется |
-| `--offline` | выключена | свои EVE/PCAP/Zeek/IOC без внешних API |
-| `--live` | только разрешённые HTTPS | реальные запросы к TI по allowlist или конкретным IOC |
+| `--offline` | выключена | разбор своих EVE/PCAP/Zeek/IOC без обращения к внешним API |
+| `--live` | только разрешённые HTTPS-хосты | реальные запросы к TI API по allowlist или явно заданным IOC |
 
-Без аргументов выводится справка, сеть не открывается.
+При запуске без аргументов выводится справка, сеть не открывается.
 
 Примеры:
 
 ```bash
-# LIVE: только разрешённые IOC, ключи из .env
+# LIVE: только разрешённые IOC, ключи читаются из .env
 python main.py --live --logs workspace/input/eve.json \
   --allowlist workspace/profiles/approved_iocs.txt --format both
 
-# LIVE: PCAP с топологией и таймлайном
+# LIVE: PCAP с топологией и хронологией
 python main.py --live --pcap workspace/input/capture.pcapng \
   --allowlist workspace/profiles/approved_iocs.txt --topology --timeline
 
 # Ручной IOC: lookup только этого канонического значения
 python main.py --live --ioc 8.8.8.8 --deep
 
-# OFFLINE: EVE + Zeek + инвентарь
+# OFFLINE: EVE + Zeek + инвентаризация
 python main.py --offline --logs workspace/input/eve.json \
   --zeek-dir examples/zeek --inventory examples/inventory.json
 ```
 
-Флаги: `--config`, `--output`, `--profile/--no-profile`, `--inventory`, `--zeek-dir`,
-`--window-minutes`, `--dns-threshold`, пороги риска, `--risk-model`, `--max-indicators`,
-`--providers`, `--deep`, `--related-pass`, `--topology`, `--timeline`, `--timelapse`, `--geo`, `--full`,
-`--interactive`, `--allow-manual-file`, `--allow-full-urls`, `--allow-file-hashes`,
-`--notify`, `--log-level`, `--version`.
+Основные флаги: `--config`, `--workdir`, `--output`, `--profile` / `--no-profile`, `--inventory`, `--zeek-dir`, `--window-minutes`, `--dns-threshold`, пороги риска, `--risk-model`, `--max-indicators`, `--providers`, `--deep`, `--related-pass`, `--topology`, `--timeline`, `--timelapse`, `--geo`, `--full`, `--interactive`, `--allow-manual-file`, `--allow-full-urls`, `--allow-file-hashes` / `--deny-file-hashes`, `--notify`, `--log-level`, `--version`.
 
-`--related-pass` включает второй, конечный проход по связанным IOC, полученным в ответах
-обогащения; `--deep`/`--full` увеличивает шанс получить связи, но сам флаг не обязателен, если
-провайдер вернул `related` и без глубокого режима. Второй проход работает только в `LIVE`,
-проверяет ту же политику/allowlist/бюджет, ограничен `enrichment.related_pass_limit` (по умолчанию 20)
-и добавляет findings с origin `related`; дубли не создаются, результаты уже существующих находок
-сливаются. Детали и все счётчики `enrichment.related_pass` — в [гайде отчёта](docs/report-guide.md).
+Флаг `--related-pass` включает второй, конечный проход по связанным IOC, полученным в ответах обогащения. Флаги `--deep` / `--full` увеличивают число получаемых связей, но `--related-pass` может сработать и без них, если провайдер вернул связи в базовом ответе. Повторный проход выполняется только в режиме `LIVE`, проверяет ту же политику, allowlist и бюджет, ограничен параметром `enrichment.related_pass_limit` (по умолчанию 20) и добавляет находки с origin `related`. Дубли не создаются: совпадения с уже существующими находками объединяются. Подробности и счётчики `enrichment.related_pass` — в [гайде по отчёту](docs/report-guide.md).
 
-Коды выхода:
+**Коды выхода:**
 
-- `0` — обязательные артефакты созданы (частичная полнота не меняет код);
-- `1` — внутренний сбой;
-- `2` — ошибка аргументов/конфигурации, включая `--live` без источника разрешения (сеть не открывается);
-- `3` — нет пригодных данных или не создан обязательный отчёт (диагностика сохраняется).
+- `0` — обязательные артефакты сформированы (частичная полнота `partial` не меняет код `0`);
+- `1` — непредвиденный внутренний сбой;
+- `2` — ошибка аргументов или конфигурации, включая `--live` без источника разрешения (сеть не открывается);
+- `3` — нет пригодных входных данных или не сформирован обязательный отчёт (диагностический манифест сохраняется).
 
-## Конфигурация и секреты
+## Конфигурация, allowlist и секреты
 
-Приоритет: встроенные безопасные значения < `config.json` < `TMH_*` < CLI.
+Приоритет настроек: встроенные безопасные значения < `config.json` < переменные `TMH_*` < CLI.
 
-- `config.json` — окна, пороги, модель, лимиты HTTP, TTL кэша, политика передачи.
-- `.env` — секреты (из `.env.example`, в `.gitignore`): `VT_API_KEY`, `URLSCAN_API_KEY`,
-  `OPENTIP_API_KEY`, `HYBRID_API_KEY`, `OTX_API_KEY`, `THREATFOX_AUTH_KEY`,
-  `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`.
-- Секреты не печатаются в консоль и `monitoring.log`, даже при `DEBUG`.
+- `config.json` — окна анализа, пороги риска, модель, лимиты HTTP, TTL кэша и политика передачи. Если `--config` не указан и файла `config.json` в рабочем каталоге нет, применяются встроенные значения по умолчанию.
+- `.env` — секреты (создаётся из `.env.example`, исключён из Git): `VT_API_KEY`, `URLSCAN_API_KEY`, `OPENTIP_API_KEY`, `HYBRID_API_KEY`, `OTX_API_KEY`, `THREATFOX_AUTH_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`.
+- Значения секретов не печатаются в консоль и `monitoring.log` даже при уровне `DEBUG`.
 
-`--live` сам по себе не разрешает запросы: нужен `--allowlist` или явные `--ioc` (файл —
-только с `--allow-manual-file`). `--ioc`/`--ioc-file` одновременно являются входом и разрешением
-для своих значений; allowlist дополнительно разрешает IOC, найденные в логах, поэтому итоговый
-набор — объединение разрешённого (а не пересечение). Всегда блокируются внутренние/служебные адреса
-и домены; полный URL — только по флагу, хеши — по настройке/флагу (см. «Хеши файлов»). Лимиты:
-100 запросов на запуск, VT 15 с между запросами, уважение `Retry-After`.
+### Правила разрешения в LIVE (`--live`)
+
+Флаг `--live` включает только возможность сети, но **не** список IOC. Без источника разрешения запуск завершается с кодом `2` до открытия сети. Источники разрешения:
+
+1. **Только `--ioc` (или `--ioc-file` с `--allow-manual-file`), без `--allowlist`:** разрешены только явно введённые вручную IOC; индикаторы, найденные в логах, получат статус `policy_skipped`.
+2. **Указан `--allowlist`:** разрешены только IOC, входящие в allowlist. При одновременном указании `--allowlist` и `--ioc` / `--allow-manual-file` allowlist **сужает (пересекает) набор**, а не расширяет его.
+
+Дополнительные ограничения:
+- Всегда блокируются (даже если внесены в allowlist) приватные, служебные и зарезервированные адреса (RFC1918, loopback, link-local, multicast, CGNAT, IPv6 ULA, documentation ranges), внутренние CIDR и суффиксы из профиля, а также однометочные и служебные домены.
+- Полный URL передаётся только при `privacy.allow_full_urls=true` или `--allow-full-urls`; иначе выполняется lookup только его хоста (`coarser_match=host_only_lookup`).
+- Общий бюджет — 100 HTTP-запросов за запуск. Он не отменяет per-provider pacing: для VirusTotal public выдерживается интервал 15 с (4/мин) на каждый запрос, включая `--deep` и повторы. При `429` учитываются `Retry-After` / `X-Rate-Limit-Reset`; если ожидание превышает 30 с, провайдер останавливается до конца запуска.
 
 ### Хеши файлов
 
-Хеши (MD5/SHA1/SHA256) отправляются в TI API только при явном разрешении. В текущем
-`config.json` передача включена (`privacy.allow_file_hashes: true`), чтобы проверки хешей
-не блокировались флагом; код и ТЗ по умолчанию остаются строгими. В веб-интерфейсе галочка
-«Передавать хеши файлов» включена.
+Передача хешей (MD5/SHA1/SHA256) во внешние API регулируется настройкой `privacy.allow_file_hashes` и флагами `--allow-file-hashes` / `--deny-file-hashes`:
 
-Чтобы запретить передачу для запуска:
+- в поставляемом `config.json` установлено `privacy.allow_file_hashes: true`, а в веб-интерфейсе галочка «Передавать хеши файлов» отмечена по умолчанию;
+- встроенное значение по умолчанию (если `config.json` отсутствует) — строгое (`false`).
+
+Чтобы запретить передачу хешей на конкретный запуск:
 
 ```bash
 python main.py --live --ioc <md5-hash> --deny-file-hashes --providers virustotal
 ```
 
-Или постоянно: `"allow_file_hashes": false` в `config.json` или
-`TMH_ALLOW_FILE_HASHES=false` в окружении. Разрешить — соответственно
-`--allow-file-hashes` / `true` / `TMH_ALLOW_FILE_HASHES=true`.
+Для постоянного запрета установите `"allow_file_hashes": false` в `config.json` или `TMH_ALLOW_FILE_HASHES=false` в окружении.
 
-Флаг или настройка сами по себе сеть не открывают: IOC должен быть разрешён (`--ioc` или
-allowlist). Хеш уходит только выбранным провайдерам, поддерживающим этот тип; для проверки
-только VirusTotal используйте `--providers virustotal`. Веб-интерфейс то же самое — галочка.
-Если хеш получен из логов, а не введён вручную, ему также нужен источник разрешения;
-иначе сначала будет «IOC не разрешён».
+Сам флаг или настройка сеть не открывают: хеш должен быть разрешён через `--ioc`, `--allow-manual-file` или allowlist (в том числе для хешей, найденных в логах). Запрос уходит только тем провайдерам, которые поддерживают данный тип IOC; для проверки только в VirusTotal используйте `--providers virustotal`.
 
 ## Модели риска
 
-Risk Score — приоритет для аналитика, а не вероятность и не CVSS. Два варианта, выбор явный
-(`--risk-model` или `config.json`). Баллы моделей нельзя смешивать в одну шкалу.
+Risk Score — приоритет для аналитика, а не вероятность компрометации и не CVSS. Модель выбирается явно (`--risk-model` или `risk.model` в `config.json`). Баллы разных моделей нельзя сравнивать как единую шкалу.
 
-| Источник | Что даёт балл | Где |
+| Источник | Что даёт балл | Компонент |
 |---|---|---|
-| Suricata | число подозрительных наблюдений и severity alert (1/2/3) | `detection.py` → `N`, `S` |
-| VirusTotal | статистика антивирусов: `M` malicious, `P` suspicious | `providers/virustotal.py` → `M/P` |
-| OpenTIP (Kaspersky) | зона для того же типа IOC: Red 20 / Orange 10 / Yellow 5 | `providers/opentip.py` → `K` |
-| urlscan.io | результаты поиска URL: до 10 | `providers/urlscan.py` → `U` |
-| Hybrid Analysis | результаты поиска хеша: до 15 | `providers/hybrid.py` → `H` |
-| OTX / ThreatFox | контекст, sightings, даты, confidence — без баллов v1 | провайдеры |
+| Suricata | число уникальных подозрительных наблюдений `N` и максимальная серьёзность alert `S` (severity 1/2/3) | `L` |
+| VirusTotal | статистика антивирусов: `M` malicious, `P` suspicious | `V` |
+| OpenTIP (Kaspersky) | зона `Zone` для того же типа объекта | `K` |
+| urlscan.io | максимум по релевантным архивным сканам (только при разрешённом lookup URL) | `U` |
+| Hybrid Analysis | максимум по отчётам (только для хешей при разрешённом lookup) | `H` |
+| OTX / ThreatFox | контекст, sightings, даты, confidence — без баллов в v1 | — |
 
-Формулы (см. `docs/risk-model.md`):
+Формулы (подробности в [`docs/risk-model.md`](docs/risk-model.md)):
 
-- `baseline_v1` (по умолчанию): `min(4N, 40) + S0 + min(8M + 4P, 40)`, где `S0` = 20/10/5 для
-  severity 1/2/3. Максимум 100, демонстрирует все уровни на паре Suricata + VirusTotal.
-- `multi_v1`: `L + V + K + U + H`; `L = min(2N, 20) + S` (S = 10/5/2), `V = min(5M + 2P, 25)`,
-  `K` — зона OpenTIP, `U` — urlscan (только URL, и только при `--allow-full-urls`/разрешённом
-  lookup), `H` — Hybrid (только хеши, и только при разрешённом lookup для MD5/SHA1/SHA256).
-  При дефолтной политике `U`/`H` не применимы, максимум 75.
+- **`baseline_v1` (по умолчанию):** `min(4N, 40) + S0 + min(8M + 4P, 40)`, где `S0 = 20/10/5` для severity `1/2/3`. Максимум 100 — демонстрирует все уровни на паре Suricata + VirusTotal.
+- **`multi_v1`:** `L + V + K + U + H`, где `L = min(2N, 20) + S` (`S = 10/5/2`), `V = min(5M + 2P, 25)`;
+  - `K` (OpenTIP): для IP/доменов/URL — `Red = 20`, `Orange = 10`, `Yellow = 5`; для хешей — `Red = 20`, `Yellow = 5`, а `Orange` и незнакомые зоны дают `0 (unknown)`;
+  - `U` (urlscan): до 10 баллов, только при разрешённом политикой lookup URL;
+  - `H` (Hybrid Analysis): до 15 баллов, только для MD5/SHA1/SHA256 при разрешённом lookup хешей.
+  При политике по умолчанию (`allow_full_urls=false`) компонент `U` не применим, а `H` применим только к разрешённым хешам; для IP/доменов максимум `L + V + K` = 75.
 
-Уровни: `0–19 low`, `20–49 medium`, `50–74 high`, `75–100 critical` (границы настраиваются).
+Уровни по умолчанию: `0–19 low`, `20–49 medium`, `50–74 high`, `75–100 critical` (границы настраиваются).
 
-Состояние оценки:
+**Состояние оценки (`assessment_state`):**
 
-- `complete` — есть локальные наблюдения, все **применимые** источники скоринга информативны
-  (возвращают содержательный вердикт/контекст), данных нет stale; балл и уровень в рамках
-  применимых источников.
-- `preliminary` — нет локальных наблюдений (`no_local_evidence`), часть применимых источников
-  не дала вердикта (`policy_skipped`, `provider_error` и т.п.), или есть stale-данные; балл
-  показывается с предупреждением.
-- `insufficient` — нет ни содержательных локальных наблюдений, ни внешних вердиктов: принудительно
-  `0 / low` с явной пометкой «не оценено достоверно»; требуется проверка аналитиком. Ноль здесь
-  **не означает безопасность**.
+- `complete` — есть локальные наблюдения, все **применимые** источники скоринга информативны и нет устаревших данных кэша (`stale`);
+- `preliminary` — нет локальных наблюдений (`no_local_evidence`), часть применимых источников не дала вердикта (`policy_skipped`, `provider_error` и т. п.) или есть `stale`-данные; балл показывается с предупреждением;
+- `insufficient` — нет ни содержательных локальных наблюдений, ни внешних вердиктов: принудительно `0 / low` с пометкой «не оценено достоверно»; требуется проверка аналитиком. Ноль здесь **не означает безопасность**.
 
-Отключённые/неприменимые источники (в т.ч. U без `--allow-full-urls`, H для не-хешей или без
-`allow_file_hashes`) не входят в знаменатель `complete` и не перенормируют балл при отказе API.
+Отключённые и неприменимые источники (в том числе `U` без `--allow-full-urls` и `H` для не-хешей или без разрешения хешей) не входят в знаменатель `complete` и не перенормируют балл при отказе API.
 
-Реагирование: `low` — запись, `medium` — предупреждение, `high` — предупреждение + Telegram (если
-разрешено), `critical` — имитация блокировки/карантина + уведомление.
+**Реагирование (имитация):** `low` — запись в журнал и отчёт; `medium` — предупреждение в консоли; `high` — предупреждение + уведомление Telegram (если разрешено `--notify`); `critical` — имитация блокировки/карантина + уведомление.
 
 ## Что получится на DEMO
 
-Синтетика: `192.168.8.0/24` и `192.168.10.0/24`, учебные диапазоны, один повреждённый
-строковый шаблон EVE (проверка устойчивости парсера). Цифры в таблице — для `--demo`
-без `--demo-malware`; `--full` может расширить набор (например, связанные IOC), а
-`--demo-malware` добавляет Python-образец и свои алерты. Поэтому итоговые IOC/алерты
-смотрите в конкретном `report.json`/`manifest.json`, а не в одной строке таблицы.
+Синтетическая инфраструктура: `192.168.8.0/24` и `192.168.10.0/24`, учебные documentation ranges и одна намеренно повреждённая строка JSON в `examples/eve.json` (строка 76) для проверки устойчивости парсера.
+
+Цифры в таблице соответствуют запуску `--demo --full --ioc-file examples/ioc.txt` без `--demo-malware`. Флаг `--demo-malware` добавляет Python-образец и свои алерты, а `--related-pass` в LIVE может добавить связанные IOC.
 
 Проверка:
 
@@ -326,19 +316,18 @@ Risk Score — приоритет для аналитика, а не вероя�
 python main.py --demo --full --ioc-file examples/ioc.txt --output /tmp/tmh_check
 ```
 
-| IOC | Ожидаемый `baseline_v1` | `multi_v1` | Состояние |
-|---|---|---|---|
-| `ip:203.0.113.10` (12 alert, VT 8/0, K=Red) | **100 critical** | 85 critical | `complete` |
-| `ip:198.51.100.20` (8 alert, VT 2/0, K=Red) | **68 high** | 56 high | `complete` |
-| `ip:198.51.100.44` (5 alert, VT 1/0, K=Yellow) | **38 medium** | 25 medium | `complete` |
-| `domain:update-sync.example.com` (VT 0/0, K=Green) | **4 low** | 2 low | `complete` |
-| `sha256:e3b0c44…b855` (VT 4/0, K=Red) | **32 medium** | 55 high | `complete` |
-| `ip:192.0.2.50` (ручной, трафика нет) | **0 low** | 0 low | `insufficient` |
+| IOC | Ожидаемый `baseline_v1` | Ожидаемый `multi_v1` | Состояние |
+|---|---:|---:|---|
+| `ip:203.0.113.10` (12 alert, VT 8/0, K=Red, U=malicious) | **100 critical** | **85 critical** | `complete` |
+| `ip:198.51.100.20` (8 alert, VT 2/0, K=Red) | **68 high** | **56 high** | `complete` |
+| `ip:198.51.100.44` (5 alert, VT 1/0, K=Yellow) | **38 medium** | **25 medium** | `complete` |
+| `domain:update-sync.example.com` (35 DNS-запросов → 1 аномалия, VT 0/0, K=Green) | **4 low** | **2 low** | `complete` |
+| `sha256:e3b0c44…b855` (fileinfo, VT 4/0, K=Red, H=malicious) | **32 medium** | **55 high** | `complete` |
+| `ip:192.0.2.50` (ручной, локального трафика нет) | **0 low** | **0 low** | `insufficient` |
 
 ## Отчёты
 
-По умолчанию: `workspace/reports/<case>/<run>/`. Пишется атомарно, `manifest.json` — последний
-и содержит размер и SHA256 файлов.
+По умолчанию отчёты пишутся в `workspace/reports/<case>/<run>/` атомарно. Файл `manifest.json` создаётся последним и содержит статус, причины деградации, размер и SHA256 каждого артефакта.
 
 ```text
 manifest.json / monitoring.log
@@ -353,12 +342,7 @@ ioc/{ip,domains,urls,hashes}.txt / indicators.json
 assets/
 ```
 
-HTML-отчёт — 14 разделов: Overview, IOC Explorer, Threat Intelligence,
-Providers & Suricata, Relationships, Network Topology, Threat Map, Global IOC Map,
-Timeline & Replay, Threat Hunting, Response, Data Sources & Coverage, Evidence &
-Limitations, Export. Раздел Providers & Suricata показывает статус, хеши, артефакты
-и алерты запущенного Suricata, а также результаты всех TI-провайдеров по IOC.
-Есть темы, клавиатурная навигация и CSP без фоновых сетевых запросов.
+HTML-отчёт содержит 14 разделов: Overview, IOC Explorer, Threat Intelligence, Providers & Suricata, Relationships, Network Topology, Threat Map, Global IOC Map, Timeline & Replay, Threat Hunting, Response, Data Sources & Coverage, Evidence & Limitations, Export. Раздел Providers & Suricata показывает статус детектора, хеши, артефакты и алерты Suricata, а также результаты всех TI-провайдеров по каждому IOC. Предусмотрены тёмная и светлая темы, клавиатурная навигация и CSP без фоновых сетевых запросов.
 
 ## Тесты и качество
 
@@ -370,35 +354,30 @@ ruff check tmh tests examples && ruff format --check tmh tests examples
 mypy tmh/domain tmh/application tmh/settings.py
 ```
 
-Текущее состояние: **140 тестов**, покрытие `tmh` **83%**, `ruff`/`mypy` без замечаний.
-CI (`.github/workflows/ci.yml`): ruff, формат, mypy, pytest с порогом 70%, pip-audit, Gitleaks,
-Docker build и офлайн smoke с `network_mode none`.
+Текущее состояние на 16.12.2026: **140 тестов** (138 проходят, 2 интеграционных теста `--demo-malware` пропускаются при отсутствии Suricata/Docker на хосте), покрытие пакета `tmh` — **81%**, `ruff` и `mypy` — без замечаний. В CI (`.github/workflows/ci.yml`): Ruff, проверка форматирования, mypy, pytest с порогом покрытия 70%, `pip-audit`, Gitleaks, сборка Docker-образа и офлайн-проверка с `network_mode: none`.
 
 ## Проверка LIVE без раскрытия ключей
 
-1. Создайте `.env` из `.env.example` и впишите `VT_API_KEY` (файл не коммитится).
-2. Сделайте allowlist с одним публичным адресом, например `8.8.8.8`.
-3. Запустите: `python main.py --live --ioc 8.8.8.8 --allowlist <allowlist> --providers virustotal --output /tmp/tmh_live_vt`.
-4. Проверьте `report.json`: `mode=live`, `status=ok`/`not_found`, `cache_state=miss`; в
-   `monitoring.log` — строка `enrichment_ioc ioc=ip:8.8.8.8` без значения ключа.
+1. Создайте `.env` из `.env.example` и впишите `VT_API_KEY` (файл исключён из Git).
+2. Создайте `workspace/profiles/approved_iocs.txt` с одним публичным адресом, например `8.8.8.8`.
+3. Запустите:
+   ```bash
+   python main.py --live --ioc 8.8.8.8 --allowlist workspace/profiles/approved_iocs.txt \
+     --providers virustotal --output /tmp/tmh_live_vt
+   ```
+4. Проверьте `report.json`: `mode=live`, `providers[0].status` равен `ok` или `not_found`, `cache_state=miss`. В `monitoring.log` есть строка `enrichment_ioc ioc=ip:8.8.8.8` без значения ключа.
 
 ## Ограничения и публикация
 
-- Реальные ключи в разработке не использовались; адаптеры проверены контрактными тестами с моками.
-  VT public: 4 запроса/мин, 500/сутки, некоммерческое/учебное использование.
-- Без TShark PCAP даёт понятную диагностику, не прерывая EVE/IOC; для воспроизводимости — Docker.
-- GeoLite2 не входит в репозиторий; укажите пути `--geoip-*`. Без координат маркеры не рисуются.
-- Без профиля/инвентаря подсети `/24` помечаются как предполагаемые группы, роли — `generic host`;
-  `confirmed_compromisation` не выставляется автоматически.
-- В Git — только синтетические фикстуры (`examples/`, `reports/demo/`). Реальные логи, дампы,
-  ключи и отчёты из `workspace/` не публикуются.
+- **LIVE-проверка API:** 14.12.2026 с ключами владельца подтверждены реальные запросы к VirusTotal, OpenTIP, Hybrid Analysis (`GET /search/hash`), ThreatFox, OTX и реальная отправка уведомления Telegram. Метод Hybrid Analysis `POST /search/terms` на бесплатном restricted-ключе возвращает `HTTP 400` и честно фиксируется как ошибка без имитации вердикта. Для urlscan.io требуется ключ в формате UUID (строки `usk_...` сервер отклоняет). Контракты всех адаптеров дополнительно покрыты тестами с моками. Подробности — в [`docs/acceptance.md`](docs/acceptance.md).
+- **Лимиты VirusTotal public API:** 4 запроса/мин и 500 запросов/сутки, только учебное и некоммерческое использование.
+- **PCAP:** без установленного TShark анализ PCAP завершается понятной диагностикой, не прерывая обработку EVE и IOC. Для воспроизводимого разбора используйте Docker.
+- **GeoIP:** базы MaxMind GeoLite2 не входят в репозиторий; укажите пути `--geoip-city`, `--geoip-country`, `--geoip-asn`. При отсутствии координат маркеры не рисуются, случайные координаты в LIVE/OFFLINE запрещены.
+- **Топология без профиля:** без профиля или инвентаризации подсети `/24` помечаются как предполагаемые группы, роли узлов — `generic host`; статус `confirmed_compromise` автоматически не выставляется.
+- **Публикация:** в Git разрешено выкладывать только синтетические фикстуры (`examples/`, `reports/demo/`). Реальные логи, дампы, ключи и отчёты из `workspace/` не публикуются.
 
-Дополнительно: [архитектура](docs/architecture.md) · [модель риска](docs/risk-model.md) ·
-[возможности API](docs/api-capabilities.md) · [приёмка](docs/acceptance.md) ·
-[веб и бинарник](docs/web-and-binary.md) · [гайд отчёта по меню и скриншотов](docs/report-guide.md) ·
-[третьи компоненты](THIRD_PARTY_NOTICES.md).
+Дополнительная документация: [архитектура](docs/architecture.md) · [модель риска](docs/risk-model.md) · [возможности API](docs/api-capabilities.md) · [приёмка](docs/acceptance.md) · [веб и бинарник](docs/web-and-binary.md) · [гайд по разделам отчёта и скриншотам](docs/report-guide.md) · [сторонние компоненты](THIRD_PARTY_NOTICES.md).
 
 ## Участие и лицензия
 
-Идей и исправлений — по [CONTRIBUTING.md](CONTRIBUTING.md). Уязвимости — по [SECURITY.md](SECURITY.md)
-(не публичный issue). Проект — MIT; изменения фиксируются в [CHANGELOG.md](CHANGELOG.md).
+Предложения и исправления — по правилам [CONTRIBUTING.md](CONTRIBUTING.md). Сообщения об уязвимостях — по [SECURITY.md](SECURITY.md) (не в публичных issue). Проект распространяется под лицензией MIT; история изменений — в [CHANGELOG.md](CHANGELOG.md).
