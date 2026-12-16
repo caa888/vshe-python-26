@@ -191,6 +191,9 @@ def validate_settings(data: dict[str, Any]) -> None:
             raise ConfigError(f"analysis.{key} должен быть положительным целым числом")
     if data["privacy"]["outbound_policy"] not in {"allowlist", "deny", "open"}:
         raise ConfigError("privacy.outbound_policy должен быть allowlist, deny или open")
+    limit = data["enrichment"].get("related_pass_limit", 20)
+    if not isinstance(limit, int) or isinstance(limit, bool) or limit < 0:
+        raise ConfigError("enrichment.related_pass_limit должен быть целым числом >= 0")
     if data["output"]["format"] not in {"json", "csv", "both"}:
         raise ConfigError("output.format должен быть json, csv или both")
     http = data["http"]

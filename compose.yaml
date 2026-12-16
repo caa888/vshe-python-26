@@ -34,7 +34,15 @@ services:
   threat-monitor-offline:
     <<: *tmh-common
     network_mode: none
-    command: ["--demo", "--full"]
+    command:
+      [
+        "--demo",
+        "--full",
+        "--workdir",
+        "/workspace",
+        "--output",
+        "/workspace/reports/demo",
+      ]
 
   threat-monitor-malware:
     <<: *tmh-common

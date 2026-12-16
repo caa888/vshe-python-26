@@ -92,9 +92,12 @@ HTML-отчёт получил раздел **Providers & Suricata**: стату
 `enrichment.related_pass`) включает второй, конечный проход: кандидаты берутся только из `related`,
 исключают уже проанализированные IOC, ограничиваются `related_pass_limit` (по умолчанию 20) и проходят
 ту же политику/allowlist/HTTP-бюджет. Запрос идёт без повторного глубокого раскрытия; результат
-добавляется отдельным finding с origin `related`, а `report.json`/отчёт содержит счётчики
-`enrichment.related_pass` (`enabled`, `candidates`, `queried`, `findings_added`). В `DEMO`/`OFFLINE`
-и при отсутствии `related` дополнительных запросов нет; реальные блокировки не выполняются.
+добавляется отдельным finding с origin `related` (или сливается с существующей находкой без дубля),
+а `report.json`/отчёт содержит счётчики `enrichment.related_pass`:
+`enabled`, `candidates`, `queried`, `findings_added`, `policy_denied`, `budget_limited`,
+`truncated_by_limit`, `merged_existing`, `unsupported`, `skipped_reason`. Отказ по политике остаётся
+видимым как `policy_skipped` на находке, но не считается обогащением; в `DEMO`/`OFFLINE` и при
+отсутствии `related` дополнительных запросов нет; реальные блокировки не выполняются.
 
 Подробное описание всех разделов отчёта, общих полей TI и источников — в
 [гайде отчёта](report-guide.md).

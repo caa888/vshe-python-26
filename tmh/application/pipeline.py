@@ -29,7 +29,7 @@ from tmh.domain.models import (
     ProviderResult,
     ProviderStatus,
 )
-from tmh.domain.privacy import OutboundPolicy
+from tmh.domain.privacy import OutboundPolicy, PolicyDecision
 from tmh.domain.response import plan_actions
 from tmh.domain.risk import assess_finding
 from tmh.hunting.profile import InfrastructureProfile
@@ -66,6 +66,66 @@ class CaseResult:
     anomalies: list[dict[str, Any]] = field(default_factory=list)
     detection_methods: list[str] = field(default_factory=list)
     policy_warnings: list[str] = field(default_factory=list)
+
+
+def _merge_related_results(finding: Finding, results: list[ProviderResult]) -> bool:
+    """Добавить результаты в finding, не дублируя провайдеров."""
+    by_provider = {result.provider: result for result in finding.provider_results}
+    changed = False
+    for result in results:
+        if result.provider in by_provider:
+            continue
+        finding.provider_results.append(result)
+        by_provider[result.provider] = result
+        changed = True
+    return changed
+
+
+def _add_related_finding(
+    ioc: IOC,
+    results: list[ProviderResult],
+    *,
+    findings: list[Finding],
+    existing: dict[str, Finding],
+    summary: dict[str, Any],
+) -> None:
+    finding = existing.get(ioc.id)
+    if finding is None:
+        finding = Finding(ioc=ioc, provider_results=list(results))
+        findings.append(finding)
+        existing[ioc.id] = finding
+        summary["findings_added"] += 1
+        return
+    _merge_related_results(finding, results)
+    summary["merged_existing"] += 1
+
+
+def _coarser_related_result(
+    result: ProviderResult,
+    ioc: IOC,
+    decision: PolicyDecision,
+) -> ProviderResult:
+    if not decision.coarser_match:
+        return result
+    return ProviderResult(
+        provider=result.provider,
+        ioc_id=ioc.id,
+        status=result.status,
+        verdict=result.verdict,
+        directness=Directness.INDIRECT,
+        checked_at=result.checked_at,
+        data_as_of=result.data_as_of,
+        evidence_ids=result.evidence_ids,
+        details={**result.details, "coarser_match": "host_only_lookup"},
+        error_code=result.error_code,
+        cache_state=result.cache_state,
+        cache_age_seconds=result.cache_age_seconds,
+        related=result.related,
+    )
+
+
+def _is_budget_limited(result: ProviderResult) -> bool:
+    return result.status == ProviderStatus.RATE_LIMITED and result.error_code == "budget_exceeded"
 
 
 def run_pipeline(
@@ -256,11 +316,18 @@ def run_pipeline(
     for ioc in manual_only.values():
         findings.append(Finding(ioc=ioc, provider_results=results_by_ioc.get(ioc.id, [])))
 
-    related_summary = {
-        "enabled": bool(related_pass),
+    existing_findings = {finding.ioc.id: finding for finding in findings}
+    related_summary: dict[str, Any] = {
+        "enabled": False,
         "candidates": 0,
         "queried": 0,
         "findings_added": 0,
+        "policy_denied": 0,
+        "budget_limited": 0,
+        "truncated_by_limit": 0,
+        "merged_existing": 0,
+        "unsupported": 0,
+        "skipped_reason": None,
     }
     if related_pass:
         related_candidates: dict[str, IOC] = {}
@@ -270,23 +337,65 @@ def run_pipeline(
                     if rel.ioc.id not in {c.id for c in selected_iocs}:
                         related_candidates.setdefault(rel.ioc.id, rel.ioc)
         related_summary["candidates"] = len(related_candidates)
-        if mode == Mode.LIVE and related_candidates:
-            related_results: dict[str, list[ProviderResult]] = {}
-            limit = int(enrichment_cfg.get("related_pass_limit", 20))
+        limit = max(0, int(enrichment_cfg.get("related_pass_limit", 20)))
+        if mode != Mode.LIVE:
+            related_summary["skipped_reason"] = "mode_not_live"
+        elif limit == 0:
+            related_summary["skipped_reason"] = "limit_zero"
+        else:
+            related_summary["enabled"] = True
+            related_summary["truncated_by_limit"] = max(0, len(related_candidates) - limit)
+            provider_name = providers[0].name if providers else "tmh"
             for ioc in list(related_candidates.values())[:limit]:
                 decision = policy.check(ioc, mode)
                 if not decision.allowed:
+                    result = ProviderResult(
+                        provider=provider_name,
+                        ioc_id=ioc.id,
+                        status=ProviderStatus.POLICY_SKIPPED,
+                        checked_at=run_now,
+                        error_code=decision.reason,
+                        cache_state=CacheState.BYPASS,
+                    )
+                    _add_related_finding(
+                        ioc,
+                        [result],
+                        findings=findings,
+                        existing=existing_findings,
+                        summary=related_summary,
+                    )
+                    related_summary["policy_denied"] += 1
                     continue
+
+                lookup_ioc = decision.outbound_ioc or ioc
+                results: list[ProviderResult] = []
                 for provider in providers or []:
                     if provider.supports(ioc.type):
-                        related_results.setdefault(ioc.id, []).append(
-                            provider.lookup(ioc, deep=False, max_related=0)
+                        result = provider.lookup(lookup_ioc, deep=False, max_related=0)
+                        results.append(_coarser_related_result(result, ioc, decision))
+                if not results:
+                    results = [
+                        ProviderResult(
+                            provider="tmh",
+                            ioc_id=ioc.id,
+                            status=ProviderStatus.UNSUPPORTED,
+                            checked_at=run_now,
+                            error_code="no_provider_supports_ioc",
+                            cache_state=CacheState.BYPASS,
                         )
-                if related_results.get(ioc.id):
+                    ]
+                    related_summary["unsupported"] += 1
+                if any(_is_budget_limited(result) for result in results):
+                    related_summary["budget_limited"] += 1
+                else:
                     related_summary["queried"] += 1
-            for ioc_id, results in related_results.items():
-                findings.append(Finding(ioc=related_candidates[ioc_id], provider_results=results))
-                related_summary["findings_added"] += 1
+                _add_related_finding(
+                    ioc,
+                    results,
+                    findings=findings,
+                    existing=existing_findings,
+                    summary=related_summary,
+                )
         log.info(
             "related_pass=%s",
             json.dumps(related_summary, ensure_ascii=False, sort_keys=True),
@@ -392,7 +501,7 @@ def run_pipeline(
         settings_digest=settings.digest,
         risk_model=settings.section("risk")["model"],
     )
-    report_dict["enrichment"] = {"related_pass": related_summary}
+    report_dict.setdefault("enrichment", {})["related_pass"] = related_summary
     return CaseResult(
         case_id=case_id,
         run_id=run_id,

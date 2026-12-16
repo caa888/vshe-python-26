@@ -19,13 +19,11 @@ TMH — локальный инструмент для Blue Team/SOC. Он ра�
 ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white)
 ![Shell](https://img.shields.io/badge/Shell-4EAA25?style=flat&logo=gnu-bash&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat&logo=docker&logoColor=white)
-![Jinja](https://img.shields.io/badge/Jinja-B61820?style=flat&logo=jinja&logoColor=white)
-![YAML](https://img.shields.io/badge/YAML-CB171E?style=flat&logo=yaml&logoColor=white)
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=flat&logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=flat&logo=css3&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat&logo=javascript&logoColor=black)
 
-- **Python 3.12+** — основной код: анализ, риск, отчёты, CLI и веб-сервер (≈72 файла).
+- **Python 3.12+** — основной код: анализ, риск, отчёты, CLI и веб-сервер (80 файлов `.py` в репозитории).
 - **Shell** — запуск (`run.sh`) и сборка бинарника (`scripts/build_binary.sh`).
 - **Docker/Compose** — изолированный офлайн-режим и CI-прогон.
 - **YAML/JSON/TOML** — конфигурация, профиль, метаданные пакета.
@@ -37,6 +35,7 @@ TMH — локальный инструмент для Blue Team/SOC. Он ра�
 ```text
 .
 ├── main.py                 # точка входа CLI
+├── TMH_TZ_v1.1.md / TMH_TZ_v1.0.md  # ТЗ (v1.1 — актуальное)
 ├── tmh/                    # основной пакет
 │   ├── cli.py              # argparse, режимы, коды выхода
 │   ├── console_client.py   # --client status/demo/reports, интерактивное меню
@@ -61,7 +60,7 @@ TMH — локальный инструмент для Blue Team/SOC. Он ра�
 │   └── web/                # локальный веб-сервер и страница
 ├── examples/               # синтетические фикстуры (EVE, PCAP, Zeek, IOC, инвентарь)
 ├── tests/                  # unit и интеграционные тесты (без интернета)
-├── docs/                   # ТЗ, архитектура, модель риска, API, приёмка, скриншоты
+├── docs/                   # ТЗ, архитектура, модель риска, API, приёмка, гайд отчёта, скриншоты
 ├── scripts/                # сборка бинарника
 ├── config.json             # несекретные настройки
 ├── .env.example            # имена переменных, без значений
@@ -96,7 +95,7 @@ python main.py --demo --full --ioc-file examples/ioc.txt
 cp .env.example .env                # при необходимости
 mkdir -p workspace/input workspace/profiles workspace/cache workspace/reports
 docker compose build
-docker compose run --rm threat-monitor-offline --demo --full --output /workspace/reports/demo
+docker compose run --rm threat-monitor-offline
 ```
 
 Запуск без сети и с read-only root, пользователь не root. Отчёт — `workspace/reports/demo/report.html`.
@@ -121,14 +120,14 @@ docker compose run --rm threat-monitor-malware
    `--server http://127.0.0.1:8080` и токен. Консоль не открывает порт и не запускает
    веб-сервер, если не указан `--web`.
 3. **Docker (one-shot):** `docker compose build`, затем
-   `docker compose run --rm threat-monitor-offline --demo --full` или
+   `docker compose run --rm threat-monitor-offline` (DEMO, Suricata не нужен) или
    `docker compose run --rm threat-monitor-malware` (Suricata внутри образа). Постоянный
    веб-сервер в Docker не запускается; веб-режим — опциональный флаг `--web` на хосте.
 
 ### Бинарник и веб-интерфейс (опционально, вне базового ТЗ)
 
 ```bash
-./scripts/build_binary.sh           # dist/tmh, требует binutils и libpython3.13
+./scripts/build_binary.sh           # dist/tmh; требует binutils и libpython3.12 (версия .venv)
 ./run.sh                            # веб на http://127.0.0.1:8080/?token=...
 ./run.sh --console                  # интерактивное меню
 ./run.sh --client status
@@ -145,6 +144,15 @@ docker compose run --rm threat-monitor-malware
 воспроизводимым.
 
 ![Интерактивное меню TMH](docs/screenshots/console-tui.png)
+
+### Скриншоты веб-интерфейса
+
+- [Онбординг «Что это за утилита»](docs/screenshots/web-onboarding.png)
+- [Основная форма](docs/screenshots/web-main.png)
+- [Матричная анимация](docs/screenshots/web-matrix.png)
+- [Providers & Suricata в отчёте](docs/screenshots/web-report.png)
+
+Подробное описание разделов отчёта — в [гайде](docs/report-guide.md).
 
 ```bash
 ./run.sh --console --console-sampler 5
@@ -207,9 +215,12 @@ python main.py --offline --logs workspace/input/eve.json \
 `--interactive`, `--allow-manual-file`, `--allow-full-urls`, `--allow-file-hashes`,
 `--notify`, `--log-level`, `--version`.
 
-`--related-pass` включает второй, конечный проход по связанным IOC из `--deep`-ответов; он работает
-только в `LIVE`, проверяет ту же политику/allowlist/бюджет и добавляет findings с origin `related`.
-Детали и счётчики `enrichment.related_pass` — в [гайде отчёта](docs/report-guide.md).
+`--related-pass` включает второй, конечный проход по связанным IOC, полученным в ответах
+обогащения; `--deep`/`--full` увеличивает шанс получить связи, но сам флаг не обязателен, если
+провайдер вернул `related` и без глубокого режима. Второй проход работает только в `LIVE`,
+проверяет ту же политику/allowlist/бюджет, ограничен `enrichment.related_pass_limit` (по умолчанию 20)
+и добавляет findings с origin `related`; дубли не создаются, результаты уже существующих находок
+сливаются. Детали и все счётчики `enrichment.related_pass` — в [гайде отчёта](docs/report-guide.md).
 
 Коды выхода:
 
@@ -229,10 +240,11 @@ python main.py --offline --logs workspace/input/eve.json \
 - Секреты не печатаются в консоль и `monitoring.log`, даже при `DEBUG`.
 
 `--live` сам по себе не разрешает запросы: нужен `--allowlist` или явные `--ioc` (файл —
-только с `--allow-manual-file`). Пересечение allowlist и `--ioc` сужает список.
-Всегда блокируются внутренние/служебные адреса и домены; полный URL — только по флагу,
-хеши — по настройке/флагу (см. «Хеши файлов»). Лимиты: 100 запросов на запуск, VT 15 с
-между запросами, уважение `Retry-After`.
+только с `--allow-manual-file`). `--ioc`/`--ioc-file` одновременно являются входом и разрешением
+для своих значений; allowlist дополнительно разрешает IOC, найденные в логах, поэтому итоговый
+набор — объединение разрешённого (а не пересечение). Всегда блокируются внутренние/служебные адреса
+и домены; полный URL — только по флагу, хеши — по настройке/флагу (см. «Хеши файлов»). Лимиты:
+100 запросов на запуск, VT 15 с между запросами, уважение `Retry-After`.
 
 ### Хеши файлов
 
@@ -276,27 +288,39 @@ Risk Score — приоритет для аналитика, а не вероя�
 - `baseline_v1` (по умолчанию): `min(4N, 40) + S0 + min(8M + 4P, 40)`, где `S0` = 20/10/5 для
   severity 1/2/3. Максимум 100, демонстрирует все уровни на паре Suricata + VirusTotal.
 - `multi_v1`: `L + V + K + U + H`; `L = min(2N, 20) + S` (S = 10/5/2), `V = min(5M + 2P, 25)`,
-  `K` — зона OpenTIP, `U` — urlscan (только URL при разрешённом lookup), `H` — Hybrid
-  (только хеши при разрешённом lookup). При дефолтной политике `U`/`H` не применимы, максимум 75.
+  `K` — зона OpenTIP, `U` — urlscan (только URL, и только при `--allow-full-urls`/разрешённом
+  lookup), `H` — Hybrid (только хеши, и только при разрешённом lookup для MD5/SHA1/SHA256).
+  При дефолтной политике `U`/`H` не применимы, максимум 75.
 
 Уровни: `0–19 low`, `20–49 medium`, `50–74 high`, `75–100 critical` (границы настраиваются).
 
 Состояние оценки:
 
-- `complete` — есть локальные наблюдения, все применимые источники информативны, данные свежие;
-- `preliminary` — не хватает источников, есть stale-кэш или нет локальных наблюдений;
-- `insufficient` — нет содержательных данных: принудительно `0 / low` с пометкой «не оценено
-  достоверно». Ноль здесь **не означает безопасность**.
+- `complete` — есть локальные наблюдения, все **применимые** источники скоринга информативны
+  (возвращают содержательный вердикт/контекст), данных нет stale; балл и уровень в рамках
+  применимых источников.
+- `preliminary` — нет локальных наблюдений (`no_local_evidence`), часть применимых источников
+  не дала вердикта (`policy_skipped`, `provider_error` и т.п.), или есть stale-данные; балл
+  показывается с предупреждением.
+- `insufficient` — нет ни содержательных локальных наблюдений, ни внешних вердиктов: принудительно
+  `0 / low` с явной пометкой «не оценено достоверно»; требуется проверка аналитиком. Ноль здесь
+  **не означает безопасность**.
 
-Отключённые или неприменимые источники не снижают баллы других и не входят в знаменатель
-`complete`; балл не перенормируется при отказе API. Реагирование: `low` — запись, `medium` —
-предупреждение, `high` — предупреждение + Telegram (если разрешено), `critical` — имитация
-блокировки/карантина + уведомление.
+Отключённые/неприменимые источники (в т.ч. U без `--allow-full-urls`, H для не-хешей или без
+`allow_file_hashes`) не входят в знаменатель `complete` и не перенормируют балл при отказе API.
+
+Реагирование: `low` — запись, `medium` — предупреждение, `high` — предупреждение + Telegram (если
+разрешено), `critical` — имитация блокировки/карантина + уведомление.
 
 ## Что получится на DEMO
 
 Синтетика: `192.168.8.0/24` и `192.168.10.0/24`, учебные диапазоны, один повреждённый
-строковый шаблон EVE (проверка устойчивости парсера). Проверка:
+строковый шаблон EVE (проверка устойчивости парсера). Цифры в таблице — для `--demo`
+без `--demo-malware`; `--full` может расширить набор (например, связанные IOC), а
+`--demo-malware` добавляет Python-образец и свои алерты. Поэтому итоговые IOC/алерты
+смотрите в конкретном `report.json`/`manifest.json`, а не в одной строке таблицы.
+
+Проверка:
 
 ```bash
 python main.py --demo --full --ioc-file examples/ioc.txt --output /tmp/tmh_check
@@ -346,7 +370,7 @@ ruff check tmh tests examples && ruff format --check tmh tests examples
 mypy tmh/domain tmh/application tmh/settings.py
 ```
 
-Текущее состояние: **131 тест**, покрытие `tmh` ≈ **83%**, `ruff`/`mypy` без замечаний.
+Текущее состояние: **140 тестов**, покрытие `tmh` **83%**, `ruff`/`mypy` без замечаний.
 CI (`.github/workflows/ci.yml`): ruff, формат, mypy, pytest с порогом 70%, pip-audit, Gitleaks,
 Docker build и офлайн smoke с `network_mode none`.
 

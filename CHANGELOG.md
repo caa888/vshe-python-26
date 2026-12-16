@@ -19,9 +19,15 @@
 - Веб-онбординг («Что это за утилита» → Далее) и матричный прогресс запуска: Canvas-анимация
   останавливается по `completed`/`failed`, с учётом `prefers-reduced-motion`.
 - Раздел **Providers & Suricata** в HTML-отчёте и `malware_demo` в `manifest.json`.
+- Повторный цикл по связанным IOC (`--related-pass`): только LIVE, проверка политики/allowlist и
+  HTTP-бюджет, лимит, счётчики в `enrichment.related_pass`, merge без дублей; URL без полного пути
+  запрашивается по host без передачи токена/пути; `policy_denied`, `budget_limited`,
+  `truncated_by_limit` видимы в отчёте. В DEMO/OFFLINE — пропуск (`skipped_reason`).
+- `docs/report-guide.md`: описание всех 14 разделов отчёта, общих полей TI и счётчиков повторного
+  цикла; `docs/screenshots/web-*.png` — онбординг, форма, матричный прогон и Providers & Suricata.
 - Suricata 7.0.10 в образе Docker (`bookworm-backports`) и сервис
   `threat-monitor-malware`; `scapy` стал runtime-зависимостью для генерации PCAP.
-- Тесты и CI: 131 тест, покрытие `tmh` ≈ 83%, GitHub Actions с ruff/mypy/pytest/pip-audit/
+- Тесты и CI: 140 тестов, покрытие `tmh` ≈ 83%, GitHub Actions с ruff/mypy/pytest/pip-audit/
   gitleaks и Docker smoke (включая встроенный Suricata).
 
 ### Изменено

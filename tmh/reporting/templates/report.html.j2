@@ -215,6 +215,33 @@
         </div>
         <p class="muted">Suricata — локальный детектор, а не внешний TI: его результат показан отдельно и не смешивается с вердиктами VirusTotal/URLScan/OpenTIP/Hybrid/OTX/ThreatFox.</p>
       </div>
+      <div class="card">
+        {% set rp = report.enrichment.related_pass if report.enrichment is defined and report.enrichment.related_pass is defined else none %}
+        <h3>Повторный цикл по связанным IOC</h3>
+        {% if rp %}
+          <p>
+            <span class="badge {{ 'completed' if rp.enabled else 'failed' }}">enabled: {{ rp.enabled }}</span>
+            {% if rp.skipped_reason %}<span class="badge">skip: {{ rp.skipped_reason }}</span>{% endif %}
+            {% if rp.truncated_by_limit %}<span class="badge">truncated: {{ rp.truncated_by_limit }}</span>{% endif %}
+          </p>
+          <table>
+            <thead><tr><th>Счётчик</th><th>Значение</th></tr></thead>
+            <tbody>
+              <tr><td>candidates (связанные IOC)</td><td>{{ rp.candidates }}</td></tr>
+              <tr><td>queried (отправлено)</td><td>{{ rp.queried }}</td></tr>
+              <tr><td>findings_added (новых)</td><td>{{ rp.findings_added }}</td></tr>
+              <tr><td>policy_denied (отказ политики)</td><td>{{ rp.policy_denied }}</td></tr>
+              <tr><td>budget_limited (лимит/квота)</td><td>{{ rp.budget_limited }}</td></tr>
+              <tr><td>truncated_by_limit (не прошло лимит)</td><td>{{ rp.truncated_by_limit }}</td></tr>
+              <tr><td>merged_existing (слито с существующими)</td><td>{{ rp.merged_existing }}</td></tr>
+              <tr><td>unsupported (тип/провайдер не поддерживает)</td><td>{{ rp.unsupported }}</td></tr>
+            </tbody>
+          </table>
+          <p class="muted">Отказ по политике остаётся видимым как <code>policy_skipped</code> на находке, но не считается обогащением. Второй уровень связей не раскрывается; в DEMO/OFFLINE цикл не запускается.</p>
+        {% else %}
+          <div class="notice">Счётчики повторного цикла пока не сохранены в этом отчёте (флаг <code>--related-pass</code> не использовался либо отчёт создан без enrichment-блока).</div>
+        {% endif %}
+      </div>
     </div>
   </section>
 
