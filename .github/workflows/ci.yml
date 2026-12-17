@@ -98,4 +98,4 @@ jobs:
       - name: Run pytest inside container with network_mode none
         run: |
           docker build --target test -t tmh:test .
-          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges:true --tmpfs /tmp tmh:test -q
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges:true --tmpfs /tmp:rw,exec,nosuid,size=256m,uid=10001,gid=10001 tmh:test -q
