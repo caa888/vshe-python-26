@@ -42,16 +42,21 @@ else
 fi
 
 cd "$WORKDIR"
-mkdir -p workspace/input workspace/profiles workspace/cache workspace/reports
 
 has_workdir=0
 has_mode=0
+readonly_info=0
 for arg in "$@"; do
   case "$arg" in
     --workdir|--workdir=*) has_workdir=1 ;;
     --web|--demo|--demo-malware|--live|--offline|--setup|--console|--client|--client=*|--console-sampler*|-h|--help|--version) has_mode=1 ;;
+    -h|--help|--version) readonly_info=1 ;;
   esac
 done
+
+if [[ "$readonly_info" -eq 0 ]]; then
+  mkdir -p workspace/input workspace/profiles workspace/cache workspace/reports
+fi
 
 if [[ "$has_mode" -eq 0 ]]; then
   set -- --web "$@"

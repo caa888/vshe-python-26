@@ -1,3 +1,4 @@
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -20,6 +21,7 @@ def test_run_sh_ignores_directory_named_tmh(tmp_path):
         capture_output=True,
         text=True,
         check=False,
+        env={**os.environ, "TMH_WORKDIR": str(tmp_path)},
     )
 
     assert result.returncode == 0, result.stderr
