@@ -50,4 +50,4 @@ fi
 chmod 755 dist/tmh
 echo "Готов бинарник: $ROOT_DIR/dist/tmh"
 echo "Установка в /opt/work (атомарно, даже если сервер запущен):"
-echo "  sudo mkdir -p /opt/work && sudo cp dist/tmh /opt/work/.tmh.new && sudo mv -f /opt/work/.tmh.new /opt/work/tmh && sudo cp run.sh /opt/work/run.sh"
+echo "  sudo mkdir -p /opt/work && sudo cp dist/tmh /opt/work/.tmh.new && sudo mv -f /opt/work/.tmh.new /opt/work/tmh && sudo cp run.py /opt/work/run.py"

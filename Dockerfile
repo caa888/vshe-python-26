@@ -44,7 +44,7 @@ COPY requirements-dev.txt /app/requirements-dev.txt
 RUN pip install --no-cache-dir -r /app/requirements-dev.txt
 COPY tests /app/tests
 COPY pyproject.toml /app/pyproject.toml
-COPY run.sh /app/run.sh
+COPY run.py /app/run.py
 ENV COVERAGE_FILE=/tmp/.coverage \
     PYTEST_ADDOPTS="-p no:cacheprovider"
 USER 10001:10001

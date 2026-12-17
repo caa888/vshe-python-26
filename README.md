@@ -35,8 +35,8 @@ TMH — локальный инструмент для специалистов 
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=flat&logo=css3&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat&logo=javascript&logoColor=black)
 
-- **Python 3.12+** — основной код: анализ, модель риска, отчёты, CLI, консольный клиент и локальный веб-сервер.
-- **Shell** — скрипт запуска (`run.sh`) и сборка однофайлового бинарника (`scripts/build_binary.sh`).
+- **Python 3.12+** — основной код, лаунчер `run.py`, анализ, модель риска, отчёты, CLI и веб-сервер.
+- **Shell** — сборка однофайлового бинарника (`scripts/build_binary.sh`).
 - **Docker / Compose** — изолированный офлайн-режим и проверки в CI.
 - **YAML / JSON / TOML** — конфигурация, профиль инфраструктуры и метаданные пакета.
 - **HTML / CSS / JavaScript + Jinja2** — автономный отчёт и веб-интерфейс (шаблоны и статика в `tmh/reporting/`).
@@ -46,6 +46,7 @@ TMH — локальный инструмент для специалистов 
 ```text
 .
 ├── main.py                 # точка входа CLI
+├── run.py                  # Python-лаунчер: бинарник/venv, workspace, --web по умолчанию
 ├── TMH_TZ_v1.1.md          # актуальное ТЗ (v1.0 сохранено для истории)
 ├── tmh/                    # основной пакет
 │   ├── cli.py              # argparse, режимы, коды выхода
@@ -120,18 +121,18 @@ docker compose run --rm threat-monitor-malware
 
 ### Порядок запуска: веб, консоль, Docker
 
-1. **Веб (опционально, локально):** `./run.sh` (или `./tmh --web`), откройте выведенную ссылку с токеном, пройдите онбординг и выберите задачу. Во время выполнения отображается матричная анимация; по завершении или ошибке она останавливается и открывается доступ к `report.html`.
-2. **Консольный клиент:** `./run.sh --console` для интерактивного меню или `./run.sh --client status|reports|demo` для разовых команд. Для управления запущенным веб-сервером укажите `--server http://127.0.0.1:8080` и токен. Консольный клиент сам не открывает порт и не запускает веб-сервер.
+1. **Веб (опционально, локально):** `./run.py` (или `./tmh --web`), откройте выведенную ссылку с токеном, пройдите онбординг и выберите задачу. Во время выполнения отображается матричная анимация; по завершении или ошибке она останавливается и открывается доступ к `report.html`.
+2. **Консольный клиент:** `./run.py --console` для интерактивного меню или `./run.py --client status|reports|demo` для разовых команд. Для управления запущенным веб-сервером укажите `--server http://127.0.0.1:8080` и токен. Консольный клиент сам не открывает порт и не запускает веб-сервер.
 3. **Docker (one-shot):** `docker compose build`, затем `docker compose run --rm threat-monitor-offline` (базовый DEMO) или `docker compose run --rm threat-monitor-malware` (DEMO с Suricata внутри образа). Постоянный веб-сервер в Docker не запускается; веб-режим — опциональный флаг `--web` на хосте.
 
 ### Бинарник и веб-интерфейс (опционально, вне базового ТЗ)
 
 ```bash
 ./scripts/build_binary.sh            # dist/tmh; требуются binutils и libpython той же версии, что в .venv
-./run.sh                             # веб на http://127.0.0.1:8080/?token=...
-./run.sh --console                   # интерактивное меню в терминале
-./run.sh --client status             # статус каталога и настроенных ключей
-./run.sh --demo --demo-malware       # DEMO с Python-образцом и Suricata
+./run.py                             # веб на http://127.0.0.1:8080/?token=...
+./run.py --console                   # интерактивное меню в терминале
+./run.py --client status             # статус каталога и настроенных ключей
+./run.py --demo --demo-malware       # DEMO с Python-образцом и Suricata
 ```
 
 Подробности — в [`docs/web-and-binary.md`](docs/web-and-binary.md).
@@ -166,21 +167,21 @@ docker compose run --rm threat-monitor-malware
 
 ## Консольный режим и sampler
 
-Интерактивное меню (`./run.sh --console`) отображает рамки и индикаторы в терминале (с автоматическим переходом на ASCII, если кодировка не поддерживает Unicode). Пункт **6** запускает sampler — случайный выбор действий по весам: `status` (вес 5), `reports` (вес 3), а при флаге `--console-sampler-demo` добавляется быстрый `demo` (вес 2). Параметр `--console-sampler-seed` делает прогон воспроизводимым.
+Интерактивное меню (`./run.py --console`) отображает рамки и индикаторы в терминале (с автоматическим переходом на ASCII, если кодировка не поддерживает Unicode). Пункт **6** запускает sampler — случайный выбор действий по весам: `status` (вес 5), `reports` (вес 3), а при флаге `--console-sampler-demo` добавляется быстрый `demo` (вес 2). Параметр `--console-sampler-seed` делает прогон воспроизводимым.
 
 ![Интерактивное меню TMH](docs/screenshots/console-tui.png)
 
 ```bash
-./run.sh --console --console-sampler 5
-./run.sh --console --console-sampler 20 --console-sampler-seed 42
-./run.sh --console --console-sampler 5 --console-sampler-demo
+./run.py --console --console-sampler 5
+./run.py --console --console-sampler 20 --console-sampler-seed 42
+./run.py --console --console-sampler 5 --console-sampler-demo
 ```
 
 Без TTY интерактивное меню не блокируется: используйте `--console-sampler` напрямую или разовые команды `--client`.
 
 ## DEMO с Python-образцом и Suricata
 
-Команда `./run.sh --demo --demo-malware` генерирует синтетический Python-образец (безопасный маркер, который **не исполняется**), передаёт его через сгенерированный PCAP в Suricata и добавляет результат в отчёт: алерт, хеши SHA-256/MD5/SHA-1 файла и найденные IOC участвуют в оценке риска.
+Команда `./run.py --demo --demo-malware` генерирует синтетический Python-образец (безопасный маркер, который **не исполняется**), передаёт его через сгенерированный PCAP в Suricata и добавляет результат в отчёт: алерт, хеши SHA-256/MD5/SHA-1 файла и найденные IOC участвуют в оценке риска.
 
 Порядок выбора детектора:
 1. локальный бинарник `suricata`, если он установлен на хосте;
@@ -188,7 +189,7 @@ docker compose run --rm threat-monitor-malware
 3. если недоступны оба варианта, команда завершается с кодом `2` и понятным сообщением.
 
 ```bash
-./run.sh --demo --demo-malware --risk-model baseline_v1 --format json --output out
+./run.py --demo --demo-malware --risk-model baseline_v1 --format json --output out
 ```
 
 В `report.json` раздел `malware_demo` содержит имя и хеши образца, статус Suricata и список алертов; находка по SHA-256 получает `alert_count=1` и ненулевой Risk Score. Это тестовый сигнал для проверки детектора и модели риска, а не реальное ВПО.
@@ -356,11 +357,11 @@ HTML-отчёт содержит 14 разделов: Overview, IOC Explorer, Th
 pip install -r requirements-dev.txt
 python -m pytest -q
 python -m pytest --cov=tmh --cov-report=term-missing
-ruff check tmh tests examples && ruff format --check tmh tests examples
-mypy tmh/domain tmh/application tmh/settings.py
+ruff check tmh tests examples run.py && ruff format --check tmh tests examples run.py
+mypy tmh/domain tmh/application tmh/settings.py tmh/launcher.py
 ```
 
-Текущее состояние на 16.12.2026: **140 тестов** (138 проходят, 2 интеграционных теста `--demo-malware` пропускаются при отсутствии Suricata/Docker на хосте), покрытие пакета `tmh` — **81%**, `ruff` и `mypy` — без замечаний. В CI (`.github/workflows/ci.yml`): Ruff, проверка форматирования, mypy, pytest с порогом покрытия 70%, `pip-audit`, Gitleaks, сборка Docker-образа и офлайн-проверка с `network_mode: none`.
+Текущее состояние на 16.12.2026: **168 теста**, все проходят, покрытие пакета `tmh` — **82%**, `ruff` и `mypy` — без замечаний. В CI (`.github/workflows/ci.yml`): Ruff, проверка форматирования, mypy, pytest с порогом покрытия 70%, `pip-audit`, Gitleaks, сборка Docker-образа и офлайн-проверка с `network_mode: none`.
 
 ## Проверка LIVE без раскрытия ключей
 

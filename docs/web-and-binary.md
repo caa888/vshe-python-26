@@ -5,8 +5,8 @@
 ## 1. Что входит в комплект
 
 - **`dist/tmh`** — автономный однофайловый исполняемый файл Linux x86_64 (PyInstaller, ~55 МБ). Python и виртуальное окружение на целевом хосте не требуются. Для разбора PCAP на хосте по-прежнему нужен `tshark`.
-- **`run.sh`** — скрипт запуска. Берёт рабочий каталог из текущего каталога (`$PWD`, например `/opt/work`) или переменной `TMH_WORKDIR`. Без аргументов запускает веб-интерфейс; с аргументами передаёт их CLI.
-- **`scripts/build_binary.sh`** — пересборка бинарника из исходников (`binutils` + `libpython3.13` + dev-зависимости).
+- **`run.py`** — Python-лаунчер. Берёт рабочий каталог из текущего каталога (`$PWD`, например `/opt/work`) или переменной `TMH_WORKDIR`. Без аргументов запускает веб-интерфейс; с аргументами передаёт их CLI. Выбирает `TMH_BIN`, `./tmh`, `dist/tmh`, `.venv/bin/python` или `python3` с preflight `import tmh.cli`.
+- **`scripts/build_binary.sh`** — пересборка бинарника из исходников (`binutils` + `libpython3.12` + dev-зависимости).
 
 ## 2. Установка в `/opt/work`
 
@@ -16,8 +16,8 @@
 
 # Установка в /opt/work:
 sudo mkdir -p /opt/work
-sudo cp dist/tmh run.sh /opt/work/
-sudo chmod 755 /opt/work/tmh /opt/work/run.sh
+sudo cp dist/tmh run.py /opt/work/
+sudo chmod 755 /opt/work/tmh /opt/work/run.py
 
 # Опционально: скопируйте настройки и ключи (не попадают в Git)
 sudo cp config.json /opt/work/config.json
@@ -30,7 +30,7 @@ sudo chmod 600 /opt/work/.env
 ```text
 /opt/work/
 ├── tmh                       # единый бинарник
-├── run.sh                    # скрипт запуска
+├── run.py                    # Python-лаунчер
 ├── config.json               # необязателен: без него используются безопасные значения по умолчанию
 ├── .env                      # необязателен: ключи TI и Telegram (chmod 600)
 └── workspace/
@@ -44,7 +44,7 @@ sudo chmod 600 /opt/work/.env
 
 ```bash
 cd /opt/work
-./run.sh
+./run.py
 ```
 
 В консоль будет выведена ссылка с одноразовым токеном сессии:
@@ -134,16 +134,16 @@ cd /opt/work
 ./tmh --help
 
 # Быстрый DEMO (~14 с)
-./run.sh --demo
+./run.py --demo
 
 # Полный DEMO
-./run.sh --demo --full --ioc-file examples/ioc.txt
+./run.py --demo --full --ioc-file examples/ioc.txt
 
 # Явное указание рабочего каталога из любой точки
 /opt/work/tmh --workdir /opt/work --offline --logs /opt/work/workspace/input/eve.json
 
 # LIVE по allowlist
-./run.sh --live --logs /opt/work/workspace/input/eve.json \
+./run.py --live --logs /opt/work/workspace/input/eve.json \
   --allowlist /opt/work/workspace/profiles/approved_iocs.txt
 ```
 
@@ -172,7 +172,7 @@ docker compose run --rm threat-monitor-malware
 ### Интерактивное меню
 ```bash
 cd /opt/work
-./run.sh --console          # или ./tmh --console
+./run.py --console          # или ./tmh --console
 ```
 Меню в терминале (требуется TTY; при запуске в pipe/CI выводит подсказку и завершается кодом 0):
 1. Быстрый DEMO.
@@ -183,14 +183,14 @@ cd /opt/work
 
 ### Одноразовые команды клиента
 ```bash
-./run.sh --client status        # JSON со статусом каталога, ключами и числом отчётов
-./run.sh --client demo          # быстрый DEMO + таблица результатов в консоли
-./run.sh --client demo --full   # полный DEMO
-./run.sh --client reports       # список последних отчётов
+./run.py --client status        # JSON со статусом каталога, ключами и числом отчётов
+./run.py --client demo          # быстрый DEMO + таблица результатов в консоли
+./run.py --client demo --full   # полный DEMO
+./run.py --client reports       # список последних отчётов
 ```
 
 ### Управление запущенным веб-сервером из консоли
-Если `./run.sh` уже запущен в режиме `--web`, консольный клиент может работать как тонкий HTTP-клиент к его API:
+Если `./run.py` уже запущен в режиме `--web`, консольный клиент может работать как тонкий HTTP-клиент к его API:
 ```bash
 export TMH_WEB_TOKEN='<токен_из_стартовой_ссылки>'
 ./tmh --client status  --server http://127.0.0.1:8080

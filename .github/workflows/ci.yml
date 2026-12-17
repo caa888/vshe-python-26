@@ -32,14 +32,17 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt
 
+      - name: Launcher smoke
+        run: python run.py --version
+
       - name: Ruff lint
-        run: ruff check tmh tests examples
+        run: ruff check tmh tests examples run.py
 
       - name: Ruff format check
-        run: ruff format --check tmh tests examples
+        run: ruff format --check tmh tests examples run.py
 
       - name: Mypy (domain & application)
-        run: mypy tmh/domain tmh/application tmh/settings.py
+        run: mypy tmh/domain tmh/application tmh/settings.py tmh/launcher.py
 
       - name: Pytest with coverage
         run: python -m pytest --cov=tmh --cov-report=term-missing --cov-fail-under=70 -v

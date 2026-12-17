@@ -13,7 +13,7 @@
   (`--console-sampler`, `--console-sampler-seed`, `--console-sampler-demo`).
 - DEMO со сгенерированным Python-образцом: Suricata проверяет PCAP, хеши и
   алерт попадают в оценку риска (`--demo-malware`).
-- Автономный бинарник (PyInstaller) и `run.sh`; сборка — `scripts/build_binary.sh`.
+- Автономный бинарник (PyInstaller) и `run.py`; сборка — `scripts/build_binary.sh`.
 - Расширенный HTML-отчёт: 14 разделов, топология, карты, timeline/replay, hunting, response,
   data sources, evidence & limitations, export.
 - Веб-онбординг («Что это за утилита» → Далее) и матричный прогресс запуска: Canvas-анимация
@@ -27,11 +27,16 @@
   цикла; `docs/screenshots/web-*.png` — онбординг, форма, матричный прогон и Providers & Suricata.
 - Suricata 7.0.10 в образе Docker (`bookworm-backports`) и сервис
   `threat-monitor-malware`; `scapy` стал runtime-зависимостью для генерации PCAP.
-- Тесты и CI: 140 тестов, покрытие `tmh` ≈ 83%, GitHub Actions с ruff/mypy/pytest/pip-audit/
+- Тесты и CI: 168 тестов, покрытие `tmh` ≈ 82%, GitHub Actions с ruff/mypy/pytest/pip-audit/
   gitleaks и Docker smoke (включая встроенный Suricata).
 
 ### Изменено
 
+- `run.sh` заменён Python-лаунчером `run.py` (`tmh/launcher.py`): сохранены выбор
+  `TMH_BIN`/`./tmh`/`dist/tmh`/`.venv`/`python3`, preflight `import tmh.cli`, создание
+  `workspace/*`, дефолт `--web`, `--workdir`/`TMH_WORKDIR` и коды выхода; добавлены тесты
+  выбора кандидатов, отказа при битом `TMH_BIN`, каталога `tmh`, readonly `--help` и
+  относительного `--workdir`.
 - Модель риска по умолчанию — `baseline_v1`; `multi_v1` включается явно.
 - Исправлены: form-encoded запросы Hybrid для не-хешей, `exact_match` у ThreatFox, обработка
   повреждённых строк EVE, отсутствие абсолютных путей в веб-статусе и консольном выводе.
