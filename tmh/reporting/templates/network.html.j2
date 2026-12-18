@@ -36,6 +36,7 @@
       <option value="unknown">Unknown</option>
     </select>
     <button class="action" id="net-reset" type="button">Сброс вида</button>
+    <label>До времени: <input type="datetime-local" id="net-until" aria-label="Выбранное время"></label>
     <span class="muted">Колесо мыши — масштаб, перетаскивание фона — панорама. Цвет дополнен текстовой подписью статуса.</span>
   </div>
   <div class="split">
@@ -118,13 +119,25 @@
     var q = document.getElementById("net-search").value.toLowerCase();
     var z = document.getElementById("net-zone").value;
     var st = document.getElementById("net-status").value;
+    var until = document.getElementById("net-until");
+    var cutoff = until && until.value ? new Date(until.value).getTime() : null;
     nodeEls.forEach(function (n) {
-      var ok = (!q || n.h.id.toLowerCase().indexOf(q) !== -1 || (n.h.hostname || "").toLowerCase().indexOf(q) !== -1) &&
+      var seen = !cutoff || !n.h.last_seen || new Date(n.h.last_seen).getTime() <= cutoff;
+      var ok = seen && (!q || n.h.id.toLowerCase().indexOf(q) !== -1 || (n.h.hostname || "").toLowerCase().indexOf(q) !== -1) &&
                (!z || n.h.zone === z) && (!st || n.h.status === st);
       n.g.style.display = ok ? "" : "none";
     });
   }
-  ["net-search", "net-zone", "net-status"].forEach(function (id) { document.getElementById(id).addEventListener("input", filter); });
+  ["net-search", "net-zone", "net-status", "net-until"].forEach(function (id) {
+    var node = document.getElementById(id);
+    if (node) node.addEventListener("input", filter);
+  });
+  window.addEventListener("storage", function (event) {
+    if (event.key !== "tmh_selected_time") return;
+    var until = document.getElementById("net-until");
+    if (until) until.value = (event.newValue || "").slice(0, 16);
+    filter();
+  });
 })();
 </script>
 </body>

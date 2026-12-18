@@ -17,7 +17,18 @@ class InfrastructureProfile:
     telemetry: list[str] = field(default_factory=list)
     siem: list[str] = field(default_factory=list)
     mail_gateway: bool = False
-    retention_days: dict[str, int] = field(default_factory=lambda: {"default": 1})
+    retention_days: dict[str, int] = field(
+        default_factory=lambda: {
+            "sysmon": 1,
+            "auditd": 1,
+            "journald": 1,
+            "edr": 1,
+            "siem": 1,
+            "mail": 1,
+            "suricata": 1,
+            "zeek": 1,
+        }
+    )
     internal_cidrs: list[str] = field(default_factory=list)
     internal_domains: list[str] = field(default_factory=list)
     local_location: dict[str, Any] | None = None

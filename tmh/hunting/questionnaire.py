@@ -10,6 +10,16 @@ IDENTITY_OPTIONS = ["AD (2008/2019)", "FreeIPA", "Samba DC"]
 SERVICE_OPTIONS = ["DNS", "Firewall", "VPN", "Proxy", "Suricata", "Zeek"]
 TELEMETRY_OPTIONS = ["Sysmon", "auditd", "journald", "EDR", "Почтовый шлюз"]
 SIEM_OPTIONS = ["Wazuh", "Splunk", "Elastic/OpenSearch", "MaxPatrol SIEM"]
+RETENTION_SOURCES = [
+    "sysmon",
+    "auditd",
+    "journald",
+    "edr",
+    "siem",
+    "mail",
+    "suricata",
+    "zeek",
+]
 
 
 def run_questionnaire(
@@ -52,12 +62,18 @@ def run_questionnaire(
     tz = input_fn("Часовой пояс отображения [UTC]: ").strip()
     if tz:
         profile.timezone = tz
-    retention_raw = input_fn("Период хранения журналов/телеметрии, дней [1]: ").strip()
-    try:
-        retention_days = max(1, int(retention_raw))
-    except ValueError:
-        retention_days = 1
-    profile.retention_days = {"default": retention_days}
+    print("Период хранения по типам источников, дней (Enter — 1, «неизвестно» — 1):")
+    retention: dict[str, int] = {}
+    for source in RETENTION_SOURCES:
+        raw = input_fn(f"  {source} [1]: ").strip()
+        if raw.lower() in {"", "неизвестно", "unknown"}:
+            retention[source] = 1
+            continue
+        try:
+            retention[source] = max(1, int(raw))
+        except ValueError:
+            retention[source] = 1
+    profile.retention_days = retention
     return profile, "Профиль сформирован"
 
 

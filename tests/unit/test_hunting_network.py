@@ -33,11 +33,21 @@ def test_questionnaire_non_tty_does_not_block() -> None:
 
 
 def test_questionnaire_sets_one_day_retention() -> None:
-    answers = iter(["1", "1", "1", "1", "1", "", "", "", "", "", "1"])
+    answers = iter(["1"] * 5 + [""] * 5 + ["1"] * 8)
     profile, msg = run_questionnaire(input_fn=lambda _: next(answers), is_tty=True)
     assert profile is not None
     assert msg == "Профиль сформирован"
-    assert profile.retention_days == {"default": 1}
+    assert set(profile.retention_days) == {
+        "sysmon",
+        "auditd",
+        "journald",
+        "edr",
+        "siem",
+        "mail",
+        "suricata",
+        "zeek",
+    }
+    assert all(value == 1 for value in profile.retention_days.values())
 
 
 def test_freeipa_without_ad_recommendations() -> None:
@@ -68,7 +78,9 @@ def test_freeipa_without_ad_recommendations() -> None:
 
 def test_hunting_uses_profile_one_day_retention() -> None:
     profile = InfrastructureProfile(
-        operating_systems=["Linux"], telemetry=["auditd"], retention_days={"default": 1}
+        operating_systems=["Linux"],
+        telemetry=["auditd"],
+        retention_days={"journald": 1, "suricata": 1, "siem": 1},
     )
     finding = Finding(
         ioc=IOC("ip:8.8.8.8", IOCType.IP, "8.8.8.8", IOCOrigin.OBSERVED, last_local_seen=BASE),

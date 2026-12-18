@@ -209,6 +209,9 @@
       slider.value = String(idx);
       var cur = items[idx];
       if (label) label.textContent = cur ? cur.timestamp : "Нет событий";
+      if (cur && cur.timestamp) {
+        try { localStorage.setItem("tmh_selected_time", cur.timestamp); } catch (e) {}
+      }
       var cumulative = !modeSel || modeSel.value === "cumulative";
       var visible = 0;
       items.forEach(function (item, i) {

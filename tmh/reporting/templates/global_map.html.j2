@@ -32,6 +32,14 @@
       <option value="related">Только related</option>
     </select>
     <label>Страна: <input type="text" id="geo-country-filter" placeholder="Код страны (например ZZ)"></label>
+    <select id="geo-mode" aria-label="Режим карты">
+      <option value="observed">Observed traffic</option>
+      <option value="malicious">Malicious / suspicious</option>
+      <option value="related">Related IOC</option>
+      <option value="countries">Country statistics</option>
+      <option value="replay">Threat replay</option>
+    </select>
+    <label>До времени: <input type="datetime-local" id="geo-until" aria-label="Выбранное время"></label>
   </div>
   {{ geo_svg | safe }}
   <div class="split" style="margin-top:16px">
@@ -64,19 +72,41 @@ document.addEventListener("DOMContentLoaded", function () {
   var riskSel = document.getElementById("geo-risk-filter");
   var origSel = document.getElementById("geo-origin-filter");
   var countryInp = document.getElementById("geo-country-filter");
+  var modeSel = document.getElementById("geo-mode");
+  var untilInp = document.getElementById("geo-until");
+  function selectedTime() {
+    if (!untilInp || !untilInp.value) return null;
+    var parsed = new Date(untilInp.value).getTime();
+    return isNaN(parsed) ? null : parsed;
+  }
   function apply() {
     var byIp = {};
     data.markers.forEach(function (m) { byIp[m.ip] = m; });
+    var cutoff = selectedTime();
+    var mode = modeSel ? modeSel.value : "observed";
     document.querySelectorAll(".svg-map .marker").forEach(function (node) {
       var m = byIp[node.getAttribute("data-ip")];
       if (!m) return;
-      var ok = (!riskSel.value || m.risk_level === riskSel.value) &&
+      var seen = !cutoff || !m.last_seen || new Date(m.last_seen).getTime() <= cutoff;
+      var modeOk = mode === "countries" || mode === "replay" || mode === "observed"
+        || (mode === "malicious" && (m.risk_level === "high" || m.risk_level === "critical"))
+        || (mode === "related" && m.origin === "related");
+      var ok = seen && modeOk &&
+               (!riskSel.value || m.risk_level === riskSel.value) &&
                (!origSel.value || m.origin === origSel.value) &&
                (!countryInp.value || (m.country || "").toUpperCase() === countryInp.value.toUpperCase());
       node.style.display = ok ? "" : "none";
     });
   }
-  [riskSel, origSel, countryInp].forEach(function (el) { el.addEventListener("input", apply); });
+  [riskSel, origSel, countryInp, modeSel, untilInp].forEach(function (el) {
+    if (el) el.addEventListener("input", apply);
+  });
+  window.addEventListener("storage", function (event) {
+    if (event.key === "tmh_selected_time" && untilInp) {
+      untilInp.value = (event.newValue || "").slice(0, 16);
+      apply();
+    }
+  });
   document.querySelectorAll(".svg-map .marker").forEach(function (node) {
     node.addEventListener("click", function () {
       var ip = node.getAttribute("data-ip");

@@ -66,14 +66,14 @@ class HuntingEngine:
     ) -> list[Recommendation]:
         prof = profile or InfrastructureProfile.universal()
         risk_level = finding.risk.level if finding.risk else RiskLevel.LOW
-        days = prof.retention_days.get("default", self.retrospective_days.get(risk_level.value, 1))
-        if days < 1:
-            days = 1
+
+        def window(source: str) -> tuple[datetime | None, datetime | None]:
+            days = _retention_days(prof, source, risk_level.value, self.retrospective_days)
+            if anchor is None:
+                return None, None
+            return anchor - timedelta(days=days), anchor + timedelta(hours=1)
+
         anchor = finding.ioc.last_local_seen or finding.ioc.first_local_seen
-        if anchor is not None:
-            start, end = anchor - timedelta(days=days), anchor + timedelta(hours=1)
-        else:
-            start, end = None, None
         value = finding.ioc.value
         ps_value = escape_powershell_literal(value)
         sh_value = escape_shell_literal(value)
@@ -86,6 +86,7 @@ class HuntingEngine:
             not profile or "Sysmon" in telemetry or not telemetry
         ):
             event_ids = "3, 22" if finding.ioc.type != IOCType.SHA256 else "1, 3"
+            start, end = window("sysmon")
             recs.append(
                 Recommendation(
                     id=f"hunt-sysmon-{finding.ioc.id}",
@@ -112,6 +113,7 @@ class HuntingEngine:
 
         if identity and any(x in " ".join(identity) for x in ("AD", "FreeIPA", "Samba")):
             if any("AD" in x for x in identity):
+                start, end = window("journald")
                 recs.append(
                     Recommendation(
                         id=f"hunt-ad-{finding.ioc.id}",
@@ -134,6 +136,7 @@ class HuntingEngine:
                     )
                 )
             if any("FreeIPA" in x for x in identity):
+                start, end = window("journald")
                 recs.append(
                     Recommendation(
                         id=f"hunt-freeipa-{finding.ioc.id}",
@@ -151,6 +154,7 @@ class HuntingEngine:
                     )
                 )
             if any("Samba" in x for x in identity):
+                start, end = window("journald")
                 recs.append(
                     Recommendation(
                         id=f"hunt-samba-{finding.ioc.id}",
@@ -171,6 +175,7 @@ class HuntingEngine:
                 )
 
         if any("Linux" in os for os in os_list):
+            start, end = window("journald")
             recs.append(
                 Recommendation(
                     id=f"hunt-linux-{finding.ioc.id}",
@@ -193,6 +198,7 @@ class HuntingEngine:
                 )
             )
 
+        start, end = window("suricata")
         recs.append(
             Recommendation(
                 id=f"hunt-netsec-{finding.ioc.id}",
@@ -217,6 +223,7 @@ class HuntingEngine:
         for siem in siem_list:
             if "Splunk" in siem:
                 continue
+            start, end = window("siem")
             recs.append(
                 Recommendation(
                     id=f"hunt-siem-{finding.ioc.id}",
@@ -242,6 +249,7 @@ class HuntingEngine:
             IOCType.SHA256,
             IOCType.MD5,
         }:
+            start, end = window("mail")
             recs.append(
                 Recommendation(
                     id=f"hunt-mail-{finding.ioc.id}",
@@ -259,6 +267,14 @@ class HuntingEngine:
                 )
             )
         return recs
+
+
+def _retention_days(
+    profile: InfrastructureProfile, source: str, risk_level: str, fallback: dict[str, int]
+) -> int:
+    raw = profile.retention_days.get(source, profile.retention_days.get("default"))
+    days = raw if isinstance(raw, int) else fallback.get(risk_level, 1)
+    return days if days >= 1 else 1
 
 
 def _fmt(dt: datetime | None) -> str:
