@@ -42,7 +42,7 @@ jobs:
         run: ruff format --check tmh tests examples run.py
 
       - name: Mypy (domain & application)
-        run: mypy tmh/domain tmh/application tmh/settings.py tmh/launcher.py
+        run: mypy tmh/domain tmh/application tmh/settings.py tmh/launcher.py tmh/web/payload.py tmh/web/server.py tmh/console_client.py
 
       - name: Pytest with coverage
         run: python -m pytest --cov=tmh --cov-report=term-missing --cov-fail-under=70 -v

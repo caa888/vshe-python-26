@@ -29,16 +29,14 @@ TMH — локальный инструмент для специалистов 
 ## Языки и инструменты
 
 ![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white)
-![Shell](https://img.shields.io/badge/Shell-4EAA25?style=flat&logo=gnu-bash&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat&logo=docker&logoColor=white)
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=flat&logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=flat&logo=css3&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat&logo=javascript&logoColor=black)
 
-- **Python 3.12+** — основной код, лаунчер `run.py`, анализ, модель риска, отчёты, CLI и веб-сервер.
-- **Shell** — сборка однофайлового бинарника (`scripts/build_binary.sh`).
+- **Python 3.12+** — основной код, Python-лаунчер `run.py`, анализ, модель риска, отчёты, CLI и веб-сервер.
 - **Docker / Compose** — изолированный офлайн-режим и проверки в CI.
-- **YAML / JSON / TOML** — конфигурация, профиль инфраструктуры и метаданные пакета.
+- **YAML / JSON / TOML** — конфигурация, профиль инфраструктуры и метаданные пакета (форматы конфигурации, не языки).
 - **HTML / CSS / JavaScript + Jinja2** — автономный отчёт и веб-интерфейс (шаблоны и статика в `tmh/reporting/`).
 
 ## Структура репозитория
@@ -46,7 +44,7 @@ TMH — локальный инструмент для специалистов 
 ```text
 .
 ├── main.py                 # точка входа CLI
-├── run.py                  # Python-лаунчер: бинарник/venv, workspace, --web по умолчанию
+├── run.py                  # Python-лаунчер: выбор окружения, workspace, --web по умолчанию
 ├── TMH_TZ_v1.1.md          # актуальное ТЗ (v1.0 сохранено для истории)
 ├── tmh/                    # основной пакет
 │   ├── cli.py              # argparse, режимы, коды выхода
@@ -73,7 +71,6 @@ TMH — локальный инструмент для специалистов 
 ├── examples/               # синтетические фикстуры (EVE, PCAP, Zeek, IOC, инвентаризация)
 ├── tests/                  # модульные и интеграционные тесты (без внешней сети)
 ├── docs/                   # ТЗ, архитектура, модель риска, API, приёмка, гайд отчёта, скриншоты
-├── scripts/                # сборка бинарника
 ├── config.json             # несекретные настройки
 ├── .env.example            # имена переменных без значений
 ├── Dockerfile / compose.yaml
@@ -119,35 +116,27 @@ docker compose run --rm threat-monitor-malware
 
 Образ `runtime` устанавливает Suricata из Debian bookworm-backports и запускает её локально внутри контейнера (без внешнего Docker-демона и `docker.sock`). Отчёт: `workspace/reports/demo-malware/report.html`.
 
-В Docker-образе `run.py` не копируется: entrypoint — `python main.py`. Для веб-режима внутри контейнера используйте `python main.py --web --workdir /workspace`; для локального веб-запуска на хосте — `./run.py` (он выбирает `dist/tmh` или Python-окружение).
+В Docker-образе `run.py` не копируется: entrypoint — `python main.py`. Для веб-режима внутри контейнера используйте `python main.py --web --workdir /workspace`; для локального веб-запуска на хосте — `./run.py` (он выбирает Python-окружение).
 
 ### Порядок запуска: веб, консоль, Docker
 
-Все команды ниже — из корня репозитория, если не указано иное. В репозитории нет файла `./tmh`: собранный бинарник лежит в `dist/tmh`, а после установки в `/opt/work` — как `/opt/work/tmh`.
+Все команды ниже — из корня репозитория. В репозитории нет собранного бинарника и не требуется его сборка: `run.py` запускает Python-код из репозитория или активное `.venv`.
 
 | Команда | Что делает | Что использует |
 |---|---|---|
-| `./run.py` | веб-интерфейс, рабочий каталог — текущий (`$PWD` или `TMH_WORKDIR`) | `dist/tmh`, если собран; иначе `.venv/bin/python` или `python3` |
+| `./run.py` | веб-интерфейс, рабочий каталог — текущий (`$PWD` или `TMH_WORKDIR`) | Python-окружение с зависимостями |
 | `python main.py --web` | то же, но с активированным venv и кодом из репозитория | `.venv` / системный Python с зависимостями |
-| `./run.py --console` | интерактивное меню или разовые команды `--client ...` | тот же выбор исполняемого файла |
+| `./run.py --console` | интерактивное меню или разовые команды `--client ...` | то же Python-окружение |
 
-1. **Веб (опционально, локально):** `./run.py` — без аргументов запускает веб. Если `dist/tmh` собран, лаунчер возьмёт его; иначе использует `.venv`/`python3` с preflight. Альтернатива с активированным venv: `python main.py --web`. Откройте выведенную ссылку с токеном, пройдите онбординг и выберите задачу. Во время выполнения отображается матричная анимация; по завершении или ошибке она останавливается и открывается доступ к `report.html`.
-2. **Консольный клиент:** `./run.py --console` для интерактивного меню или `./run.py --client status|reports|demo` для разовых команд. Для управления запущенным веб-сервером укажите `--server http://127.0.0.1:8080` и токен. Консольный клиент сам не открывает порт и не запускает веб-сервер.
+1. **Веб (опционально, локально):** `./run.py` — без аргументов запускает веб. Первый вход показывает оверлей **Threat Monitor & Hunter** с описанием функционала и кнопкой «Начать, к работе»; после него доступна форма запуска. Альтернатива с активированным venv: `python main.py --web`. Откройте выведенную ссылку с токеном, пройдите онбординг и выберите задачу. Во время выполнения отображается матричная анимация; по завершении или ошибке она останавливается и открывается доступ к `report.html`.
+2. **Консольный клиент:** `./run.py --console` для интерактивного меню или `./run.py --client status|reports|demo` для разовых команд. Для управления запущенным веб-сервером укажите `--server http://127.0.0.1:8080` и токен. Консольный клиент сам не открывает порт и не запускает веб-сервер; локальные и удалённые режимы используют один и тот же набор полей и правил валидации.
 3. **Docker (one-shot):** `docker compose build`, затем `docker compose run --rm threat-monitor-offline` (базовый DEMO) или `docker compose run --rm threat-monitor-malware` (DEMO с Suricata внутри образа). Постоянный веб-сервер в Docker не запускается; веб-режим — опциональный флаг `--web` на хосте.
 
-### Бинарник и веб-интерфейс (опционально, вне базового ТЗ)
+### Веб-интерфейс, валидация и Python-лаунчер
 
-В репозитории нет `./tmh`; сборка создаёт `dist/tmh`. `run.py` предпочитает `TMH_BIN`, затем `./tmh` (если такой файл создан), затем `dist/tmh`, затем `.venv/bin/python` или `python3` с preflight `import tmh.cli`. Если бинарник не собран, `./run.py` использует Python-окружение.
+`run.py` — Python-лаунчер: создаёт workspace, выбирает подходящий Python (`.venv/bin/python`, затем `python3` с preflight `import tmh.cli`) и запускает CLI. `--web` включает локальный веб-сервер; `--console` — меню; без аргументов `run.py` открывает веб, а `python main.py` без аргументов печатает справку.
 
-```bash
-./scripts/build_binary.sh            # dist/tmh; требуются binutils и libpython той же версии, что в .venv
-./run.py                             # веб на http://127.0.0.1:8080/?token=...; возьмёт dist/tmh, если он есть
-./run.py --console                   # интерактивное меню в терминале
-./run.py --client status             # статус каталога и настроенных ключей
-./run.py --demo --demo-malware       # DEMO с Python-образцом и Suricata
-```
-
-Подробности — в [`docs/web-and-binary.md`](docs/web-and-binary.md).
+Веб-форма принимает EVE JSON, PCAP/PCAPNG, Zeek (набор логов) и список IOC, поддерживает ручные IOC и allowlist для LIVE. Перед запуском поля проверяются и на клиенте, и на сервере (`POST /api/validate`): некорректные IOC/пути, отсутствие входных данных и LIVE без allowlist отклоняются до запуска задачи. Подробности — в [`docs/web-and-launcher.md`](docs/web-and-launcher.md).
 
 ## Скриншоты веб-интерфейса и отчёта
 
@@ -155,7 +144,7 @@ docker compose run --rm threat-monitor-malware
 
 ### Онбординг при первом входе
 
-![Онбординг «Что это за утилита»](docs/screenshots/web-onboarding.png)
+![Онбординг «Threat Monitor & Hunter»](docs/screenshots/web-onboarding.png)
 
 ### Основная форма запуска
 
@@ -370,10 +359,10 @@ pip install -r requirements-dev.txt
 python -m pytest -q
 python -m pytest --cov=tmh --cov-report=term-missing
 ruff check tmh tests examples run.py && ruff format --check tmh tests examples run.py
-mypy tmh/domain tmh/application tmh/settings.py tmh/launcher.py
+mypy tmh/domain tmh/application tmh/settings.py tmh/launcher.py tmh/web/payload.py tmh/web/server.py tmh/console_client.py
 ```
 
-Текущее состояние на 16.12.2026: **168 теста**, все проходят, покрытие пакета `tmh` — **82%**, `ruff` и `mypy` — без замечаний. В CI (`.github/workflows/ci.yml`): Ruff, проверка форматирования, mypy, pytest с порогом покрытия 70%, `pip-audit`, Gitleaks, сборка Docker-образа и офлайн-проверка с `network_mode: none`.
+Текущее состояние на 17.12.2026: **172 теста**, все проходят, покрытие пакета `tmh` — **82%**, `ruff` и `mypy` — без замечаний. В CI (`.github/workflows/ci.yml`): Ruff, проверка форматирования, mypy, pytest с порогом покрытия 70%, `pip-audit`, Gitleaks, сборка Docker-образа и офлайн-проверка с `network_mode: none`.
 
 ## Проверка LIVE без раскрытия ключей
 
@@ -395,7 +384,7 @@ mypy tmh/domain tmh/application tmh/settings.py tmh/launcher.py
 - **Топология без профиля:** без профиля или инвентаризации подсети `/24` помечаются как предполагаемые группы, роли узлов — `generic host`; статус `confirmed_compromise` автоматически не выставляется.
 - **Публикация:** в Git разрешено выкладывать только синтетические фикстуры (`examples/`, `reports/demo/`). Реальные логи, дампы, ключи и отчёты из `workspace/` не публикуются.
 
-Дополнительная документация: [архитектура](docs/architecture.md) · [модель риска](docs/risk-model.md) · [возможности API](docs/api-capabilities.md) · [приёмка](docs/acceptance.md) · [веб и бинарник](docs/web-and-binary.md) · [гайд по разделам отчёта и скриншотам](docs/report-guide.md) · [сторонние компоненты](THIRD_PARTY_NOTICES.md).
+Дополнительная документация: [архитектура](docs/architecture.md) · [модель риска](docs/risk-model.md) · [возможности API](docs/api-capabilities.md) · [приёмка](docs/acceptance.md) · [веб и Python-лаунчер](docs/web-and-launcher.md) · [гайд по разделам отчёта и скриншотам](docs/report-guide.md) · [сторонние компоненты](THIRD_PARTY_NOTICES.md).
 
 ## Участие и лицензия
 

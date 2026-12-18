@@ -199,7 +199,7 @@ def _select_command(
         "Не найден рабочий Python или бинарник TMH.\n"
         "Установите зависимости:\n"
         "  python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt\n"
-        "Или соберите бинарник: ./scripts/build_binary.sh"
+        "Затем запустите ./run.py (веб по умолчанию) или ./run.py --console."
     )
 
 

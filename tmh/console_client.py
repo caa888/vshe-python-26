@@ -5,6 +5,7 @@ import json
 import os
 import sys
 import time
+import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -136,15 +137,11 @@ class ConsoleClient:
             return []
         result: list[dict[str, Any]] = []
         manifests = sorted(
-            reports_root.glob("*/*/manifest.json"),
+            reports_root.glob("**/manifest.json"),
             key=lambda p: p.stat().st_mtime,
             reverse=True,
         )
-        web_manifests = sorted(
-            (p for p in reports_root.glob("*/manifest.json") if p.parent.name.startswith("web-")),
-            key=lambda p: p.stat().st_mtime,
-            reverse=True,
-        )
+        web_manifests: list[Path] = []
         for path in [*manifests, *web_manifests][:limit]:
             try:
                 data = json.loads(path.read_text(encoding="utf-8"))
@@ -244,13 +241,21 @@ class ConsoleClient:
         print("Превышено время ожидания задачи")
         return 3
 
-    def run_local_demo(self, *, full: bool = False, risk_model: str = "baseline_v1") -> int:
+    def run_local_payload(self, payload: dict[str, Any]) -> int:
+        """Run a logical request locally through the same builder as the web UI."""
         from tmh import cli
+        from tmh.web.payload import prepare_payload
 
-        argv = ["--workdir", str(self.workdir), "--demo", "--risk-model", risk_model]
-        if full:
-            argv.append("--full")
-        args = cli.build_parser().parse_args(argv)
+        prepared = prepare_payload(payload, self.workdir, job_id=f"console-{uuid.uuid4().hex[:8]}")
+        if prepared.errors:
+            print("Проверка полей не пройдена:")
+            for message in prepared.errors:
+                print(f"  - {message}")
+            return 2
+        for warning in prepared.warnings:
+            print(f"Внимание: {warning}")
+
+        args = cli.build_parser().parse_args(prepared.argv)
         captured: dict[str, Any] = {}
 
         def on_complete(_case: Any, out_dir: Path, _manifest: dict[str, Any]) -> None:
@@ -261,12 +266,15 @@ class ConsoleClient:
             self.show_report(captured["dir"])
         return rc
 
+    def run_local_demo(self, *, full: bool = False, risk_model: str = "baseline_v1") -> int:
+        return self.run_local_payload({"mode": "demo", "full": full, "risk_model": risk_model})
+
     def _run_quick_demo(self) -> int:
         if self.server_url:
             return self.run_remote_and_wait(
                 {"mode": "demo", "full": False, "risk_model": "baseline_v1"}
             )
-        return self.run_local_demo(full=False)
+        return self.run_local_payload({"mode": "demo", "full": False, "risk_model": "baseline_v1"})
 
     def _sampler_actions(
         self, *, include_demo: bool
@@ -344,6 +352,12 @@ class ConsoleClient:
             except (EOFError, KeyboardInterrupt):
                 print("\nОперация отменена")
 
+    def _ask_yes(self, prompt: str, default: bool = False) -> bool:
+        raw = input(prompt).strip().lower()
+        if not raw:
+            return default
+        return raw in {"y", "yes", "д", "да"}
+
     def _do_demo(self, *, full: bool) -> None:
         model = (
             input("Модель [baseline_v1/multi_v1] (Enter — baseline_v1): ").strip() or "baseline_v1"
@@ -351,12 +365,14 @@ class ConsoleClient:
         if model not in {"baseline_v1", "multi_v1"}:
             print("Неизвестная модель")
             return
+        payload = {"mode": "demo", "full": full, "risk_model": model}
         if self.server_url:
-            rc = self.run_remote_and_wait({"mode": "demo", "full": full, "risk_model": model})
+            rc = self.run_remote_and_wait(payload)
             if rc == 0:
                 self._do_reports_menu(show_latest=True)
         else:
-            self.run_local_demo(full=full, risk_model=model)
+            if self.run_local_payload(payload) == 0:
+                self._do_reports_menu(show_latest=True)
 
     def _do_manual_ioc(self) -> None:
         raw = input("Введите IOC (IP/домен/URL/хеш): ").strip()
@@ -371,38 +387,33 @@ class ConsoleClient:
                 if ans in {"y", "yes", "д", "да"}:
                     mode = "live"
                     allowlist = raw
+        model = (
+            input("Модель [baseline_v1/multi_v1] (Enter — baseline_v1): ").strip() or "baseline_v1"
+        )
+        if model not in {"baseline_v1", "multi_v1"}:
+            print("Неизвестная модель")
+            return
+        full = self._ask_yes("Полный отчёт (--full)? [y/N]: ")
+        deep = self._ask_yes("Глубокий контекст (--deep)? [y/N]: ")
+        related = self._ask_yes("Повторный цикл по связанным IOC (--related-pass)? [y/N]: ")
+        notify = mode == "live" and self._ask_yes("Telegram-уведомления? [y/N]: ", False)
+        payload: dict[str, Any] = {
+            "mode": mode,
+            "iocs": raw,
+            "allowlist": allowlist,
+            "risk_model": model,
+            "full": full,
+            "deep": deep,
+            "related_pass": related,
+            "notify": notify,
+        }
         if self.server_url:
-            payload: dict[str, Any] = {
-                "mode": mode,
-                "iocs": raw,
-                "allowlist": allowlist,
-                "risk_model": "baseline_v1",
-            }
-            if self.run_remote_and_wait(payload) == 0:
+            rc = self.run_remote_and_wait(payload)
+            if rc == 0:
                 self._do_reports_menu(show_latest=True)
             return
-        from tmh import cli
-
-        argv = [
-            "--workdir",
-            str(self.workdir),
-            f"--{mode}",
-            "--ioc",
-            raw,
-            "--providers",
-            "virustotal",
-        ]
-        if mode == "live":
-            profile_dir = self.workdir / "workspace" / "profiles"
-            profile_dir.mkdir(parents=True, exist_ok=True)
-            allow_file = profile_dir / "console_allowlist.txt"
-            allow_file.write_text(f"{raw}\n", encoding="utf-8")
-            argv.extend(["--allowlist", str(allow_file)])
-        args = cli.build_parser().parse_args(argv)
-        captured: dict[str, Any] = {}
-        cli.run_analysis(args, on_complete=lambda _c, d, _m: captured.setdefault("dir", d))
-        if "dir" in captured:
-            self.show_report(captured["dir"])
+        if self.run_local_payload(payload) == 0:
+            self._do_reports_menu(show_latest=True)
 
     def _do_reports_menu(self, *, show_latest: bool = False) -> None:
         reports = self.list_reports(limit=10)

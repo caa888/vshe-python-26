@@ -6,18 +6,25 @@
 
 ### Добавлено
 
-- Локальный веб-интерфейс (`python main.py --web`): запуск DEMO/OFFLINE/LIVE, загрузка файлов,
-  список задач и отчётов, тёмная/светлая тема, адаптивная вёрстка.
-- Консольный клиент (`--client status|demo|reports`) и интерактивное меню (`--console`).
+- Python-лаунчер `run.py` и веб-интерфейс (`python main.py --web`): запуск DEMO/OFFLINE/LIVE, загрузка EVE/PCAP/Zeek/IOC, ручной IOC и allowlist, валидация полей клиентски и через `/api/validate`, список задач и отчётов, тёмная/светлая тема, адаптивная вёрстка.
+- Консольный клиент (`--client status|demo|reports`) и интерактивное меню (`--console`); локальный и удалённый режимы используют общий билдер argv и правила валидации.
 - Псевдографика в консоли и sampler: случайные выборы пунктов по весам с seed
   (`--console-sampler`, `--console-sampler-seed`, `--console-sampler-demo`).
 - DEMO со сгенерированным Python-образцом: Suricata проверяет PCAP, хеши и
   алерт попадают в оценку риска (`--demo-malware`).
-- Автономный бинарник (PyInstaller) и `run.py`; сборка — `scripts/build_binary.sh`.
+- Python-лаунчер `run.py`; сборка однофайлового бинарника (PyInstaller) и `scripts/build_binary.sh` убраны.
 - Расширенный HTML-отчёт: 14 разделов, топология, карты, timeline/replay, hunting, response,
   data sources, evidence & limitations, export.
-- Веб-онбординг («Что это за утилита» → Далее) и матричный прогресс запуска: Canvas-анимация
-  останавливается по `completed`/`failed`, с учётом `prefers-reduced-motion`.
+- Веб-онбординг первого входа с названием **Threat Monitor & Hunter** и описанием
+  (флаг `tmh_onboarding_seen` в `localStorage`) и матричный прогресс запуска:
+  Canvas-анимация останавливается по `completed`/`failed`, с учётом
+  `prefers-reduced-motion`.
+- Валидация формы: `/api/validate` отклоняет некорректные IOC/пути, пустые входы
+  и LIVE без allowlist до запуска задачи; консольный локальный режим использует
+  тот же `prepare_payload`.
+- Взаимосвязи одинаковых данных: одинаковые IOC из ручного ввода, файлов и логов
+  сливаются в одну находку, а повторный цикл обогащения обновляет существующие
+  записи (`merged_existing`) без создания дублей.
 - Раздел **Providers & Suricata** в HTML-отчёте и `malware_demo` в `manifest.json`.
 - Повторный цикл по связанным IOC (`--related-pass`): только LIVE, проверка политики/allowlist и
   HTTP-бюджет, лимит, счётчики в `enrichment.related_pass`, merge без дублей; URL без полного пути
@@ -27,15 +34,23 @@
   цикла; `docs/screenshots/web-*.png` — онбординг, форма, матричный прогон и Providers & Suricata.
 - Suricata 7.0.10 в образе Docker (`bookworm-backports`) и сервис
   `threat-monitor-malware`; `scapy` стал runtime-зависимостью для генерации PCAP.
-- Тесты и CI: 168 тестов, покрытие `tmh` ≈ 82%, GitHub Actions с ruff/mypy/pytest/pip-audit/
+- Тесты и CI: 172 теста, покрытие `tmh` ≈ 82%, GitHub Actions с ruff/mypy/pytest/pip-audit/
   gitleaks и Docker smoke (включая встроенный Suricata).
+
+### Удалено
+
+- `scripts/build_binary.sh`, PyInstaller и шаг сборки однофайлового бинарника
+  (`dist/tmh`). `run.py` теперь всегда работает через Python-код или активное
+  `.venv`; `TMH_BIN` остаётся только для явно указанного уже собранного исполняемого
+  файла и не является рекомендуемым путём сборки.
 
 ### Изменено
 
-- `run.sh` заменён Python-лаунчером `run.py` (`tmh/launcher.py`): сохранены выбор
-  `TMH_BIN`/`./tmh`/`dist/tmh`/`.venv`/`python3`, preflight `import tmh.cli`, создание
-  `workspace/*`, дефолт `--web`, `--workdir`/`TMH_WORKDIR` и коды выхода; добавлены тесты
-  выбора кандидатов, отказа при битом `TMH_BIN`, каталога `tmh`, readonly `--help` и
+- `run.sh` заменён Python-лаунчером `run.py` (`tmh/launcher.py`): сохранён выбор
+  Python/TMH_BIN (при явном `TMH_BIN`)/`.venv`/`python3`, preflight
+  `import tmh.cli`, создание `workspace/*`, дефолт `--web`,
+  `--workdir`/`TMH_WORKDIR` и коды выхода; добавлены тесты выбора кандидатов,
+  отказа при битом `TMH_BIN`, каталога `tmh`, readonly `--help` и
   относительного `--workdir`.
 - Модель риска по умолчанию — `baseline_v1`; `multi_v1` включается явно.
 - Исправлены: form-encoded запросы Hybrid для не-хешей, `exact_match` у ThreatFox, обработка

@@ -163,6 +163,20 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
       background: color-mix(in srgb, var(--accent) 12%, transparent);
     }
     #notice.error { border-left-color: var(--err); background: color-mix(in srgb, var(--err) 14%, transparent); }
+    .form-errors, .form-warnings {
+      margin: 10px 0 0;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 0.9rem;
+    }
+    .form-errors { display: none; border-left: 4px solid var(--err); background: color-mix(in srgb, var(--err) 14%, transparent); }
+    .form-warnings { display: none; border-left: 4px solid var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+    .form-errors:not([hidden]), .form-warnings:not([hidden]) { display: block; }
+    .form-errors h3, .form-warnings h3 { margin: 0 0 6px; font-size: 1rem; }
+    .form-errors ul, .form-warnings ul { margin: 0; padding-left: 20px; }
+    .form-errors li, .form-warnings li { margin: 3px 0; }
+    .field-error { border-color: var(--err) !important; }
+    .help-text { color: var(--muted); font-size: 0.84rem; margin: 4px 0 0; }
     code { background: var(--panel-alt); padding: 1px 6px; border-radius: 4px; font-family: ui-monospace, Consolas, monospace; font-size: 0.85em; word-break: break-all; }
     details { margin-top: 8px; }
     summary { cursor: pointer; color: var(--muted); }
@@ -278,15 +292,16 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
 <div id="onboarding" class="overlay" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
   <div class="overlay-card">
     <div class="eyebrow">TMH · Threat Monitor &amp; Hunter</div>
-    <h2 id="onboarding-title">Что это за утилита</h2>
-    <p>TMH пассивно разбирает журналы Suricata и дампы, ищет подозрительные IOC, обогащает их внешними источниками, считает учебный Risk Score и формирует HTML-отчёт. Сеть не сканируется; блокировка в отчёте — имитация.</p>
+    <h2 id="onboarding-title">Threat Monitor &amp; Hunter</h2>
+    <p>TMH — локальная утилита для пассивного разбора сетевых журналов и дампов: находит подозрительные IOC, обогащает их внешними источниками, считает учебный Risk Score и готовит HTML-отчёт. Сеть не сканируется; блокировка в отчёте — имитация.</p>
     <ul>
       <li><b>Вход:</b> EVE JSON, PCAP/PCAPNG, Zeek, инвентарь или ручной IOC.</li>
       <li><b>Выход:</b> отчёт с корреляцией, риском, топологией и проверками Suricata.</li>
       <li><b>DEMO:</b> синтетические данные без внешних ключей и без сети.</li>
     </ul>
+    <p class="muted">Окно показывается один раз в этом браузере. Данные остаются на вашей машине; внешние запросы — только к выбранным TI-источникам по разрешённым IOC.</p>
     <div class="overlay-actions">
-      <button type="button" id="btn-next">Далее</button>
+      <button type="button" id="btn-next">Начать, к работе</button>
     </div>
   </div>
 </div>
@@ -310,6 +325,8 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
     <p class="muted" style="margin:0">Пассивный разбор журналов и IOC. Сеть не сканируется. Блокировка в отчёте — имитация. Risk Score — учебный приоритет, не CVSS.</p>
   </section>
   <div id="notice" role="status"></div>
+  <div id="form-errors" class="form-errors" role="alert" aria-live="assertive" hidden></div>
+  <div id="form-warnings" class="form-warnings" role="status" aria-live="polite" hidden></div>
 
   <div class="grid">
     <section class="card">
@@ -338,6 +355,15 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
       </select>
       <label for="file-upload">Загрузить EVE / PCAP / Zeek / список IOC</label>
       <input type="file" id="file-upload" multiple>
+      <label for="file-kind">Тип загруженных файлов</label>
+      <select id="file-kind">
+        <option value="auto">Определить автоматически</option>
+        <option value="eve">EVE JSON</option>
+        <option value="pcap">PCAP / PCAPNG</option>
+        <option value="zeek">Zeek (набор логов)</option>
+        <option value="ioc">Список IOC</option>
+      </select>
+      <p class="help-text">«auto» определяет тип по расширению и содержимому. Если выбрали Zeek, все выбранные файлы будут собраны в один набор.</p>
       <label>Файлы в workspace/input (отметьте нужные)</label>
       <div class="file-list" id="input-files"><span class="muted">Загрузка списка…</span></div>
       <label for="manual-iocs">Ручные IOC (IP, домен, URL или хеш — с новой строки)</label>
@@ -363,6 +389,7 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
         <p class="muted">OFFLINE — свои логи без ключей. LIVE — нужны ключи в <code>.env</code> и публичный IOC. RFC1918 и учебные диапазоны <code>203.0.113.0/24</code> наружу не уходят.</p>
       </details>
       <div class="row-actions">
+        <button id="btn-validate" type="button" class="secondary">Проверить поля</button>
         <button id="btn-run" type="button">Запустить анализ</button>
       </div>
     </section>
@@ -479,14 +506,141 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
     opts.headers = headers(opts.headers || {});
     return fetch(url, opts).then(function (r) {
       return r.json().then(function (data) {
-        if (!r.ok) throw new Error(data.error || ("HTTP " + r.status));
+        if (!r.ok) {
+          var err = new Error(data.error || ("HTTP " + r.status));
+          err.errors = data.errors || [data.error || ("HTTP " + r.status)];
+          err.warnings = data.warnings || [];
+          throw err;
+        }
         return data;
       });
     });
   }
 
+  function setFormMessages(errors, warnings) {
+    errors = errors || [];
+    warnings = warnings || [];
+    var errBox = document.getElementById("form-errors");
+    var warnBox = document.getElementById("form-warnings");
+    errBox.textContent = "";
+    warnBox.textContent = "";
+    if (errors.length) {
+      errBox.hidden = false;
+      errBox.appendChild(el("h3", {}, "Проверьте поля"));
+      var list = el("ul");
+      errors.forEach(function (message) { list.appendChild(el("li", {}, message)); });
+      errBox.appendChild(list);
+    }
+    if (warnings.length) {
+      warnBox.hidden = false;
+      warnBox.appendChild(el("h3", {}, "Внимание"));
+      var wlist = el("ul");
+      warnings.forEach(function (message) { wlist.appendChild(el("li", {}, message)); });
+      warnBox.appendChild(wlist);
+    }
+    errBox.hidden = errors.length === 0;
+    warnBox.hidden = warnings.length === 0;
+  }
+
+  function clearFieldErrors() {
+    document.querySelectorAll(".field-error").forEach(function (node) {
+      node.classList.remove("field-error");
+      node.removeAttribute("aria-invalid");
+    });
+  }
+
+  function markFieldErrors(errors) {
+    clearFieldErrors();
+    var text = (errors || []).join(" ");
+    function mark(id) {
+      var node = document.getElementById(id);
+      if (!node) return;
+      node.classList.add("field-error");
+      node.setAttribute("aria-invalid", "true");
+    }
+    if (/allowlist|LIVE/i.test(text)) mark("allowlist");
+    if (/IOC/i.test(text)) mark("manual-iocs");
+    if (/тип файла|file_kind|files/i.test(text)) mark("file-kind");
+    if (/файл|Файл|upload/i.test(text)) mark("file-upload");
+    if (/режим|mode/i.test(text)) mark("run-mode");
+  }
+
+  function collectRunPayload() {
+    return {
+      mode: document.getElementById("run-mode").value,
+      files: Array.prototype.slice.call(document.querySelectorAll(".input-file-cb:checked")).map(function (cb) { return cb.value; }),
+      file_kind: document.getElementById("file-kind").value,
+      iocs: document.getElementById("manual-iocs").value,
+      allowlist: document.getElementById("allowlist").value,
+      full: document.getElementById("opt-full").checked,
+      deep: document.getElementById("opt-deep").checked,
+      related_pass: document.getElementById("opt-related-pass").checked,
+      allow_full_urls: document.getElementById("opt-urls").checked,
+      allow_file_hashes: document.getElementById("opt-hashes").checked,
+      notify: document.getElementById("opt-notify").checked,
+      notify_all: document.getElementById("opt-notify-all").checked,
+      risk_model: document.getElementById("run-model").value
+    };
+  }
+
+  function syncRunMode() {
+    var live = document.getElementById("run-mode").value === "live";
+    ["allowlist", "opt-notify", "opt-notify-all"].forEach(function (id) {
+      document.getElementById(id).disabled = !live;
+    });
+    if (!live) {
+      document.getElementById("opt-notify").checked = false;
+      document.getElementById("opt-notify-all").checked = false;
+    }
+  }
+
+  async function validateRunPayload(payload) {
+    try {
+      return await api("/api/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+    } catch (error) {
+      return { errors: error.errors && error.errors.length ? error.errors : [error.message], warnings: error.warnings || [] };
+    }
+  }
+
+  async function validateAndRun(payload) {
+    setFormMessages([], []);
+    var result = await validateRunPayload(payload);
+    if (result.errors && result.errors.length) {
+      setFormMessages(result.errors, result.warnings || []);
+      markFieldErrors(result.errors);
+      return;
+    }
+    if (result.warnings && result.warnings.length) setFormMessages([], result.warnings);
+    submitRun(payload);
+  }
+
   document.getElementById("btn-next").addEventListener("click", function () {
+    try { localStorage.setItem("tmh_onboarding_seen", "1"); } catch (e) {}
     document.getElementById("onboarding").hidden = true;
+  });
+
+  (function initOnboarding() {
+    var onboarding = document.getElementById("onboarding");
+    var seen = false;
+    try { seen = localStorage.getItem("tmh_onboarding_seen") === "1"; } catch (e) {}
+    onboarding.hidden = seen;
+    if (!seen) {
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && !onboarding.hidden) {
+          try { localStorage.setItem("tmh_onboarding_seen", "1"); } catch (e) {}
+          onboarding.hidden = true;
+        }
+      });
+    }
+  })();
+
+  document.getElementById("run-mode").addEventListener("change", function () {
+    syncRunMode();
+    setFormMessages([], []);
   });
 
   var runOverlay = document.getElementById("run-overlay");
@@ -974,25 +1128,28 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
   });
 
   document.getElementById("btn-run").addEventListener("click", function () {
-    var files = Array.prototype.slice.call(document.querySelectorAll(".input-file-cb:checked")).map(function (cb) { return cb.value; });
-    submitRun({
-      mode: document.getElementById("run-mode").value,
-      files: files,
-      iocs: document.getElementById("manual-iocs").value,
-      allowlist: document.getElementById("allowlist").value,
-      full: document.getElementById("opt-full").checked,
-      deep: document.getElementById("opt-deep").checked,
-      related_pass: document.getElementById("opt-related-pass").checked,
-      allow_full_urls: document.getElementById("opt-urls").checked,
-      allow_file_hashes: document.getElementById("opt-hashes").checked,
-      notify: document.getElementById("opt-notify").checked,
-      notify_all: document.getElementById("opt-notify-all").checked,
-      risk_model: document.getElementById("run-model").value
-    });
+    validateAndRun(collectRunPayload());
+  });
+
+  document.getElementById("btn-validate").addEventListener("click", async function () {
+    var payload = collectRunPayload();
+    var result = await validateRunPayload(payload);
+    if (result.errors && result.errors.length) {
+      setFormMessages(result.errors, result.warnings || []);
+      markFieldErrors(result.errors);
+      return;
+    }
+    if (result.warnings && result.warnings.length) {
+      setFormMessages([], result.warnings);
+    } else {
+      setFormMessages([], []);
+      notice("Поля в порядке. Можно запускать анализ.", false);
+    }
   });
 
   loadInfo();
   loadFiles();
+  syncRunMode();
   refresh();
   setInterval(refresh, 5000);
 })();

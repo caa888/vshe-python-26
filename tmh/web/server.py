@@ -8,7 +8,6 @@ import re
 import secrets
 import threading
 import time
-import uuid
 from dataclasses import dataclass, field
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -18,9 +17,9 @@ from urllib.parse import parse_qs, urlsplit
 
 from tmh import __version__
 from tmh.adapters.http import SecretRedactor
-from tmh.adapters.sources.manual import parse_manual_iocs
 from tmh.cli import build_parser, run_analysis
 from tmh.web.page import WEB_PAGE_HTML
+from tmh.web.payload import prepare_payload
 
 MAX_UPLOAD_BYTES = 100 * 1024 * 1024
 MAX_JSON_BYTES = 256 * 1024
@@ -111,19 +110,20 @@ class JobManager:
         return any(j.status in {"queued", "running"} for j in self.jobs.values())
 
     def start(self, payload: dict[str, Any], workdir: Path) -> WebJob:
+        prepared = prepare_payload(payload, workdir)
+        if prepared.errors:
+            raise ValueError("\n".join(prepared.errors))
         with self.lock:
             if self.has_running():
                 raise RuntimeError("Уже выполняется другой анализ — дождитесь завершения")
-            mode = str(payload.get("mode", "demo"))
-            if mode not in {"demo", "offline", "live"}:
-                raise ValueError("Недопустимый режим (ожидается demo, offline или live)")
             job = WebJob(
-                id=f"web-{uuid.uuid4().hex[:8]}",
-                mode=mode,
-                full=bool(payload.get("full", False)),
+                id=prepared.job_id,
+                mode=prepared.mode,
+                full=prepared.full,
             )
-            argv = _build_argv(job, payload, workdir)
+            job.warnings.extend(prepared.warnings)
             self.jobs[job.id] = job
+            argv = prepared.argv
 
         thread = threading.Thread(
             target=self._run_job,
@@ -234,97 +234,13 @@ class JobManager:
             ]
 
 
-def _safe_input_files(workdir: Path, raw_files: Any) -> list[str]:
-    if raw_files is None:
-        return []
-    if not isinstance(raw_files, list):
-        raise ValueError("files должен быть списком имён файлов")
-    input_dir = (workdir / "workspace" / "input").resolve()
-    input_dir.mkdir(parents=True, exist_ok=True)
-    resolved: list[str] = []
-    for item in raw_files:
-        name = str(item)
-        if not SAFE_NAME_RE.match(name) or ".." in name:
-            raise ValueError(f"Недопустимое имя файла: {name!r}")
-        candidate = (input_dir / name).resolve()
-        if not candidate.is_relative_to(input_dir) or not candidate.is_file():
-            raise ValueError(f"Файл не найден в workspace/input: {name}")
-        rel = candidate.relative_to(workdir.resolve()).as_posix()
-        resolved.append(rel)
-    return resolved
-
-
 def _build_argv(job: WebJob, payload: dict[str, Any], workdir: Path) -> list[str]:
-    argv = [f"--{job.mode}", "--risk-model", str(payload.get("risk_model") or "baseline_v1")]
-    if payload.get("demo_malware"):
-        argv.append("--demo-malware")
-    if payload.get("related_pass"):
-        argv.append("--related-pass")
-    if job.full:
-        argv.append("--full")
-    if payload.get("deep"):
-        argv.append("--deep")
-    if payload.get("allow_full_urls"):
-        argv.append("--allow-full-urls")
-    if payload.get("allow_file_hashes"):
-        argv.append("--allow-file-hashes")
-    else:
-        argv.append("--deny-file-hashes")
-    if payload.get("notify") and job.mode == "live":
-        argv.append("--notify")
-    if payload.get("notify_all") and job.mode == "live":
-        argv.append("--notify-all")
-    argv.extend(["--workdir", str(workdir.resolve())])
-
-    files = _safe_input_files(workdir, payload.get("files"))
-    for rel in files:
-        abs_path = str((workdir / rel).resolve())
-        suffix = Path(rel).suffix.lower()
-        if suffix in PCAP_SUFFIXES:
-            argv.extend(["--pcap", abs_path])
-        else:
-            argv.extend(["--logs", abs_path])
-
-    iocs_raw = str(payload.get("iocs") or "")
-    ioc_items = [
-        item for item in re.split(r"[\s,;]+", iocs_raw) if item and not item.startswith("#")
-    ]
-    parsed_iocs = parse_manual_iocs(ioc_items)
-    if ioc_items and not parsed_iocs.iocs:
-        raise ValueError(
-            "В поле IOC нет ни одного корректного индикатора. Пути к файлам не являются IOC — "
-            "укажите IP, домен, URL или хеш файла (MD5/SHA1/SHA256)."
-        )
-    if parsed_iocs.errors:
-        paths_count = sum(
-            1
-            for item in ioc_items
-            if not item.lower().startswith(("http://", "https://"))
-            and ("/" in item or "\\" in item or item.startswith(("~", ".")))
-        )
-        job.warnings.append(
-            f"Пропущено строк в поле IOC: {len(parsed_iocs.errors)}"
-            + (
-                f" (из них путей к файлам: {paths_count}; для проверки файла укажите его хеш)"
-                if paths_count
-                else ""
-            )
-        )
-    for ioc in parsed_iocs.iocs:
-        argv.extend(["--ioc", ioc.value])
-
-    if job.mode == "live":
-        allow_text = str(payload.get("allowlist") or "")
-        profile_dir = workdir / "workspace" / "profiles"
-        profile_dir.mkdir(parents=True, exist_ok=True)
-        allow_path = profile_dir / "web_allowlist.txt"
-        allow_path.write_text(allow_text, encoding="utf-8")
-        if allow_text.strip():
-            argv.extend(["--allowlist", str(allow_path.resolve())])
-
-    out_dir = workdir / "workspace" / "reports" / job.id
-    argv.extend(["--output", str(out_dir)])
-    return argv
+    effective = {**payload, "mode": payload.get("mode") or job.mode}
+    prepared = prepare_payload(effective, workdir, job_id=job.id)
+    if prepared.errors:
+        raise ValueError("\n".join(prepared.errors))
+    job.warnings.extend(prepared.warnings)
+    return prepared.argv
 
 
 def _persist_job_log(workdir: Path, job_id: str, records: list[str]) -> str | None:
@@ -693,6 +609,34 @@ class TMHRequestHandler(BaseHTTPRequestHandler):
                 return
             target.write_bytes(body)
             self._send_json(HTTPStatus.OK, {"saved": name, "size": len(body)})
+            return
+
+        if parsed.path == "/api/validate":
+            body = self._read_body(MAX_JSON_BYTES)
+            if body is None:
+                return
+            try:
+                payload = json.loads(body.decode("utf-8"))
+                if not isinstance(payload, dict):
+                    raise ValueError("Ожидался JSON-объект")
+            except json.JSONDecodeError:
+                self._send_error_json(HTTPStatus.BAD_REQUEST, "Некорректный JSON")
+                return
+            prepared = prepare_payload(payload, self.server.workdir)
+            if prepared.errors:
+                self._send_json(
+                    HTTPStatus.BAD_REQUEST,
+                    {
+                        "error": "\n".join(prepared.errors),
+                        "errors": prepared.errors,
+                        "warnings": prepared.warnings,
+                    },
+                )
+                return
+            self._send_json(
+                HTTPStatus.OK,
+                {"ok": True, "errors": [], "warnings": prepared.warnings},
+            )
             return
 
         if parsed.path == "/api/run":

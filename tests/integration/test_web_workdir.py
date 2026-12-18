@@ -26,11 +26,11 @@ def test_web_page_has_onboarding_matrix_and_api_contract(tmp_path: Path) -> None
         for marker in (
             'id="onboarding"',
             'id="btn-next"',
-            "Что это за утилита",
+            "Threat Monitor &amp; Hunter",
             'id="run-overlay"',
             'id="matrix-canvas"',
             "Анализ выполняется",
-            "Далее",
+            "Начать, к работе",
         ):
             assert marker in body, marker
     finally:
@@ -119,30 +119,22 @@ def test_web_server_auth_run_and_path_safety(tmp_path: Path) -> None:
         assert status == 200
         assert (tmp_path / "workspace" / "input" / "sample_ioc.txt").is_file()
 
-        # LIVE без allowlist через веб должен завершиться кодом 2 и не выполнить сетевых вызовов
-        status, _, _ = request(
+        # LIVE без allowlist и без разрешения на файл IOC должен быть отклонён до запуска
+        status, _, bad_body = request(
             "POST",
             "/api/run",
             body=json.dumps(
-                {"mode": "live", "files": ["sample_ioc.txt"], "allowlist": ""}
+                {
+                    "mode": "live",
+                    "files": ["sample_ioc.txt"],
+                    "file_kind": "eve",
+                    "allowlist": "",
+                }
             ).encode(),
             headers={"Content-Type": "application/json"},
         )
-        assert status == 202
-        live_job_id = json.loads(request("GET", "/api/jobs")[2])["jobs"][-1]["id"]
-        for _ in range(50):
-            jobs = json.loads(request("GET", "/api/jobs")[2])["jobs"]
-            live_job = next(j for j in jobs if j["id"] == live_job_id)
-            if live_job["status"] not in {"queued", "running"}:
-                break
-            time.sleep(0.1)
-        assert live_job["status"] == "failed"
-        assert live_job["return_code"] == 2
-        assert "allowlist" in live_job["message"] or "разрешения" in live_job["message"]
-        assert live_job["log_url"]
-        st_log, _, log_body = request("GET", live_job["log_url"])
-        assert st_log == 200
-        assert b"allowlist" in log_body or b"allowlist" in log_body
+        assert status == 400
+        assert "LIVE" in json.loads(bad_body)["error"]
 
         # Список только из путей к файлам отклоняется сразу с понятной ошибкой HTTP 400
         st_bad, _, bad_body = request(
