@@ -16,7 +16,8 @@ git clone https://github.com/caa888/vshe-python-26.git
 cd vshe-python-26
 
 python -m venv .venv
-source .venv/bin/activate            # Windows: .venv\Scripts\activate
+source .venv/bin/activate            # bash/zsh; Windows: .venv\Scripts\activate
+# fish: source .venv/bin/activate.fish
 
 pip install -r requirements.txt
 pip install -r requirements-dev.txt

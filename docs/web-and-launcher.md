@@ -10,7 +10,8 @@ TMH — локальная утилита для пассивного анали
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate            # Windows: .venv\Scripts\activate
+source .venv/bin/activate            # bash/zsh; Windows: .venv\Scripts\activate
+# fish: source .venv/bin/activate.fish
 pip install -r requirements.txt
 
 ./run.py                             # Web-интерфейс, порт по умолчанию 8080

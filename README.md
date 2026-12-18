@@ -14,6 +14,7 @@ TMH — локальный инструмент для специалистов 
 - [Языки и инструменты](#языки-и-инструменты)
 - [Структура репозитория](#структура-репозитория)
 - [Быстрый старт](#быстрый-старт)
+- [Fish](#fish)
 - [Скриншоты веб-интерфейса и отчёта](#скриншоты-веб-интерфейса-и-отчёта)
 - [Консольный режим и sampler](#консольный-режим-и-sampler)
 - [DEMO с Python-образцом и Suricata](#demo-с-python-образцом-и-suricata)
@@ -87,12 +88,32 @@ TMH — локальный инструмент для специалистов 
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate            # Windows: .venv\Scripts\activate
+source .venv/bin/activate            # bash/zsh; Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
 python main.py --demo                # синтетические данные, ~14 с, без GIF и 3D
 python main.py --demo --full --ioc-file examples/ioc.txt
 ```
+
+### Fish
+
+Файл `.venv/bin/activate` — скрипт bash. В fish команда `source .venv/bin/activate` останавливается на `case` (`'case' builtin not inside of switch block`). Для fish есть отдельный скрипт:
+
+```fish
+python -m venv .venv
+source .venv/bin/activate.fish
+pip install -r requirements.txt
+```
+
+Проверка, что активировано именно это окружение:
+
+```fish
+echo $VIRTUAL_ENV
+which python
+python -c 'import sys, tmh; print(sys.executable); print(tmh.__file__)'
+```
+
+Ожидается `VIRTUAL_ENV` с путём `.../vshe-python-26/.venv`, `which python` — `.venv/bin/python`, а импорт `tmh` — файл `tmh/__init__.py` из репозитория. Выход из окружения: `deactivate`. Дальше те же команды, что и в bash: `python main.py --demo` и `./run.py`.
 
 Отчёт сохраняется в `workspace/reports/<case>/<run>/report.html` — откройте этот файл в браузере.
 
