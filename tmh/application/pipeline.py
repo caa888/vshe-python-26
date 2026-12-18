@@ -649,6 +649,12 @@ def _build_geo(
                 "risk_level": finding.risk.level.value if finding.risk else "low",
                 "observations": finding.suspicious_observations,
                 "hosts": finding.host_ids,
+                "first_seen": finding.ioc.first_local_seen.isoformat()
+                if finding.ioc.first_local_seen
+                else None,
+                "last_seen": finding.ioc.last_local_seen.isoformat()
+                if finding.ioc.last_local_seen
+                else None,
             }
         )
         markers.append(marker)

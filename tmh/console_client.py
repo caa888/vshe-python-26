@@ -365,7 +365,14 @@ class ConsoleClient:
         if model not in {"baseline_v1", "multi_v1"}:
             print("Неизвестная модель")
             return
-        payload = {"mode": "demo", "full": full, "risk_model": model}
+        payload = {
+            "mode": "demo",
+            "full": full,
+            "risk_model": model,
+            "demo_malware": self._ask_yes(
+                "Добавить Python-образец и проверить Suricata (--demo-malware)? [y/N]: "
+            ),
+        }
         if self.server_url:
             rc = self.run_remote_and_wait(payload)
             if rc == 0:
@@ -397,6 +404,12 @@ class ConsoleClient:
         deep = self._ask_yes("Глубокий контекст (--deep)? [y/N]: ")
         related = self._ask_yes("Повторный цикл по связанным IOC (--related-pass)? [y/N]: ")
         notify = mode == "live" and self._ask_yes("Telegram-уведомления? [y/N]: ", False)
+        notify_all = notify and self._ask_yes(
+            "Telegram для всех уровней (--notify-all)? [y/N]: ", False
+        )
+        file_name = input(
+            "Файл в workspace/input (EVE/PCAP/Zeek/IOC, Enter — пропустить): "
+        ).strip()
         payload: dict[str, Any] = {
             "mode": mode,
             "iocs": raw,
@@ -406,6 +419,10 @@ class ConsoleClient:
             "deep": deep,
             "related_pass": related,
             "notify": notify,
+            "notify_all": notify_all,
+            "allow_full_urls": self._ask_yes("Передавать полный URL? [y/N]: ", False),
+            "allow_file_hashes": self._ask_yes("Передавать хеши файлов? [Y/n]: ", True),
+            "files": [file_name] if file_name else [],
         }
         if self.server_url:
             rc = self.run_remote_and_wait(payload)

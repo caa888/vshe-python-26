@@ -211,6 +211,10 @@
       if (label) label.textContent = cur ? cur.timestamp : "Нет событий";
       if (cur && cur.timestamp) {
         try { localStorage.setItem("tmh_selected_time", cur.timestamp); } catch (e) {}
+        Array.prototype.forEach.call(document.querySelectorAll("a.tmh-time-link"), function (link) {
+          var base = link.getAttribute("data-base") || link.getAttribute("href").split("?")[0];
+          link.setAttribute("href", base + "?until=" + encodeURIComponent(cur.timestamp));
+        });
       }
       var cumulative = !modeSel || modeSel.value === "cumulative";
       var visible = 0;

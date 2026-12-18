@@ -92,4 +92,4 @@
    - Устранён молчаливый пропуск `--notify` для ручных/связанных IOC и уровней `low`/`medium`: добавлены уведомления о репутации для manual/related IOC (FR-23), флаг `--notify-all`, явные статусы `skipped_below_threshold` / `skipped_insufficient_data` в `report.json` и расшифровка ошибок Telegram API (`description`).
    - Повторная LIVE-проверка на ручном IOC `8.8.8.8` (уровень `low`, `no_local_evidence`) подтвердила реальную отправку (`notification_status=sent`, `status=executed`, `message_id=7`).
    - В веб добавлены живой прогресс по этапам пайплайна, сводка доставки Telegram и интерактивный дашборд результатов (`/api/report-summary`): диаграмма уровней риска, топ-5 IOC, матрица провайдеров и фильтруемая таблица IOC.
-   - Проверка: `tests/unit/test_telegram_and_dashboard.py`, всего 175 тестов (175 passed без Suricata/Docker), покрытие 83%.
+   - Проверка: `tests/unit/test_telegram_and_dashboard.py`, всего 176 тестов (176 passed без Suricata/Docker), покрытие 83%.

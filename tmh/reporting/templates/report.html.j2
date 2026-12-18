@@ -265,7 +265,7 @@
   <section class="panel" id="tab-topology" role="tabpanel" aria-labelledby="btn-tab-topology">
     <h2>Network Topology</h2>
     <p>
-      {% if charts.threat_map %}<a class="action" href="network/network.html">Открыть интерактивную схему</a> ·
+      {% if charts.threat_map %}<a class="action tmh-time-link" data-base="network/network.html" href="network/network.html">Открыть интерактивную схему</a> ·
       <a href="network/network.svg">SVG</a> ·
       <a href="network/network.drawio">draw.io</a> ·
       <a href="network/topology.json">JSON</a>{% else %}<span class="muted">Интерактивная схема не генерировалась в базовом режиме. Запустите с --topology или --full.</span>{% endif %}
@@ -304,7 +304,7 @@
 
   <section class="panel" id="tab-geo" role="tabpanel" aria-labelledby="btn-tab-geo">
     <h2>Global IOC Map</h2>
-    <p><a class="action" href="geo/global_map.html">Открыть карту с фильтрами</a> · <a href="geo/globe.html">3D-глобус (с 2D fallback)</a> · <a href="geo/global_map.png">PNG</a></p>
+    <p><a class="action tmh-time-link" data-base="geo/global_map.html" href="geo/global_map.html">Открыть карту с фильтрами</a> · <a href="geo/globe.html">3D-глобус (с 2D fallback)</a> · <a href="geo/global_map.png">PNG</a></p>
     {{ geo_svg | safe }}
     {% if not geo_markers %}
       <div class="notice">Нет IOC с координатами. Укажите локальную GeoLite2-базу (.mmdb) или город локальной зоны в профиле; случайные координаты не назначаются.</div>

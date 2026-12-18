@@ -42,7 +42,7 @@
   цикла; `docs/screenshots/web-*.png` — онбординг, форма, матричный прогон и Providers & Suricata.
 - Suricata 7.0.10 в образе Docker (`bookworm-backports`) и сервис
   `threat-monitor-malware`; `scapy` стал runtime-зависимостью для генерации PCAP.
-- Тесты и CI: 175 тестов, покрытие `tmh` ≈ 83%, GitHub Actions с ruff/mypy/pytest/pip-audit/
+- Тесты и CI: 176 тестов, покрытие `tmh` ≈ 83%, GitHub Actions с ruff/mypy/pytest/pip-audit/
   gitleaks и Docker smoke (включая встроенный Suricata).
 
 ### Удалено

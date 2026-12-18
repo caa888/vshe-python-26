@@ -40,6 +40,7 @@
       <option value="replay">Threat replay</option>
     </select>
     <label>До времени: <input type="datetime-local" id="geo-until" aria-label="Выбранное время"></label>
+    <button class="action" id="geo-replay" type="button">▶ Шаг replay</button>
   </div>
   {{ geo_svg | safe }}
   <div class="split" style="margin-top:16px">
@@ -49,7 +50,7 @@
         <thead><tr><th>Страна</th><th>Уникальных IOC</th></tr></thead>
         <tbody>
         {% for country, cnt in country_stats.items() %}
-          <tr><td>{{ country }}</td><td>{{ cnt }}</td></tr>
+          <tr data-country="{{ country }}"><td>{{ country }}</td><td>{{ cnt }}</td></tr>
         {% else %}
           <tr><td colspan="2" class="muted">Нет данных</td></tr>
         {% endfor %}
@@ -74,6 +75,16 @@ document.addEventListener("DOMContentLoaded", function () {
   var countryInp = document.getElementById("geo-country-filter");
   var modeSel = document.getElementById("geo-mode");
   var untilInp = document.getElementById("geo-until");
+  var replayBtn = document.getElementById("geo-replay");
+  var replayIndex = -1;
+  var fromQuery = new URLSearchParams(location.search).get("until");
+  if (fromQuery && untilInp) untilInp.value = decodeURIComponent(fromQuery).slice(0, 16);
+  function modeAllows(mode, marker) {
+    if (mode === "observed") return marker.origin === "observed";
+    if (mode === "related") return marker.origin === "related";
+    if (mode === "malicious") return marker.risk_level === "medium" || marker.risk_level === "high" || marker.risk_level === "critical";
+    return true;
+  }
   function selectedTime() {
     if (!untilInp || !untilInp.value) return null;
     var parsed = new Date(untilInp.value).getTime();
@@ -88,14 +99,16 @@ document.addEventListener("DOMContentLoaded", function () {
       var m = byIp[node.getAttribute("data-ip")];
       if (!m) return;
       var seen = !cutoff || !m.last_seen || new Date(m.last_seen).getTime() <= cutoff;
-      var modeOk = mode === "countries" || mode === "replay" || mode === "observed"
-        || (mode === "malicious" && (m.risk_level === "high" || m.risk_level === "critical"))
-        || (mode === "related" && m.origin === "related");
+      var modeOk = modeAllows(mode, m);
       var ok = seen && modeOk &&
                (!riskSel.value || m.risk_level === riskSel.value) &&
                (!origSel.value || m.origin === origSel.value) &&
                (!countryInp.value || (m.country || "").toUpperCase() === countryInp.value.toUpperCase());
       node.style.display = ok ? "" : "none";
+    });
+    var showArcs = mode === "observed" || mode === "replay";
+    document.querySelectorAll(".svg-map .arc").forEach(function (arc) {
+      arc.style.display = showArcs ? "" : "none";
     });
   }
   [riskSel, origSel, countryInp, modeSel, untilInp].forEach(function (el) {
@@ -107,6 +120,24 @@ document.addEventListener("DOMContentLoaded", function () {
       apply();
     }
   });
+  if (replayBtn) replayBtn.addEventListener("click", function () {
+    var stamps = data.markers.map(function (m) { return m.last_seen; }).filter(Boolean).sort();
+    if (!stamps.length || !untilInp) return;
+    if (modeSel) modeSel.value = "replay";
+    replayIndex = (replayIndex + 1) % stamps.length;
+    untilInp.value = stamps[replayIndex].slice(0, 16);
+    apply();
+  });
+  document.querySelectorAll("tr[data-country]").forEach(function (row) {
+    row.style.cursor = "pointer";
+    row.addEventListener("click", function () {
+      if (modeSel) modeSel.value = "countries";
+      var code = row.getAttribute("data-country") || "";
+      countryInp.value = code === "unknown" ? "" : code;
+      apply();
+    });
+  });
+  apply();
   document.querySelectorAll(".svg-map .marker").forEach(function (node) {
     node.addEventListener("click", function () {
       var ip = node.getAttribute("data-ip");

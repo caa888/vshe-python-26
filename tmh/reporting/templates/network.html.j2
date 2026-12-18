@@ -115,6 +115,9 @@
     vp.appendChild(g);
     nodeEls.push({ g: g, h: h });
   });
+  var until = document.getElementById("net-until");
+  var fromQuery = new URLSearchParams(location.search).get("until");
+  if (fromQuery && until) until.value = decodeURIComponent(fromQuery).slice(0, 16);
   function filter() {
     var q = document.getElementById("net-search").value.toLowerCase();
     var z = document.getElementById("net-zone").value;
@@ -138,6 +141,7 @@
     if (until) until.value = (event.newValue || "").slice(0, 16);
     filter();
   });
+  filter();
 })();
 </script>
 </body>
