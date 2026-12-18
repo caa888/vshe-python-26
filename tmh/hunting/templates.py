@@ -7,9 +7,9 @@ from tmh.hunting.profile import InfrastructureProfile
 
 RETROSPECTIVE_DAYS = {
     RiskLevel.LOW: 1,
-    RiskLevel.MEDIUM: 7,
-    RiskLevel.HIGH: 30,
-    RiskLevel.CRITICAL: 90,
+    RiskLevel.MEDIUM: 1,
+    RiskLevel.HIGH: 1,
+    RiskLevel.CRITICAL: 1,
 }
 
 
@@ -66,7 +66,9 @@ class HuntingEngine:
     ) -> list[Recommendation]:
         prof = profile or InfrastructureProfile.universal()
         risk_level = finding.risk.level if finding.risk else RiskLevel.LOW
-        days = self.retrospective_days.get(risk_level.value, 7)
+        days = prof.retention_days.get("default", self.retrospective_days.get(risk_level.value, 1))
+        if days < 1:
+            days = 1
         anchor = finding.ioc.last_local_seen or finding.ioc.first_local_seen
         if anchor is not None:
             start, end = anchor - timedelta(days=days), anchor + timedelta(hours=1)

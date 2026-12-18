@@ -88,9 +88,13 @@ def test_console_client_table_colors_disabled_without_tty(tmp_path: Path) -> Non
     )
 
 
-def test_console_local_manual_uses_shared_validation_and_builder(tmp_path: Path, capsys: object) -> None:
+def test_console_local_manual_uses_shared_validation_and_builder(
+    tmp_path: Path, capsys: object
+) -> None:
     client = ConsoleClient.create(workdir=tmp_path)
-    rc = client.run_local_payload({"mode": "offline", "iocs": "8.8.8.8", "risk_model": "baseline_v1"})
+    rc = client.run_local_payload(
+        {"mode": "offline", "iocs": "8.8.8.8", "risk_model": "baseline_v1"}
+    )
     assert rc == 0
     out = capsys.readouterr().out  # type: ignore[attr-defined]
     assert "HTML-отчёт:" in out

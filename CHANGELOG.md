@@ -25,6 +25,14 @@
 - Взаимосвязи одинаковых данных: одинаковые IOC из ручного ввода, файлов и логов
   сливаются в одну находку, а повторный цикл обогащения обновляет существующие
   записи (`merged_existing`) без создания дублей.
+- Период хранения/ретроспективы по умолчанию — **1 день**; `--setup` спрашивает
+  число дней и сохраняет `retention_days.default`; рекомендации используют этот
+  период. Добавлен тест воспроизводимости DEMO (два прогона: counters, IOC/score,
+  timeline).
+- Действия CI закреплены на commit SHA (checkout/setup-python/gitleaks), чтобы
+  соответствовать NFR-07.
+- Раздел README «Задание повышенной сложности» с блоками А/Б и картой критериев;
+  acceptance обновлён (AT-33/AT-39/AT-40/AT-41, счётчики 175/83%).
 - Раздел **Providers & Suricata** в HTML-отчёте и `malware_demo` в `manifest.json`.
 - Повторный цикл по связанным IOC (`--related-pass`): только LIVE, проверка политики/allowlist и
   HTTP-бюджет, лимит, счётчики в `enrichment.related_pass`, merge без дублей; URL без полного пути
@@ -34,7 +42,7 @@
   цикла; `docs/screenshots/web-*.png` — онбординг, форма, матричный прогон и Providers & Suricata.
 - Suricata 7.0.10 в образе Docker (`bookworm-backports`) и сервис
   `threat-monitor-malware`; `scapy` стал runtime-зависимостью для генерации PCAP.
-- Тесты и CI: 172 теста, покрытие `tmh` ≈ 82%, GitHub Actions с ruff/mypy/pytest/pip-audit/
+- Тесты и CI: 175 тестов, покрытие `tmh` ≈ 83%, GitHub Actions с ruff/mypy/pytest/pip-audit/
   gitleaks и Docker smoke (включая встроенный Suricata).
 
 ### Удалено

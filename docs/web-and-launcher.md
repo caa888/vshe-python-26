@@ -92,6 +92,8 @@ python main.py --demo
 
 - `config.json` — несекретные настройки; `.env` — секреты (исключён из Git, создаётся из `.env.example`).
 - Приоритет: встроенные значения < `config.json` < `TMH_*` < CLI.
+- Период хранения/ретроспективы по умолчанию — **1 день**; `--setup` спрашивает дни и сохраняет `retention_days.default` в профиль.
+- В этом сборе разрешена передача хешей файлов (`privacy.allow_file_hashes: true`); `allow_full_urls` по умолчанию `false`. Для deny-by-default поставьте `false` и снимите чекбокс.
 - LIVE без источника разрешения (`--allowlist`, `--ioc` или `--ioc-file` с `--allow-manual-file`) завершается кодом `2` до сети.
 - По умолчанию блокируются приватные/служебные/зарезервированные адреса и внутренние домены; полный URL требует `--allow-full-urls`; хеши — `privacy.allow_file_hashes` / `--allow-file-hashes` / `--deny-file-hashes`.
 - Бюджет LIVE — 100 HTTP-запросов за запуск; provider-specific pacing и `429` обрабатываются как обычно.

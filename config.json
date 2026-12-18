@@ -48,9 +48,9 @@
     "notify_all": false,
     "retrospective_days": {
       "low": 1,
-      "medium": 7,
-      "high": 30,
-      "critical": 90
+      "medium": 1,
+      "high": 1,
+      "critical": 1
     }
   },
   "limits": {

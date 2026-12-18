@@ -52,6 +52,12 @@ def run_questionnaire(
     tz = input_fn("Часовой пояс отображения [UTC]: ").strip()
     if tz:
         profile.timezone = tz
+    retention_raw = input_fn("Период хранения журналов/телеметрии, дней [1]: ").strip()
+    try:
+        retention_days = max(1, int(retention_raw))
+    except ValueError:
+        retention_days = 1
+    profile.retention_days = {"default": retention_days}
     return profile, "Профиль сформирован"
 
 

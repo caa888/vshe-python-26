@@ -56,7 +56,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "simulate_blocking": True,
         "telegram_enabled": False,
         "notify_all": False,
-        "retrospective_days": {"low": 1, "medium": 7, "high": 30, "critical": 90},
+        "retrospective_days": {"low": 1, "medium": 1, "high": 1, "critical": 1},
     },
     "limits": {"graph_nodes": 500, "gif_frames": 120},
     "output": {"format": "both", "theme": "dark", "log_level": "INFO"},

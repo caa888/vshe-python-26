@@ -112,6 +112,35 @@ def test_baseline_model_and_format_json(tmp_path: Path) -> None:
     assert not (out / "report.csv").exists()
 
 
+def _findings(report: dict) -> dict[str, dict]:
+    return {f["ioc"]["id"]: f for f in report["findings"]}
+
+
+def test_demo_reproducible_scores_counts_and_timeline(tmp_path: Path) -> None:
+    runs = []
+    for idx in range(2):
+        out = tmp_path / f"run{idx}"
+        rc = cli.main(["--demo", "--timeline", "--format", "json", "--output", str(out)])
+        assert rc == 0
+        manifest = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+        report = json.loads((out / "report.json").read_text(encoding="utf-8"))
+        timeline = json.loads((out / "timeline" / "events.json").read_text(encoding="utf-8"))
+        runs.append((manifest, report, timeline))
+
+    assert runs[0][0]["counters"] == runs[1][0]["counters"]
+    findings1 = _findings(runs[0][1])
+    findings2 = _findings(runs[1][1])
+    assert findings1.keys() == findings2.keys()
+    for ioc_id, f1 in findings1.items():
+        f2 = findings2[ioc_id]
+        assert f1["risk"]["score"] == f2["risk"]["score"]
+        assert f1["risk"]["level"] == f2["risk"]["level"]
+    items1 = runs[0][2]["items"]
+    items2 = runs[1][2]["items"]
+    assert len(items1) == len(items2)
+    assert [(i["kind"], i["id"]) for i in items1] == [(i["kind"], i["id"]) for i in items2]
+
+
 def test_optional_renderer_failure_keeps_base_report(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

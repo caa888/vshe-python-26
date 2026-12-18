@@ -32,6 +32,14 @@ def test_questionnaire_non_tty_does_not_block() -> None:
     assert "TTY" in msg
 
 
+def test_questionnaire_sets_one_day_retention() -> None:
+    answers = iter(["1", "1", "1", "1", "1", "", "", "", "", "", "1"])
+    profile, msg = run_questionnaire(input_fn=lambda _: next(answers), is_tty=True)
+    assert profile is not None
+    assert msg == "Профиль сформирован"
+    assert profile.retention_days == {"default": 1}
+
+
 def test_freeipa_without_ad_recommendations() -> None:
     profile = InfrastructureProfile(
         operating_systems=["Linux"], identity=["FreeIPA"], telemetry=["journald"]
@@ -55,6 +63,24 @@ def test_freeipa_without_ad_recommendations() -> None:
     assert "FreeIPA" in targets
     assert "Active Directory" not in targets
     assert all(r.period_start is not None and r.period_start.year == 2026 for r in recs)
+    assert all(r.period_start == BASE - timedelta(days=1) for r in recs)
+
+
+def test_hunting_uses_profile_one_day_retention() -> None:
+    profile = InfrastructureProfile(
+        operating_systems=["Linux"], telemetry=["auditd"], retention_days={"default": 1}
+    )
+    finding = Finding(
+        ioc=IOC("ip:8.8.8.8", IOCType.IP, "8.8.8.8", IOCOrigin.OBSERVED, last_local_seen=BASE),
+        event_ids=["e1"],
+        alert_count=1,
+        max_severity=2,
+    )
+    finding.risk = assess_finding(finding, enabled_scoring_providers=())
+    recs = HuntingEngine().recommend(finding, profile)
+    assert recs
+    assert all(r.period_start == BASE - timedelta(days=1) for r in recs)
+    assert all(r.period_end == BASE + timedelta(hours=1) for r in recs)
 
 
 def test_manual_ioc_no_fictional_hosts_or_arcs() -> None:

@@ -20,6 +20,7 @@ TMH — локальный инструмент для специалистов 
 - [Режимы и параметры CLI](#режимы-и-параметры-cli)
 - [Конфигурация, allowlist и секреты](#конфигурация-allowlist-и-секреты)
 - [Модели риска](#модели-риска)
+- [Задание повышенной сложности](#задание-повышенной-сложности)
 - [Что получится на DEMO](#что-получится-на-demo)
 - [Отчёты](#отчёты)
 - [Тесты и качество](#тесты-и-качество)
@@ -312,6 +313,45 @@ Risk Score — приоритет для аналитика, а не вероя�
 - Для наблюдаемых в логах IOC с уровнем `low`/`medium` уведомление по умолчанию пропускается с явной записью `skipped_below_threshold` в отчёте; флаг `--notify-all` включает отправку для всех уровней.
 - При `insufficient` отправка пропускается (`skipped_insufficient_data`). Любая ошибка Telegram API (например, `chat not found` или блокировка бота) сохраняется в `report.json` с описанием причины.
 
+## Задание повышенной сложности
+
+Требования раздела 22 ТЗ раскрыты ниже; дополнительный блок — расширение 17.12.2026 (веб/консоль/валидация).
+
+### Блок А: сопоставление, риск и реакция
+
+- Сопоставление: IOC нормализуются и группируются; одинаковые значения из логов/ручного ввода/файлов сливаются в одно событие/находку, provenance и связи сохраняются (`tmh/domain/correlation.py`, `tmh/network/relationships.py`).
+- Формулы: `baseline_v1` и `multi_v1` приведены в разделе «Модели риска» и `docs/risk-model.md`; уровни `0–19/20–49/50–74/75–100` и состояния `complete/preliminary/insufficient`.
+- Реакция: `low` — журнал/отчёт; `medium` — консольное предупреждение; `high` — предупреждение + Telegram (при `--notify`); `critical` — имитация блокировки/карантина + уведомление; `insufficient` — без отправки.
+- Второй PNG: `charts/risk_levels.png` и `charts/top_indicators.png` в каждом полном отчёте; проверяются в `test_full_demo_end_to_end`.
+
+### Блок Б: конфигурация, CLI, ошибки, logging, тесты
+
+- Конфигурация: `config.json` < `TMH_*` < CLI; приоритет и приватные политики в `tmh/settings.py`, пример — `config.json`/`.env.example`; секреты только в `.env`, не в Git.
+- `argparse`: полный список флагов в `python main.py --help`; `--demo|--offline|--live`, `--ioc|--ioc-file`, `--allowlist|--allow-manual-file`, `--risk-model`, `--format`, `--deep|--related-pass`, `--full|--topology|--timeline|--timelapse|--geo`, `--notify|--notify-all`.
+- Ошибки/деградация: отсутствие источника → код 2, пустой вход → 3, битый конфиг → 2, частичный отчёт → `status=partial`; тесты `test_cli_config_errors`, `test_optional_renderer_failure_keeps_base_report`, `test_empty_eve_returns_exit_3_with_diagnostic`.
+- Logging: `monitoring.log` UTC, фильтр секретов, `redactor`; тесты `test_telegram_and_dashboard`/`test_secrets`.
+- Тесты и команды: `python -m pytest -v`, `python -m pytest --cov=tmh --cov-report=term-missing`, `ruff check/format`, `mypy` (включая `tmh/web/payload.py`, `tmh/web/server.py`, `tmh/console_client.py`). Текущий прогон: 175 passed, 83%.
+
+### Карта критериев
+
+| Критерий | Где реализовано/проверяется |
+|---|---|
+| EVE/PCAP/Zeek, IOC, риск, отчёт | `tmh/adapters`, `tmh/application/pipeline.py`, `tmh/reporting`, `tests/integration/test_cli_demo.py` |
+| Шесть TI, multi_v1, кэш/бюджет | `tmh/adapters/providers`, `tmh/application/pipeline.py`, `tests/integration/test_*providers*` |
+| Сеть/топология/связи | `tmh/network/*`, `tests/unit/test_hunting_network.py` |
+| HTML/карты/timeline/GIF/draw.io | `tmh/reporting/templates`, `tmh/reporting/exporter.py`, `test_full_demo_end_to_end` |
+| Веб/консоль/валидация/онбординг | `tmh/web/payload.py`, `tmh/web/server.py`, `tmh/web/page.py`, `tmh/console_client.py`, `tests/integration/test_web_validation.py`, `test_console_client.py` |
+| Дубли/взаимосвязи | `tests/integration/test_duplicate_ioc.py`, `test_web_related_pass.py` |
+| Docker/NFR/CI | `Dockerfile`, `compose.yaml`, `.github/workflows/ci.yml` |
+
+### Период хранения и ретроспективы
+
+По умолчанию период хранения/ретроспективы — **1 день** (все уровни риска; `config.json`/DEFAULT_CONFIG). В `--setup` спрашивается «Период хранения журналов/телеметрии, дней [1]», сохраняется в `workspace/profiles/infrastructure.json` как `retention_days.default`; рекомендации используют этот период (`tmh/hunting/questionnaire.py`, `tmh/hunting/templates.py`). Для демо/CLI без профиля действует тот же дефолт 1 день.
+
+### Известное осознанное отступление: хеши
+
+В этом сборе разрешена передача хешей файлов (`privacy.allow_file_hashes: true`, чекбокс UI включён, консольный manual не запрещает их); это сделано по указанию заказчика, а не по дефолту ТЗ `SEC-02`. Для возврата к deny-by-default поставьте `false` в `config.json`/`.env` (`TMH_ALLOW_FILE_HASHES=0`) и снимите чекбокс в вебе. Иначе: `allow_full_urls` по умолчанию остаётся `false`.
+
 ## Что получится на DEMO
 
 Синтетическая инфраструктура: `192.168.8.0/24` и `192.168.10.0/24`, учебные documentation ranges и одна намеренно повреждённая строка JSON в `examples/eve.json` (строка 76) для проверки устойчивости парсера.
@@ -362,7 +402,7 @@ ruff check tmh tests examples run.py && ruff format --check tmh tests examples r
 mypy tmh/domain tmh/application tmh/settings.py tmh/launcher.py tmh/web/payload.py tmh/web/server.py tmh/console_client.py
 ```
 
-Текущее состояние на 17.12.2026: **172 теста**, все проходят, покрытие пакета `tmh` — **82%**, `ruff` и `mypy` — без замечаний. В CI (`.github/workflows/ci.yml`): Ruff, проверка форматирования, mypy, pytest с порогом покрытия 70%, `pip-audit`, Gitleaks, сборка Docker-образа и офлайн-проверка с `network_mode: none`.
+Текущее состояние на 17.12.2026: **175 тестов**, все проходят, покрытие пакета `tmh` — **83%**, `ruff` и `mypy` — без замечаний. В CI (`.github/workflows/ci.yml`): Ruff, проверка форматирования, mypy, pytest с порогом покрытия 70%, `pip-audit`, Gitleaks, сборка Docker-образа и офлайн-проверка с `network_mode: none`.
 
 ## Проверка LIVE без раскрытия ключей
 
