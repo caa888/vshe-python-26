@@ -4,7 +4,7 @@ import json
 import logging
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from typing import Any
 
@@ -144,20 +144,24 @@ class BaseProvider:
             cached, state, age = self.cache.load(self.name, cache_key, now=now)
             if cached is not None and state == CacheState.HIT:
                 result = _result_from_dict(cached)
-                return ProviderResult(
-                    provider=result.provider,
-                    ioc_id=result.ioc_id,
-                    status=result.status,
-                    verdict=result.verdict,
-                    directness=result.directness,
-                    checked_at=result.checked_at,
-                    data_as_of=result.data_as_of,
-                    evidence_ids=result.evidence_ids,
-                    details=result.details,
-                    error_code=result.error_code,
-                    cache_state=CacheState.HIT,
-                    cache_age_seconds=age,
-                    related=result.related,
+                return _with_query(
+                    ProviderResult(
+                        provider=result.provider,
+                        ioc_id=result.ioc_id,
+                        status=result.status,
+                        verdict=result.verdict,
+                        directness=result.directness,
+                        checked_at=result.checked_at,
+                        data_as_of=result.data_as_of,
+                        evidence_ids=result.evidence_ids,
+                        details=result.details,
+                        error_code=result.error_code,
+                        cache_state=CacheState.HIT,
+                        cache_age_seconds=age,
+                        related=result.related,
+                    ),
+                    cache="hit",
+                    api="not_called",
                 )
             if cached is not None and state == CacheState.STALE:
                 stale_result = _result_from_dict(cached)
@@ -165,7 +169,9 @@ class BaseProvider:
         allowed, _ = self.budget.can_request(self.name, self.capabilities.daily_limit)
         if not allowed:
             if stale_result is not None:
-                return self._as_stale(stale_result, now)
+                return _with_query(
+                    self._as_stale(stale_result, now), cache="stale", api="not_called"
+                )
             return self._result(
                 ioc, ProviderStatus.RATE_LIMITED, checked_at=now, error_code="budget_exceeded"
             )
@@ -185,15 +191,18 @@ class BaseProvider:
             )
         except requests.exceptions.Timeout:
             if stale_result is not None:
-                return self._as_stale(stale_result, now)
+                return _with_query(self._as_stale(stale_result, now), cache="stale", api="failed")
             return self._result(ioc, ProviderStatus.TIMEOUT, checked_at=now, error_code="timeout")
         except requests.exceptions.RequestException:
             if stale_result is not None:
-                return self._as_stale(stale_result, now)
+                return _with_query(self._as_stale(stale_result, now), cache="stale", api="failed")
             return self._result(
                 ioc, ProviderStatus.NETWORK_ERROR, checked_at=now, error_code="network_error"
             )
 
+        previous = tuple(rel.ioc.id for rel in stale_result.related) if stale_result else ()
+        cache_step = "bypass" if self.cache is None else "stale" if stale_result else "miss"
+        result = _with_query(result, cache=cache_step, api="called", previous=previous)
         if (
             self.cache is not None
             and result.status.is_successful
@@ -446,6 +455,23 @@ def _result_from_dict(data: dict[str, Any]) -> ProviderResult:
         cache_state=CacheState(data.get("cache_state", "miss")),
         related=related,
     )
+
+
+def _with_query(
+    result: ProviderResult,
+    *,
+    cache: str,
+    api: str,
+    previous: tuple[str, ...] = (),
+) -> ProviderResult:
+    fresh = {rel.ioc.id for rel in result.related}
+    details = dict(result.details)
+    details["query"] = {
+        "step_1_cache": cache,
+        "step_2_api": api,
+        "step_3_overlap_with_previous": sorted(set(previous) & fresh),
+    }
+    return replace(result, details=details)
 
 
 def safe_json_dumps(data: Any) -> str:

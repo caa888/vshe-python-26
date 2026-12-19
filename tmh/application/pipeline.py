@@ -17,7 +17,7 @@ from tmh.adapters.sources.zeek import ZeekCollector
 from tmh.adapters.telegram import TelegramNotifier
 from tmh.application.ports import CollectorOutput, Provider
 from tmh.domain.community_id import directed_tuple_key, resolve_community_id
-from tmh.domain.correlation import correlate
+from tmh.domain.correlation import correlate, intersect_observed
 from tmh.domain.detection import BoundaryResolver, detect
 from tmh.domain.models import (
     IOC,
@@ -504,6 +504,9 @@ def run_pipeline(
         risk_model=settings.section("risk")["model"],
     )
     report_dict.setdefault("enrichment", {})["related_pass"] = related_summary
+    intersections = intersect_observed({ioc.id for ioc in selected_iocs}, results_by_ioc)
+    report_dict["enrichment"]["intersections"] = intersections
+    log.info("enrichment_intersections count=%d", len(intersections))
     return CaseResult(
         case_id=case_id,
         run_id=run_id,
