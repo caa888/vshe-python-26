@@ -96,6 +96,9 @@ def test_full_demo_end_to_end(tmp_path: Path) -> None:
     assert 'src="http' not in html
     assert "fetch(" not in html
     assert "TMH — Отчёт" in html
+    assert "Событий из логов: 75" in html
+    assert 'class="skip-link"' in html
+    assert "Все интеграции в этом запуске" in html
 
 
 def test_baseline_model_and_format_json(tmp_path: Path) -> None:

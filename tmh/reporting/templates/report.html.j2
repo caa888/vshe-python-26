@@ -8,10 +8,11 @@
   <style>{{ css | safe }}</style>
 </head>
 <body>
+<a class="skip-link" href="#main-content">Перейти к содержимому</a>
 <header class="topbar">
   <div>
-    <h1>Threat Monitor &amp; Hunter</h1>
-    <div class="muted">Кейс <code>{{ report.case_id }}</code> · запуск <code>{{ report.run_id }}</code></div>
+    <h1>Threat Monitor &amp; Hunter — отчёт</h1>
+    <div class="case-meta">Кейс <code>{{ report.case_id }}</code> · запуск <code>{{ report.run_id }}</code></div>
   </div>
   <div class="badges">
     <span class="badge">Режим: {{ report.mode }}</span>
@@ -51,19 +52,38 @@
     </div>
   </details>
 </nav>
-<main>
+<main id="main-content">
   <section class="panel active" id="tab-overview" role="tabpanel" aria-labelledby="btn-tab-overview">
     <h2>Обзор кейса</h2>
-    <div class="notice">Risk Score — учебный приоритет расследования, а не CVSS и не доказательство компрометации. Реагирование выполняется только в режиме имитации.</div>
-    {% set ns = namespace(blocks=0, notifications=0, warnings=0, high_crit=0) %}
+    {% set ns = namespace(blocks=0, notifications=0, warnings=0, high_crit=0, crit=0) %}
     {% for f in findings %}
       {% if f.risk and f.risk.level in ('critical', 'high') %}{% set ns.high_crit = ns.high_crit + 1 %}{% endif %}
+      {% if f.risk and f.risk.level == 'critical' %}{% set ns.crit = ns.crit + 1 %}{% endif %}
       {% for a in f.actions %}
         {% if a.type in ('simulate_block', 'simulate_quarantine') and a.status == 'simulated' %}{% set ns.blocks = ns.blocks + 1 %}{% endif %}
         {% if a.type == 'notify' and a.status in ('planned', 'executed', 'simulated') %}{% set ns.notifications = ns.notifications + 1 %}{% endif %}
         {% if a.type == 'console_warning' %}{% set ns.warnings = ns.warnings + 1 %}{% endif %}
       {% endfor %}
     {% endfor %}
+    {% set worst = 'critical' if ns.crit else ('high' if report.summary.risk_levels.high else ('medium' if report.summary.risk_levels.medium else 'low')) %}
+    <div class="hero-verdict {{ worst }}">
+      <div>
+        {% if ns.high_crit %}
+          <strong>Требуют внимания: {{ ns.high_crit }} из {{ report.summary.total_iocs }} находок</strong>
+          <div class="muted">Высокий или критический уровень риска{% if ns.blocks %}; имитировано блокировок/карантинов: {{ ns.blocks }}{% endif %}.</div>
+        {% else %}
+          <strong>Критических и высоких угроз не выявлено</strong>
+          <div class="muted">Проверено находок: {{ report.summary.total_iocs }}. Отсутствие вердикта не означает безопасность.</div>
+        {% endif %}
+      </div>
+      <span class="badge {{ worst }}">Максимальный уровень: {{ worst }}</span>
+    </div>
+    <div class="grid">
+      <div class="card"><div class="muted">Всего IOC и CVE</div><div class="kpi">{{ report.summary.total_iocs }}</div><div class="muted">Высокий/критический риск: {{ ns.high_crit }}</div></div>
+      <div class="card"><div class="muted">Suricata alerts</div><div class="kpi">{{ report.summary.total_alerts }}</div><div class="muted">Событий из логов: {{ source_stats | sum(attribute='events_emitted') }}</div></div>
+      <div class="card"><div class="muted">DNS-аномалии</div><div class="kpi">{{ report.summary.total_anomalies }}</div><div class="muted">Частые запросы за окно</div></div>
+      <div class="card"><div class="muted">Реагирование (имитация)</div><div class="kpi">{{ ns.blocks }}</div><div class="muted">Блокировок · уведомлений: {{ ns.notifications }}</div></div>
+    </div>
     <div class="tz-summary">
       <div class="card">
         <h3>1. Сбор данных</h3>
@@ -91,42 +111,36 @@
       </div>
     </div>
     <div class="grid">
-      <div class="card"><div class="muted">Всего IOC</div><div class="kpi">{{ report.summary.total_iocs }}</div></div>
-      <div class="card"><div class="muted">Узлов сети</div><div class="kpi">{{ graph.hosts|length }}</div></div>
-      <div class="card"><div class="muted">Suricata alerts</div><div class="kpi">{{ report.summary.total_alerts }}</div></div>
-      <div class="card"><div class="muted">DNS-аномалии</div><div class="kpi">{{ report.summary.total_anomalies }}</div></div>
+      <div class="card"><h3>Топ-5 подозрительных IOC</h3><img class="chart" src="data:image/png;base64,{{ charts.top_indicators }}" alt="Топ-5 подозрительных IOC"></div>
+      <div class="card"><h3>Распределение по уровням риска</h3><img class="chart" src="data:image/png;base64,{{ charts.risk_levels }}" alt="Распределение по уровням риска"></div>
     </div>
-    <div class="split">
-      <div class="card">
-        <h3>Распределение риска</h3>
+    <div class="card">
+      <h3>Приоритеты расследования</h3>
+      <div class="table-wrap">
         <table>
-          <thead><tr><th>Уровень</th><th>Количество</th></tr></thead>
+          <thead><tr><th scope="col">IOC / CVE</th><th scope="col">Уровень и балл</th><th scope="col" class="num">Alerts</th><th scope="col" class="num">Аномалии</th><th scope="col">Состояние</th><th scope="col">Реагирование</th></tr></thead>
           <tbody>
-          {% for level, count in report.summary.risk_levels.items() %}
-            <tr><td><span class="badge {{ level }}">{{ level }}</span></td><td>{{ count }}</td></tr>
+          {% for f in findings[:5] %}
+            <tr>
+              <td><code>{{ f.ioc.id | defang }}</code></td>
+              <td>{% if f.risk %}<span class="badge {{ f.risk.level }}">{{ f.risk.level }}</span> <strong>{{ f.risk.score }}</strong>/100{% else %}—{% endif %}</td>
+              <td class="num">{{ f.alert_count }}</td>
+              <td class="num">{{ f.anomaly_count }}</td>
+              <td>{% if f.risk %}<span class="badge {{ f.risk.assessment_state }}">{{ f.risk.assessment_state }}</span>{% else %}—{% endif %}</td>
+              <td class="muted">{{ f.actions | map(attribute='type.value') | join(', ') or '—' }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6" class="empty-state">Подозрительных IOC не выявлено</td></tr>
           {% endfor %}
           </tbody>
         </table>
       </div>
-      <div class="card">
-        <h3>Приоритеты расследования</h3>
-        <ul>
-        {% for f in findings[:5] %}
-          <li><code>{{ f.ioc.id | defang }}</code> — {{ f.risk.level if f.risk else 'n/a' }} ({{ f.risk.score if f.risk else 0 }}), {{ f.alert_count }} alert, {{ f.anomaly_count }} аномалий</li>
-        {% else %}
-          <li class="muted">Подозрительных IOC не выявлено</li>
-        {% endfor %}
-        </ul>
-      </div>
-    </div>
-    <div class="grid">
-      <div class="card"><h3>Топ-5 IOC</h3><img class="chart" src="data:image/png;base64,{{ charts.top_indicators }}" alt="Топ-5 подозрительных IOC"></div>
-      <div class="card"><h3>Уровни риска</h3><img class="chart" src="data:image/png;base64,{{ charts.risk_levels }}" alt="Распределение по уровням риска"></div>
+      <p class="muted" style="margin-bottom:0">Risk Score — учебный приоритет расследования, а не CVSS и не доказательство компрометации. Реагирование выполняется только в режиме имитации.</p>
     </div>
   </section>
 
   <section class="panel" id="tab-iocs" role="tabpanel" aria-labelledby="btn-tab-iocs">
-    <h2>IOC Explorer</h2>
+    <h2>IOC и уязвимости</h2>
     <div class="controls">
       <input type="search" id="ioc-search" placeholder="Поиск по IP, домену, URL, хешу или CVE" aria-label="Поиск IOC">
       <select id="ioc-level-filter" aria-label="Фильтр по уровню риска">
@@ -148,20 +162,20 @@
         <table id="ioc-table">
           <thead>
             <tr>
-              <th data-sort="ioc">IOC (defanged)</th>
-              <th>Тип</th>
-              <th>Origin</th>
-              <th data-sort="obs">Alerts</th>
-              <th>Аномалии</th>
-              <th data-sort="score">Риск</th>
-              <th>Состояние</th>
-              <th>Полнота</th>
+              <th scope="col" data-sort="ioc" aria-sort="none">IOC (defanged)</th>
+              <th scope="col">Тип</th>
+              <th scope="col">Origin</th>
+              <th scope="col" data-sort="obs" aria-sort="none">Alerts</th>
+              <th scope="col" class="num">Аномалии</th>
+              <th scope="col" data-sort="score" aria-sort="descending">Риск</th>
+              <th scope="col">Состояние</th>
+              <th scope="col">Полнота</th>
             </tr>
           </thead>
           <tbody id="ioc-tbody"></tbody>
         </table>
       </div>
-      <div class="card" id="ioc-detail"><p class="muted">Выберите IOC в таблице для просмотра карточки</p></div>
+      <div class="card" id="ioc-detail" aria-live="polite"><p class="muted">Выберите строку в таблице для просмотра карточки</p></div>
     </div>
   </section>
 
@@ -196,7 +210,49 @@
   </section>
 
   <section class="panel" id="tab-providers" role="tabpanel" aria-labelledby="btn-tab-providers">
-    <h2>Providers &amp; Suricata</h2>
+    <h2>Провайдеры и Suricata</h2>
+    {% if report.integrations %}
+    {% set tg = report.integrations.telegram %}
+    {% set tg_ns = namespace(skipped=0) %}
+    {% for k, v in tg.counts.items() %}{% if k.startswith('skipped') or k == 'disabled' %}{% set tg_ns.skipped = tg_ns.skipped + v %}{% endif %}{% endfor %}
+    <div class="card">
+      <h3>Все интеграции в этом запуске</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Интеграция</th><th>Роль</th><th>Статус</th><th>ok</th><th>not_found</th><th>policy_skipped</th><th>Ошибки</th><th>malicious / suspicious</th></tr></thead>
+          <tbody>
+          {% for src in report.integrations.local_sources %}
+            <tr><td>{{ src.title }}</td><td>локальный источник</td><td><span class="badge {{ 'completed' if src.status == 'ok' else 'failed' }}">{{ src.status }}</span></td><td>{{ src.events }}</td><td>0</td><td>0</td><td>{{ src.errors }}</td><td>—</td></tr>
+          {% endfor %}
+          {% for p in report.integrations.ti_providers %}
+            {% set c = p.counts %}
+            {% set errs = c.get('timeout', 0) + c.get('network_error', 0) + c.get('rate_limited', 0) + c.get('auth_error', 0) + c.get('invalid_response', 0) + c.get('provider_error', 0) %}
+            <tr>
+              <td><strong>{{ p.title }}</strong><br><span class="muted">{{ p.description }}</span></td>
+              <td>{{ p.role }}</td>
+              <td><span class="badge {{ 'completed' if p.status == 'ok' else ('failed' if p.status in ('error', 'missing_key') else '') }}">{{ p.status }}</span></td>
+              <td>{{ c.get('ok', 0) }}</td>
+              <td>{{ c.get('not_found', 0) }}</td>
+              <td>{{ c.get('policy_skipped', 0) }}</td>
+              <td>{{ errs }}</td>
+              <td>{{ p.malicious }} / {{ p.suspicious }}</td>
+            </tr>
+          {% endfor %}
+          <tr>
+            <td><strong>Telegram</strong><br><span class="muted">Уведомления о рисках high/critical</span></td>
+            <td>уведомления</td>
+            <td><span class="badge {{ 'completed' if tg.status in ('enabled', 'simulated') else '' }}">{{ tg.status }}</span></td>
+            <td>{{ tg.counts.get('sent', 0) }}</td>
+            <td>—</td>
+            <td>{{ tg_ns.skipped }}</td>
+            <td>{{ tg.counts.get('failed', 0) }}</td>
+            <td>—</td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
     <div class="grid">
       <div class="card">
         <h3>Suricata (детектор)</h3>

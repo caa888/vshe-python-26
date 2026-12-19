@@ -28,7 +28,7 @@ from tmh.application.pipeline import CaseResult, run_pipeline
 from tmh.application.ports import Provider
 from tmh.domain.models import IOC, Mode
 from tmh.domain.privacy import AllowlistLoader, OutboundPolicy
-from tmh.domain.risk import CONTEXT_PROVIDERS, SCORING_PROVIDERS
+from tmh.domain.risk import CONTEXT_PROVIDERS, PROVIDER_CATALOG, SCORING_PROVIDERS
 from tmh.hunting.profile import InfrastructureProfile
 from tmh.hunting.questionnaire import run_questionnaire
 from tmh.logging_config import attach_file_log, configure_logging
@@ -664,14 +664,17 @@ def _build_providers(
     if unknown:
         raise ConfigError(f"Неизвестные провайдеры: {', '.join(sorted(unknown))}")
 
+    provider_classes: dict[str, type[Any]] = {
+        "virustotal": VirusTotalProvider,
+        "urlscan": UrlscanProvider,
+        "opentip": OpenTipProvider,
+        "hybrid_analysis": HybridAnalysisProvider,
+        "otx": OtxProvider,
+        "threatfox": ThreatFoxProvider,
+        "vulners": VulnersProvider,
+    }
     classes: dict[str, tuple[type[Any], str]] = {
-        "virustotal": (VirusTotalProvider, "VT_API_KEY"),
-        "urlscan": (UrlscanProvider, "URLSCAN_API_KEY"),
-        "opentip": (OpenTipProvider, "OPENTIP_API_KEY"),
-        "hybrid_analysis": (HybridAnalysisProvider, "HYBRID_API_KEY"),
-        "otx": (OtxProvider, "OTX_API_KEY"),
-        "threatfox": (ThreatFoxProvider, "THREATFOX_AUTH_KEY"),
-        "vulners": (VulnersProvider, "VULNERS_API_KEY"),
+        item["name"]: (provider_classes[item["name"]], item["env_key"]) for item in PROVIDER_CATALOG
     }
     if mode == Mode.DEMO:
         from tmh.domain.models import IOCType

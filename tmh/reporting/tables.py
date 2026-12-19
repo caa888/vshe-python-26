@@ -2,12 +2,13 @@ from __future__ import annotations
 
 import io
 import json
+from collections import Counter
 from typing import Any
 
 import pandas as pd
 
-from tmh.domain.models import SCHEMA_VERSION, Finding, Mode, RiskLevel
-from tmh.domain.risk import ALL_PROVIDERS
+from tmh.domain.models import SCHEMA_VERSION, ActionType, Finding, Mode, ProviderStatus, RiskLevel
+from tmh.domain.risk import ALL_PROVIDERS, PROVIDER_CATALOG
 from tmh.domain.validation import defang, escape_csv_formula
 from tmh.network.timeline import Timeline
 from tmh.network.topology import NetworkGraph
@@ -43,6 +44,98 @@ CSV_COLUMNS = [
 ]
 
 
+LOCAL_SOURCE_TITLES = {
+    "suricata_eve": "Suricata EVE",
+    "pcap_tshark": "PCAP / PCAPNG (TShark)",
+    "zeek": "Zeek",
+}
+
+
+def build_integrations_summary(
+    findings: list[Finding],
+    mode: Mode,
+    source_stats: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    local_sources: list[dict[str, Any]] = []
+    for stat in source_stats or []:
+        name = str(stat.get("source", "unknown"))
+        local_sources.append(
+            {
+                "name": name,
+                "title": LOCAL_SOURCE_TITLES.get(name, name),
+                "events": int(stat.get("events_emitted") or 0),
+                "errors": int(stat.get("errors") or 0),
+                "status": "error"
+                if stat.get("error_message") and not stat.get("events_emitted")
+                else "ok",
+                "detail": stat.get("error_message") or stat.get("path") or "",
+            }
+        )
+
+    ti_providers: list[dict[str, Any]] = []
+    error_statuses = {
+        ProviderStatus.TIMEOUT,
+        ProviderStatus.NETWORK_ERROR,
+        ProviderStatus.RATE_LIMITED,
+        ProviderStatus.AUTH_ERROR,
+        ProviderStatus.INVALID_RESPONSE,
+        ProviderStatus.PROVIDER_ERROR,
+    }
+    for meta in PROVIDER_CATALOG:
+        name = meta["name"]
+        results = [r for f in findings for r in f.provider_results if r.provider == name]
+        counts = Counter(r.status.value for r in results)
+        malicious = sum(1 for r in results if r.verdict.value == "malicious")
+        suspicious = sum(1 for r in results if r.verdict.value == "suspicious")
+        if mode == Mode.OFFLINE or (
+            results
+            and counts.get("disabled", 0) > 0
+            and all(
+                r.status in {ProviderStatus.DISABLED, ProviderStatus.UNSUPPORTED} for r in results
+            )
+        ):
+            status = "disabled"
+        elif not results:
+            status = "not_enabled"
+        elif any(r.status in error_statuses for r in results):
+            status = "partial" if counts.get("ok") else "error"
+        elif counts.get("missing_key") and not counts.get("ok"):
+            status = "missing_key"
+        elif counts.get("ok"):
+            status = "ok"
+        else:
+            status = "no_data"
+        ti_providers.append(
+            {
+                "name": name,
+                "title": meta["title"],
+                "role": meta["role"],
+                "description": meta["description"],
+                "status": status,
+                "counts": dict(counts),
+                "malicious": malicious,
+                "suspicious": suspicious,
+            }
+        )
+
+    notify_actions = [a for f in findings for a in f.actions if a.type == ActionType.NOTIFY]
+    tg_counts = Counter(a.notification_status or a.status.value for a in notify_actions)
+    if mode == Mode.DEMO and tg_counts.get("simulated_demo_offline"):
+        tg_status = "simulated"
+    elif any(a.status.value in {"planned", "executed"} for a in notify_actions):
+        tg_status = "enabled"
+    elif tg_counts.get("simulated"):
+        tg_status = "simulated"
+    else:
+        tg_status = "disabled"
+
+    return {
+        "local_sources": local_sources,
+        "ti_providers": ti_providers,
+        "telegram": {"status": tg_status, "counts": dict(tg_counts)},
+    }
+
+
 def build_report_dict(
     *,
     case_id: str,
@@ -52,6 +145,7 @@ def build_report_dict(
     time_range: dict[str, Any],
     settings_digest: str,
     risk_model: str,
+    source_stats: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     levels = {level.value: 0 for level in RiskLevel}
     states: dict[str, int] = {"complete": 0, "preliminary": 0, "insufficient": 0}
@@ -75,6 +169,7 @@ def build_report_dict(
             "total_anomalies": sum(f.anomaly_count for f in findings),
         },
         "findings": [f.to_dict() for f in findings],
+        "integrations": build_integrations_summary(findings, mode, source_stats),
         "limitations": [
             "Risk Score — учебный приоритет расследования, не CVSS и не вероятность компрометации",
             "Отсутствие вердикта (unknown/not_found) не означает безопасность",
@@ -189,6 +284,43 @@ def render_analyst_markdown(report: dict[str, Any], findings: list[Finding]) -> 
             f"| `{defang(f.ioc.id)}` | {f.ioc.origin.value} | {f.alert_count} | {f.anomaly_count} | "
             f"{risk.score if risk else 0} | {risk.level.value if risk else 'n/a'} | "
             f"{risk.assessment_state.value if risk else 'n/a'} | {cov} |"
+        )
+    integrations = report.get("integrations")
+    if integrations:
+        lines += [
+            "",
+            "## Интеграции",
+            "",
+            "| Интеграция | Роль | Статус | ok | not_found | policy_skipped | Ошибки | malicious / suspicious |",
+            "|---|---|---|---:|---:|---:|---:|---:|",
+        ]
+        for src in integrations.get("local_sources", []):
+            lines.append(
+                f"| {src['title']} | локальный источник | {src['status']} | {src['events']} | 0 | 0 | {src['errors']} | — |"
+            )
+        for prov in integrations.get("ti_providers", []):
+            c = prov["counts"]
+            errs = sum(
+                c.get(k, 0)
+                for k in (
+                    "timeout",
+                    "network_error",
+                    "rate_limited",
+                    "auth_error",
+                    "invalid_response",
+                    "provider_error",
+                )
+            )
+            lines.append(
+                f"| {prov['title']} | {prov['role']} | {prov['status']} | {c.get('ok', 0)} | "
+                f"{c.get('not_found', 0)} | {c.get('policy_skipped', 0)} | {errs} | "
+                f"{prov['malicious']} / {prov['suspicious']} |"
+            )
+        tg = integrations.get("telegram", {})
+        tg_c = tg.get("counts", {})
+        lines.append(
+            f"| Telegram | уведомления | {tg.get('status', 'disabled')} | {tg_c.get('sent', 0)} | 0 | "
+            f"{sum(v for k, v in tg_c.items() if k.startswith('skipped'))} | {tg_c.get('failed', 0)} | — |"
         )
     lines += ["", "## Ограничения", ""]
     lines += [f"- {item}" for item in report["limitations"]]

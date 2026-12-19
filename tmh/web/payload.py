@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from tmh.adapters.sources.manual import parse_manual_iocs, read_ioc_file
+from tmh.domain.risk import ALL_PROVIDERS
 
 MODES = {"demo", "offline", "live"}
 RISK_MODELS = {"baseline_v1", "multi_v1"}
@@ -194,6 +195,7 @@ def _build_argv(
     manual_iocs: list[str],
     has_ioc_file: bool,
     workdir: Path,
+    providers: list[str] | None = None,
 ) -> list[str]:
     argv = [f"--{mode}", "--risk-model", risk_model]
     if mode == "demo" and payload.get("demo_malware"):
@@ -214,6 +216,8 @@ def _build_argv(
         argv.append("--notify")
     if mode == "live" and payload.get("notify_all"):
         argv.append("--notify-all")
+    if providers is not None:
+        argv.extend(["--providers", ",".join(providers)])
 
     argv.extend(file_args)
     for ioc in manual_iocs:
@@ -292,6 +296,21 @@ def prepare_payload(
     elif parsed_allow.errors:
         errors.append("В allowlist есть некорректные индикаторы")
 
+    raw_providers = payload.get("providers")
+    selected_providers: list[str] | None = None
+    if raw_providers is not None:
+        if not isinstance(raw_providers, list):
+            errors.append("providers должен быть списком имён провайдеров")
+        else:
+            names = [str(p).strip() for p in raw_providers if str(p).strip()]
+            unknown = [p for p in names if p not in ALL_PROVIDERS]
+            if unknown:
+                errors.append(f"Неизвестные провайдеры: {', '.join(unknown)}")
+            else:
+                selected_providers = list(dict.fromkeys(names))
+                if mode == "live" and not selected_providers:
+                    errors.append("Для LIVE выберите хотя бы один TI-провайдер")
+
     try:
         file_args, file_warnings, facts = _prepare_file_args(workdir, raw_files, file_kind, job_id)
     except ValueError as exc:
@@ -356,6 +375,7 @@ def prepare_payload(
         manual_iocs=[ioc.value for ioc in parsed_manual.iocs],
         has_ioc_file=bool(facts.get("has_ioc_file")),
         workdir=workdir,
+        providers=selected_providers,
     )
     return PreparedRun(
         job_id=job_id,

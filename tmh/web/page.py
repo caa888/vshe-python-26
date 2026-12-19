@@ -218,6 +218,11 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
     .scenario-card input { margin: 0 0 4px; }
     .wizard-nav { border-top: 1px solid var(--border); padding-top: 12px; }
     .keys-status { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+    .provider-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 8px; margin: 8px 0 12px; }
+    .provider-item { display: grid; gap: 3px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-alt); margin: 0; color: var(--text); }
+    .provider-item-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .provider-item-head input { margin: 0; }
+    .info-box { padding: 10px 12px; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 6px; background: var(--panel-alt); margin: 10px 0; font-size: 0.88rem; }
     .grid.wizard-mode { display: block; }
     .grid.wizard-mode #pane-demo, .grid.wizard-mode #pane-custom { max-width: 54rem; }
     details.advanced { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
@@ -358,17 +363,17 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
           <label class="scenario-card">
             <input type="radio" name="scenario" value="demo" checked>
             <strong>Тест (DEMO)</strong>
-            <span class="muted">Проверка на учебных данных Suricata, VirusTotal и Vulners. Без сети и ключей.</span>
+            <span class="muted">Учебные данные Suricata и фикстуры всех 7 TI API. Без сети и ключей.</span>
           </label>
           <label class="scenario-card">
             <input type="radio" name="scenario" value="offline">
             <strong>Свои логи (OFFLINE)</strong>
-            <span class="muted">Локальный разбор файлов Suricata EVE, PCAP или Zeek. Наружу ничего не отправляется.</span>
+            <span class="muted">Локальный разбор Suricata EVE, PCAP (TShark), Zeek и инвентаризации. Внешние API не вызываются.</span>
           </label>
           <label class="scenario-card">
             <input type="radio" name="scenario" value="live">
             <strong>Проверка через API (LIVE)</strong>
-            <span class="muted">Реальные запросы к VirusTotal и Vulners по указанным вами IOC и CVE.</span>
+            <span class="muted">Запросы к выбранным TI API: VirusTotal, Vulners, OpenTIP, urlscan.io, Hybrid Analysis, OTX, ThreatFox.</span>
           </label>
         </div>
       </div>
@@ -403,7 +408,16 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
               <option value="live">LIVE — запросы к API по разрешённым IOC</option>
             </select>
           </div>
-          <div id="keys-status" class="keys-status" hidden></div>
+          <div id="offline-sources-info" class="info-box" hidden>
+            <b>Локальные источники:</b> Suricata EVE, PCAP/PCAPNG (через TShark), Zeek, инвентаризация.<br>
+            <span class="muted">Внешние API (VirusTotal, Vulners, OpenTIP, urlscan.io, Hybrid Analysis, OTX, ThreatFox) и Telegram в OFFLINE отключены.</span>
+          </div>
+
+          <div id="ti-integrations-block" hidden>
+            <label>Интеграции TI для проверки (отметьте нужные)</label>
+            <div class="provider-grid" id="provider-grid"></div>
+            <div class="keys-status" id="keys-status"></div>
+          </div>
 
           <div id="files-block">
             <label for="file-upload">Загрузить EVE JSON, PCAP, Zeek или список IOC</label>
@@ -635,8 +649,12 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
   }
 
   function collectRunPayload() {
+    var mode = document.getElementById("run-mode").value;
     return {
-      mode: document.getElementById("run-mode").value,
+      mode: mode,
+      providers: mode === "live"
+        ? Array.prototype.slice.call(document.querySelectorAll(".provider-cb:checked")).map(function (cb) { return cb.value; })
+        : undefined,
       files: Array.prototype.slice.call(document.querySelectorAll(".input-file-cb:checked")).map(function (cb) { return cb.value; }),
       file_kind: document.getElementById("file-kind").value,
       iocs: document.getElementById("manual-iocs").value,
@@ -703,7 +721,8 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
       document.getElementById(id).disabled = !live;
     });
     document.getElementById("allowlist-block").hidden = !live;
-    document.getElementById("keys-status").hidden = !live;
+    document.getElementById("ti-integrations-block").hidden = !live;
+    document.getElementById("offline-sources-info").hidden = live;
     document.getElementById("manual-iocs-label").textContent = live
       ? "Что проверить сейчас (ручные IOC и CVE)"
       : "Дополнительные IOC и CVE для локального поиска в логах (необязательно)";
@@ -717,22 +736,56 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
     }
   }
 
-  function renderKeyStatus(keys) {
+  var defaultCatalog = [
+    {name: "virustotal", title: "VirusTotal", role: "scoring", description: "Репутация IP, доменов, URL и хешей файлов"},
+    {name: "vulners", title: "Vulners", role: "scoring", description: "Уязвимости CVE: CVSS, EPSS, CISA KEV"},
+    {name: "opentip", title: "Kaspersky OpenTIP", role: "scoring", description: "Зоны репутации IP, доменов и хешей"},
+    {name: "urlscan", title: "urlscan.io", role: "scoring", description: "Архивные сканы URL, доменов и IP"},
+    {name: "hybrid_analysis", title: "Hybrid Analysis", role: "scoring", description: "Поведенческие отчёты по хешам"},
+    {name: "otx", title: "AlienVault OTX", role: "context", description: "Контекст угроз (без баллов в score v1)"},
+    {name: "threatfox", title: "ThreatFox (abuse.ch)", role: "context", description: "IOC вредоносного ПО (без баллов в score v1)"}
+  ];
+  var catalogRendered = false;
+
+  function renderKeyStatus(keys, catalog) {
+    var grid = document.getElementById("provider-grid");
     var box = document.getElementById("keys-status");
     while (box.firstChild) box.removeChild(box.firstChild);
-    var items = [
-      ["VirusTotal", keys.virustotal],
-      ["Vulners", keys.vulners],
-      ["Telegram", keys.telegram]
-    ];
-    items.forEach(function (item) {
-      var ok = Boolean(item[1]);
-      var pill = el("span", {
-        "class": "badge " + (ok ? "completed" : ""),
-        title: ok ? "Ключ найден в .env или окружении" : "Ключ не задан в .env — провайдер вернёт missing_key"
-      }, item[0] + ": " + (ok ? "ключ настроен" : "нет ключа"));
-      box.appendChild(pill);
-    });
+    if (!catalogRendered) {
+      while (grid.firstChild) grid.removeChild(grid.firstChild);
+      (catalog && catalog.length ? catalog : defaultCatalog).forEach(function (p) {
+        var lbl = el("label", {"class": "provider-item"});
+        var head = el("div", {"class": "provider-item-head"});
+        var cb = el("input", {type: "checkbox", value: p.name, "class": "provider-cb"});
+        cb.checked = true;
+        head.appendChild(cb);
+        head.appendChild(el("strong", {}, p.title));
+        head.appendChild(el("span", {
+          "class": "badge " + (keys[p.name] ? "completed" : ""),
+          title: keys[p.name] ? "Ключ найден в .env" : "Ключ не задан — статус будет missing_key"
+        }, keys[p.name] ? "ключ настроен" : "нет ключа"));
+        lbl.appendChild(head);
+        lbl.appendChild(el("span", {"class": "muted"}, p.description));
+        grid.appendChild(lbl);
+      });
+      catalogRendered = true;
+    } else {
+      Array.prototype.slice.call(grid.querySelectorAll(".provider-item")).forEach(function (item, idx) {
+        var list = catalog && catalog.length ? catalog : defaultCatalog;
+        var p = list[idx];
+        if (!p) return;
+        var badge = item.querySelector(".badge");
+        if (badge) {
+          badge.className = "badge " + (keys[p.name] ? "completed" : "");
+          badge.textContent = keys[p.name] ? "ключ настроен" : "нет ключа";
+        }
+      });
+    }
+    var tgOk = Boolean(keys.telegram);
+    box.appendChild(el("span", {
+      "class": "badge " + (tgOk ? "completed" : ""),
+      title: "Уведомления включаются в дополнительных параметрах (флаг --notify)"
+    }, "Telegram-уведомления: " + (tgOk ? "настроены" : "не настроены")));
   }
 
   wizardToggle.addEventListener("change", function () {
@@ -929,7 +982,7 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
     api("/api/info").then(function (d) {
       var saved = d.allowlist || "";
       if (saved && !document.getElementById("allowlist").value) document.getElementById("allowlist").value = saved;
-      renderKeyStatus(d.keys || {});
+      renderKeyStatus(d.keys || {}, d.catalog || []);
     }).catch(function (e) { notice(e.message, true); });
   }
   function loadFiles() {

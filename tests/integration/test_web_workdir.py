@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 from tmh import cli
+from tmh.domain.risk import PROVIDER_CATALOG
 from tmh.web.server import TMHWebServer
 
 
@@ -40,6 +41,11 @@ def test_web_page_has_onboarding_progress_and_api_contract(tmp_path: Path) -> No
             'id="wizard-step-2"',
             'name="scenario"',
             'id="keys-status"',
+            'id="provider-grid"',
+            'id="ti-integrations-block"',
+            'id="offline-sources-info"',
+            "Kaspersky OpenTIP",
+            "ThreatFox",
             "Что проверить сейчас",
             "Какие находки из логов разрешено отправлять в API",
         ):
@@ -53,7 +59,11 @@ def test_web_page_has_onboarding_progress_and_api_contract(tmp_path: Path) -> No
 def test_web_info_reports_key_presence_without_secrets(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    for name in ("VT_API_KEY", "VULNERS_API_KEY", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"):
+    env_names = [item["env_key"] for item in PROVIDER_CATALOG] + [
+        "TELEGRAM_BOT_TOKEN",
+        "TELEGRAM_CHAT_ID",
+    ]
+    for name in env_names:
         monkeypatch.delenv(name, raising=False)
     (tmp_path / ".env").write_text(
         "VT_API_KEY=vt-secret-value-123456\nVULNERS_API_KEY=vulners-secret-value-789\n",
@@ -74,7 +84,15 @@ def test_web_info_reports_key_presence_without_secrets(
         conn.close()
         assert resp.status == 200
         data = json.loads(raw)
-        assert data["keys"] == {"virustotal": True, "vulners": True, "telegram": False}
+        assert len(data["catalog"]) == 7
+        assert data["keys"]["virustotal"] is True
+        assert data["keys"]["vulners"] is True
+        assert data["keys"]["opentip"] is False
+        assert data["keys"]["urlscan"] is False
+        assert data["keys"]["hybrid_analysis"] is False
+        assert data["keys"]["otx"] is False
+        assert data["keys"]["threatfox"] is False
+        assert data["keys"]["telegram"] is False
         assert "vt-secret-value-123456" not in raw
         assert "vulners-secret-value-789" not in raw
     finally:

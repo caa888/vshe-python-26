@@ -338,6 +338,23 @@ def test_csv_export_and_demo_cli_include_vulners(tmp_path: Path) -> None:
     assert cve["risk"]["score"] == 74
     assert cve["risk"]["level"] == "high"
 
+    integrations = report["integrations"]
+    assert len(integrations["ti_providers"]) == 7
+    by_prov = {p["name"]: p for p in integrations["ti_providers"]}
+    assert by_prov["vulners"]["status"] == "ok"
+    assert by_prov["virustotal"]["status"] == "ok"
+    assert by_prov["opentip"]["status"] == "ok"
+    assert integrations["telegram"]["status"] == "simulated"
+    assert any(s["name"] == "suricata_eve" for s in integrations["local_sources"])
+
+    html = (out / "report.html").read_text(encoding="utf-8")
+    assert "Все интеграции в этом запуске" in html
+    assert "Kaspersky OpenTIP" in html
+    assert "ThreatFox" in html
+    md = (out / "analyst_report.md").read_text(encoding="utf-8")
+    assert "## Интеграции" in md
+    assert "Vulners" in md
+
     finding_obj = Finding(
         ioc=cve_ioc(),
         provider_results=[vulners_result(8.8)],

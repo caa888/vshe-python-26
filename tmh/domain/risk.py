@@ -47,6 +47,58 @@ SCORING_PROVIDERS = ("virustotal", "opentip", "urlscan", "hybrid_analysis", "vul
 CONTEXT_PROVIDERS = ("otx", "threatfox")
 ALL_PROVIDERS = SCORING_PROVIDERS + CONTEXT_PROVIDERS
 
+PROVIDER_CATALOG: tuple[dict[str, Any], ...] = (
+    {
+        "name": "virustotal",
+        "title": "VirusTotal",
+        "env_key": "VT_API_KEY",
+        "role": "scoring",
+        "description": "Репутация IP, доменов, URL и хешей файлов",
+    },
+    {
+        "name": "vulners",
+        "title": "Vulners",
+        "env_key": "VULNERS_API_KEY",
+        "role": "scoring",
+        "description": "Уязвимости CVE: CVSS (NVD/CNA), EPSS, CISA KEV",
+    },
+    {
+        "name": "opentip",
+        "title": "Kaspersky OpenTIP",
+        "env_key": "OPENTIP_API_KEY",
+        "role": "scoring",
+        "description": "Зоны репутации IP, доменов, URL и хешей",
+    },
+    {
+        "name": "urlscan",
+        "title": "urlscan.io",
+        "env_key": "URLSCAN_API_KEY",
+        "role": "scoring",
+        "description": "Архивные сканы URL, доменов и IP",
+    },
+    {
+        "name": "hybrid_analysis",
+        "title": "Hybrid Analysis",
+        "env_key": "HYBRID_API_KEY",
+        "role": "scoring",
+        "description": "Поведенческие отчёты по хешам файлов",
+    },
+    {
+        "name": "otx",
+        "title": "AlienVault OTX",
+        "env_key": "OTX_API_KEY",
+        "role": "context",
+        "description": "Пульсы и контекст угроз (без баллов в score v1)",
+    },
+    {
+        "name": "threatfox",
+        "title": "ThreatFox (abuse.ch)",
+        "env_key": "THREATFOX_AUTH_KEY",
+        "role": "context",
+        "description": "Индикаторы вредоносного ПО (без баллов в score v1)",
+    },
+)
+
 OPENTIP_ZONE_POINTS = {"red": 20, "orange": 10, "yellow": 5}
 OPENTIP_HASH_ZONE_POINTS = {"red": 20, "yellow": 5}
 

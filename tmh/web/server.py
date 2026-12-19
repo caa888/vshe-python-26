@@ -21,6 +21,7 @@ from dotenv import dotenv_values
 from tmh import __version__
 from tmh.adapters.http import SecretRedactor
 from tmh.cli import build_parser, run_analysis
+from tmh.domain.risk import PROVIDER_CATALOG
 from tmh.web.page import WEB_PAGE_HTML
 from tmh.web.payload import prepare_payload
 
@@ -267,11 +268,9 @@ def _configured_keys(workdir: Path) -> dict[str, bool]:
     def present(name: str) -> bool:
         return bool((os.environ.get(name) or file_values.get(name) or "").strip())
 
-    return {
-        "virustotal": present("VT_API_KEY"),
-        "vulners": present("VULNERS_API_KEY"),
-        "telegram": present("TELEGRAM_BOT_TOKEN") and present("TELEGRAM_CHAT_ID"),
-    }
+    keys = {item["name"]: present(item["env_key"]) for item in PROVIDER_CATALOG}
+    keys["telegram"] = present("TELEGRAM_BOT_TOKEN") and present("TELEGRAM_CHAT_ID")
+    return keys
 
 
 def _list_reports(workdir: Path) -> list[dict[str, Any]]:
@@ -566,6 +565,7 @@ class TMHRequestHandler(BaseHTTPRequestHandler):
                     "session": "local",
                     "allowlist": saved,
                     "keys": _configured_keys(self.server.workdir),
+                    "catalog": list(PROVIDER_CATALOG),
                 },
             )
         elif path == "/api/jobs":

@@ -97,6 +97,7 @@ def render_report_html(
         artifacts=artifacts,
         generated_paths=generated_paths or set(),
         input_checksums=input_checksums,
+        source_stats=source_stats,
         source_stats_json=safe_json_for_html(source_stats),
         report_json=safe_json_for_html(report),
         timeline_json=safe_json_for_html(timeline.to_dict()),

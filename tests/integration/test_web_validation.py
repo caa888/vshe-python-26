@@ -153,3 +153,33 @@ def test_prepare_payload_builds_file_kinds_and_authorization(tmp_path: Path) -> 
     )
     assert eve.errors == []
     assert "--allowlist" in eve.argv
+
+
+def test_prepare_payload_provider_selection(tmp_path: Path) -> None:
+    live = prepare_payload(
+        {
+            "mode": "live",
+            "iocs": "CVE-2026-3909",
+            "providers": ["vulners", "virustotal", "vulners"],
+        },
+        tmp_path,
+    )
+    assert live.errors == []
+    idx = live.argv.index("--providers")
+    assert live.argv[idx + 1] == "vulners,virustotal"
+
+    empty = prepare_payload(
+        {"mode": "live", "iocs": "8.8.8.8", "providers": []},
+        tmp_path,
+    )
+    assert any("хотя бы один TI-провайдер" in e for e in empty.errors)
+
+    unknown = prepare_payload(
+        {"mode": "live", "iocs": "8.8.8.8", "providers": ["unknown_api"]},
+        tmp_path,
+    )
+    assert any("Неизвестные провайдеры" in e for e in unknown.errors)
+
+    offline = prepare_payload({"mode": "offline", "iocs": "8.8.8.8"}, tmp_path)
+    assert offline.errors == []
+    assert "--providers" not in offline.argv

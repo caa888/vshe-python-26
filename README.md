@@ -209,23 +209,33 @@ docker compose run --rm threat-monitor-malware
 
 ![Онбординг «Threat Monitor & Hunter»](docs/screenshots/web-onboarding.png)
 
-### Основная форма запуска
+### Основная форма запуска (шаг 1 — сценарий)
 
-Слева — безопасный DEMO без сети; справа — анализ своих файлов и ручных IOC в режимах OFFLINE и LIVE.
+Выбор задачи: Тест (DEMO), Свои логи (OFFLINE) или Проверка через API (LIVE). Галочка «Пошаговый режим» переключает форму на классический вид со всеми полями.
 
 ![Основная форма веб-интерфейса](docs/screenshots/web-main.png)
+
+### Шаг LIVE — выбор интеграций и параметров
+
+Все 7 TI-провайдеров с чекбоксами и статусом ключей из `.env`, статус Telegram и раздельные поля «Что проверить сейчас» и «Какие находки из логов разрешено отправлять в API».
+
+![Шаг LIVE с интеграциями](docs/screenshots/web-live-step.png)
 
 ### Индикатор выполнения задачи
 
 Во время анализа отображается спокойный индикатор прогресса с текущим этапом (без декоративных анимаций); по завершении открывается доступ к `report.html` и дашборду.
 
-### Раздел отчёта Overview
+### Раздел отчёта «Обзор»
+
+Итоговый вердикт по кейсу, ключевые метрики, 4 этапа ТЗ, графики топ-5 IOC и уровней риска.
 
 ![Обзор кейса в HTML-отчёте](docs/screenshots/report-overview.png)
 
-### Раздел Providers & Suricata
+### Раздел отчёта «Провайдеры и Suricata»
 
-![Providers & Suricata в HTML-отчёте](docs/screenshots/web-report.png)
+Сводная таблица всех интеграций запуска (локальные источники, 7 TI-провайдеров и Telegram) со статусами и счётчиками.
+
+![Провайдеры и Suricata в HTML-отчёте](docs/screenshots/web-report.png)
 
 Подробное описание всех разделов отчёта — в [гайде по отчёту](docs/report-guide.md).
 
@@ -399,7 +409,7 @@ Risk Score — приоритет для аналитика, а не вероя�
 - `argparse`: полный список флагов в `python main.py --help`; `--demo|--offline|--live`, `--ioc|--ioc-file`, `--allowlist|--allow-manual-file`, `--risk-model`, `--format`, `--deep|--related-pass`, `--full|--topology|--timeline|--timelapse|--geo`, `--notify|--notify-all`.
 - Ошибки/деградация: отсутствие источника → код 2, пустой вход → 3, битый конфиг → 2, частичный отчёт → `status=partial`; тесты `test_cli_config_errors`, `test_optional_renderer_failure_keeps_base_report`, `test_empty_eve_returns_exit_3_with_diagnostic`.
 - Logging: `monitoring.log` UTC, фильтр секретов, `redactor`; тесты `test_telegram_and_dashboard`/`test_secrets`.
-- Тесты и команды: `python -m pytest -v`, `python -m pytest --cov=tmh --cov-report=term-missing`, `ruff check/format`, `mypy` (включая `tmh/web/payload.py`, `tmh/web/server.py`, `tmh/console_client.py`). Текущий прогон: 196 тестов (194 passed, 2 skipped без Suricata/Docker), покрытие >80%.
+- Тесты и команды: `python -m pytest -v`, `python -m pytest --cov=tmh --cov-report=term-missing`, `ruff check/format`, `mypy` (включая `tmh/web/payload.py`, `tmh/web/server.py`, `tmh/console_client.py`). Текущий прогон: 197 тестов (195 passed, 2 skipped без Suricata/Docker), покрытие >80%.
 
 ### Карта критериев
 
@@ -460,7 +470,7 @@ ioc/{ip,domains,urls,hashes}.txt / indicators.json
 assets/
 ```
 
-HTML-отчёт сфокусирован на этапах ТЗ: на вкладке **«Обзор»** показана сводка по сбору, анализу, реагированию и ссылкам на JSON/CSV/PNG, а также графики топ-5 IOC и уровней риска. Основные разделы: **«IOC и уязвимости»**, **«Threat Intelligence»**, **«Провайдеры и Suricata»** (включая CVSS Vulners), **«Реагирование»**, **«Источники и покрытие»** и **«Экспорт»**. Расширенные разделы (связи, топология, карты, хронология, Threat Hunting, доказательства) собраны в меню **«Дополнительно»**; ссылки на файлы, не сгенерированные в базовом режиме, не отображаются. Предусмотрены тёмная и светлая темы, клавиатурная навигация и CSP без фоновых сетевых запросов.
+HTML-отчёт сфокусирован на этапах ТЗ и построен по практикам веб-дизайна: спокойная единая палитра со веб-интерфейсом, контрастные бейджи уровней риска, адаптивная сетка и печать в PDF. На вкладке **«Обзор»** показан итоговый вердикт по кейсу, ключевые метрики, 4 шага выполнения ТЗ, графики топ-5 IOC и уровней риска, а также таблица приоритетов расследования. В разделе **«IOC и уязвимости»** первая находка открывается автоматически, выбранная строка подсвечивается, заголовки сортируются, а липкая карточка справа показывает вклад в Risk Score, CVSS/EPSS/CISA KEV из Vulners, статусы провайдеров и действия реагирования. Основные разделы: **«IOC и уязвимости»**, **«Threat Intelligence»**, **«Провайдеры и Suricata»** (сводка всех интеграций и CVSS Vulners), **«Реагирование»**, **«Источники и покрытие»** и **«Экспорт»**. Расширенные разделы собраны в меню **«Дополнительно»**; активная вкладка сохраняется в адресе (`#tab-...`), ссылки на не сгенерированные файлы скрыты. Предусмотрены тёмная и светлая темы (с учётом системной), skip-link, клавиатурная навигация и CSP без фоновых сетевых запросов.
 
 ## Тесты и качество
 
@@ -472,7 +482,7 @@ ruff check tmh tests examples run.py && ruff format --check tmh tests examples r
 mypy tmh/domain tmh/application tmh/settings.py tmh/launcher.py tmh/web/payload.py tmh/web/server.py tmh/console_client.py
 ```
 
-Текущее состояние на 19.12.2026: **196 тестов** (194 проходят, 2 интеграционных теста `--demo-malware` пропускаются при отсутствии Suricata/Docker на хосте), покрытие пакета `tmh` — **выше 80%**, `ruff` и `mypy` — без замечаний. В CI (`.github/workflows/ci.yml`): Ruff, проверка форматирования, mypy, pytest с порогом покрытия 70%, `pip-audit`, Gitleaks, сборка Docker-образа и офлайн-проверка с `network_mode: none`.
+Текущее состояние на 19.12.2026: **197 тестов** (195 проходят, 2 интеграционных теста `--demo-malware` пропускаются при отсутствии Suricata/Docker на хосте), покрытие пакета `tmh` — **выше 80%**, `ruff` и `mypy` — без замечаний. В CI (`.github/workflows/ci.yml`): Ruff, проверка форматирования, mypy, pytest с порогом покрытия 70%, `pip-audit`, Gitleaks, сборка Docker-образа и офлайн-проверка с `network_mode: none`.
 
 ## Проверка LIVE без раскрытия ключей
 

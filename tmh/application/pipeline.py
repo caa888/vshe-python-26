@@ -502,6 +502,7 @@ def run_pipeline(
         time_range=time_range,
         settings_digest=settings.digest,
         risk_model=settings.section("risk")["model"],
+        source_stats=source_stats,
     )
     report_dict.setdefault("enrichment", {})["related_pass"] = related_summary
     intersections = intersect_observed({ioc.id for ioc in selected_iocs}, results_by_ioc)
