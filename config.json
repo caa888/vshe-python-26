@@ -20,7 +20,8 @@
     "opentip": true,
     "hybrid_analysis": true,
     "otx": true,
-    "threatfox": true
+    "threatfox": true,
+    "vulners": true
   },
   "http": {
     "connect_timeout_seconds": 5,

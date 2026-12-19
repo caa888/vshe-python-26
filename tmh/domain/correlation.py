@@ -13,13 +13,11 @@ from tmh.domain.models import (
     Event,
     EventType,
     Finding,
-    IOCType,
     ProviderResult,
     Relationship,
     Sighting,
     TimeKind,
 )
-from tmh.domain.validation import InvalidIOCError, normalize_domain, normalize_url
 
 if TYPE_CHECKING:
     from tmh.domain.detection import Anomaly
@@ -180,37 +178,6 @@ def _safe_ref(value: object) -> str | None:
     return value
 
 
-def build_manual_finding(ioc: IOC, results: list[ProviderResult]) -> Finding:
-    return Finding(ioc=ioc, provider_results=list(results))
-
-
-def match_ioc_to_event(ioc: IOC, event: Event) -> bool:
-    if ioc.type == IOCType.IP:
-        return ioc.value in {event.src_ip, event.dst_ip}
-    if ioc.type == IOCType.DOMAIN:
-        for raw in (event.dns_query, event.tls_sni, event.http_host):
-            if not raw:
-                continue
-            try:
-                if normalize_domain(raw) == ioc.value:
-                    return True
-            except InvalidIOCError:
-                continue
-        return False
-    if ioc.type == IOCType.URL:
-        if not event.http_host or not event.http_path:
-            return False
-        try:
-            normalized, _ = normalize_url(f"http://{event.http_host}{event.http_path}")
-            normalized_tls, _ = normalize_url(f"https://{event.http_host}{event.http_path}")
-            return ioc.value in {normalized, normalized_tls}
-        except InvalidIOCError:
-            return False
-    if ioc.type.is_hash:
-        return event.hashes.get(ioc.type.value) == ioc.value
-    return False
-
-
 def intersect_observed(
     local_ids: set[str],
     results_by_ioc: dict[str, list[ProviderResult]],
@@ -234,8 +201,6 @@ def intersect_observed(
 
 
 __all__ = [
-    "build_manual_finding",
     "correlate",
     "intersect_observed",
-    "match_ioc_to_event",
 ]

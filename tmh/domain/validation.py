@@ -14,6 +14,8 @@ MAX_IOC_LENGTH = 2048
 HASH_LENGTHS = {32: IOCType.MD5, 40: IOCType.SHA1, 64: IOCType.SHA256}
 FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r", "\n")
 DOMAIN_LABEL_RE = re.compile(r"^[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?$", re.IGNORECASE)
+CVE_RE = re.compile(r"(?i)^(?:CVE-)?(\d{4})-(\d{4,7})$")
+CVE_SEARCH_RE = re.compile(r"(?i)\bCVE-\d{4}-\d{4,7}\b")
 
 
 class InvalidIOCError(ValueError):
@@ -92,6 +94,25 @@ def normalize_url(raw: str) -> tuple[str, str]:
     return normalized, host
 
 
+def normalize_cve(raw: str) -> str:
+    candidate = raw.strip()
+    if candidate.lower().startswith("cve:"):
+        candidate = candidate[4:].strip()
+    match = CVE_RE.match(candidate)
+    if not match:
+        raise InvalidIOCError(f"Некорректный идентификатор CVE: {raw!r}")
+    return f"CVE-{match.group(1)}-{match.group(2)}"
+
+
+def extract_cve_ids(text: str) -> list[str]:
+    if not isinstance(text, str) or "cve" not in text.lower():
+        return []
+    seen: dict[str, None] = {}
+    for match in CVE_SEARCH_RE.finditer(text):
+        seen[match.group(0).upper()] = None
+    return list(seen)
+
+
 def normalize_ioc(raw: str) -> tuple[IOCType, str]:
     if not isinstance(raw, str):
         raise InvalidIOCError("IOC должен быть строкой")
@@ -104,6 +125,8 @@ def normalize_ioc(raw: str) -> tuple[IOCType, str]:
     if lowered.startswith(("http://", "https://")):
         url, _ = normalize_url(candidate)
         return IOCType.URL, url
+    if lowered.startswith(("cve:", "cve-")):
+        return IOCType.CVE, normalize_cve(candidate)
     if re.fullmatch(r"(?i)[0-9a-f]{32}|[0-9a-f]{40}|[0-9a-f]{64}", candidate):
         return normalize_hash(candidate)
     try:

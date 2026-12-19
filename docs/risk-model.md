@@ -4,13 +4,13 @@ Risk Score — **учебный приоритет расследования**,
 
 ## 1. Модель `baseline_v1` (по умолчанию для P0)
 
-`R = clamp(min(4N, 40) + S0 + min(8M + 4P, 40), 0, 100)`, где `S0 = 20/10/5` для наиболее серьёзного alert severity `1/2/3`, `0` при отсутствии alert.
+`R = clamp(min(4N, 40) + S0 + min(8M + 4P, 40) + C, 0, 100)`, где `S0 = 20/10/5` для наиболее серьёзного alert severity `1/2/3`, `0` при отсутствии alert. Компонент `C = min(5 × CVSS, 50)` применяется **только** к IOC типа `CVE` (по данным Vulners); для IP/доменов/URL/хешей `C` не applicable и не меняет балл.
 
 Максимум 100 позволяет продемонстрировать все четыре уровня риска на связке Suricata + VirusTotal. Выбор модели задаётся явно (`risk.model` в `config.json` или `--risk-model`); автоматического переключения при отказе API или privacy skip нет. Баллы `baseline_v1` и `multi_v1` несопоставимы как единая шкала.
 
 ## 2. Модель `multi_v1` (включается явно: `--risk-model multi_v1`)
 
-`R = clamp(L + V + K + U + H, 0, 100)`
+`R = clamp(L + V + K + U + H + C, 0, 100)`
 
 | Компонент | Источник | Формула | Максимум |
 |---|---|---|---:|
@@ -19,6 +19,7 @@ Risk Score — **учебный приоритет расследования**,
 | `K` | Kaspersky OpenTIP | Подтверждённая зона `Zone` **того же типа объекта** (см. таблицу ниже) | 20 |
 | `U` | urlscan.io | Максимум по релевантным отчётам: `direct malicious = 10`, `direct suspicious = 5`, `indirect malicious-context = 3`, иначе 0. Только при разрешённом политикой lookup URL | 10 |
 | `H` | Hybrid Analysis | Максимум по релевантным отчётам: `direct malicious = 15`, `direct suspicious = 7`, `indirect malicious-context = 5`, иначе 0. Только при разрешённом lookup хеша и IOC типа hash | 15 |
+| `C` | Vulners | `min(4 × CVSS, 40)` по прямому результату для IOC типа `CVE` (официальный CVSS NVD, при его отсутствии — CNA из `/search/id`). EPSS, CISA KEV и AI-скор сохраняются в отчёте как контекст | 40 |
 
 Семантика зон OpenTIP (`Zone`):
 
@@ -34,6 +35,7 @@ Risk Score — **учебный приоритет расследования**,
 - `N` — число уникальных локальных подозрительных наблюдений: `alert_count + anomaly_count` (дедуплицированные DNS-аномалии). Пакеты, flows и штатные соединения в `N` не входят.
 - **U** при дефолтной политике (`allow_full_urls=false`) **не applicable** для scoring: даёт 0 и не входит в знаменатель `complete`.
 - **H** applicable только для IOC типа MD5/SHA1/SHA256 при `allow_file_hashes=true` (или в DEMO). Поиск IP/host через `/search/terms` даёт контекст, но не балл H.
+- **C** (Vulners) applicable только для IOC типа `CVE`. CVE извлекаются из `alert.metadata.cve`, `alert.references` и текста сигнатуры Suricata либо задаются вручную (`--ioc CVE-2026-3909`). При отсутствии CVSS (`0.0` / не оценено) `C = 0`, вердикт `unknown`.
 - При дефолтной политике для IP/домена максимум `multi_v1` = `L + V + K` = **75**.
 - **OTX и ThreatFox** добавляют sightings, внешние даты, confidence и ссылки, но **не увеличивают score v1**.
 - Устаревший кэш (`cache_state=stale`) и косвенные совпадения VT/OpenTIP дают 0 баллов. Балл **не перенормируется** при недоступности API.

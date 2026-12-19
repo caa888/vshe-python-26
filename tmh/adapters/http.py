@@ -18,6 +18,7 @@ ALLOWED_API_HOSTS = frozenset(
         "hybrid-analysis.com",
         "otx.alienvault.com",
         "threatfox-api.abuse.ch",
+        "vulners.com",
         "api.telegram.org",
     }
 )

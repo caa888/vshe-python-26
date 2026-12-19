@@ -312,6 +312,7 @@ class Reporter:
 
         def write_main_html(_: Path) -> str:
             prelim = [a for a in artifacts if a["path"] != "report.html"]
+            generated_paths = {a["path"] for a in prelim if a["status"] == "generated"}
             return render_report_html(
                 report=report,
                 findings=findings,
@@ -320,6 +321,7 @@ class Reporter:
                 geo_markers=case.geo_markers,
                 geo_arcs=case.geo_arcs,
                 artifacts=prelim,
+                generated_paths=generated_paths,
                 charts_dir=charts_dir,
                 input_checksums=case.input_checksums,
                 source_stats=case.source_stats,

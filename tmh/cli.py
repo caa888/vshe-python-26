@@ -21,6 +21,7 @@ from tmh.adapters.providers.otx import OtxProvider
 from tmh.adapters.providers.threatfox import ThreatFoxProvider
 from tmh.adapters.providers.urlscan import UrlscanProvider
 from tmh.adapters.providers.virustotal import VirusTotalProvider
+from tmh.adapters.providers.vulners import VulnersProvider
 from tmh.adapters.sources.manual import parse_manual_iocs, read_ioc_file
 from tmh.adapters.telegram import TelegramNotifier
 from tmh.application.pipeline import CaseResult, run_pipeline
@@ -387,7 +388,7 @@ def _run_analysis_in_workdir(
         Path(args.env_file) if args.env_file else (default_env if default_env.is_file() else None)
     )
     secrets = Secrets.from_env(env_path)
-    for key in ("TELEGRAM_BOT_TOKEN", "THREATFOX_AUTH_KEY"):
+    for key in ("TELEGRAM_BOT_TOKEN", "THREATFOX_AUTH_KEY", "VULNERS_API_KEY"):
         if secrets.has(key):
             redactor.add_secret(secrets.get(key))
 
@@ -670,6 +671,7 @@ def _build_providers(
         "hybrid_analysis": (HybridAnalysisProvider, "HYBRID_API_KEY"),
         "otx": (OtxProvider, "OTX_API_KEY"),
         "threatfox": (ThreatFoxProvider, "THREATFOX_AUTH_KEY"),
+        "vulners": (VulnersProvider, "VULNERS_API_KEY"),
     }
     if mode == Mode.DEMO:
         from tmh.domain.models import IOCType
@@ -679,11 +681,13 @@ def _build_providers(
             FixtureProvider(
                 name,
                 scoring=name in SCORING_PROVIDERS,
-                enabled=use_all or name == "virustotal",
+                enabled=use_all or name in {"virustotal", "vulners"},
                 supported_types=(
                     frozenset({IOCType.IP, IOCType.DOMAIN, IOCType.URL})
                     if name == "urlscan"
-                    else frozenset(IOCType)
+                    else frozenset({IOCType.CVE})
+                    if name == "vulners"
+                    else frozenset(IOCType) - {IOCType.CVE}
                 ),
             )
             for name in selected

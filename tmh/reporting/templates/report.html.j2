@@ -21,30 +21,75 @@
   </div>
 </header>
 <nav class="tabs" role="tablist" aria-label="Разделы отчёта">
-  {% set tabs = [
-    ("tab-overview", "Overview"),
-    ("tab-iocs", "IOC Explorer"),
+  {% set core_tabs = [
+    ("tab-overview", "Обзор"),
+    ("tab-iocs", "IOC и уязвимости"),
     ("tab-intel", "Threat Intelligence"),
-    ("tab-providers", "Providers & Suricata"),
-    ("tab-rel", "Relationships"),
-    ("tab-topology", "Network Topology"),
-    ("tab-threatmap", "Threat Map"),
-    ("tab-geo", "Global IOC Map"),
-    ("tab-timeline", "Timeline & Replay"),
-    ("tab-hunting", "Threat Hunting"),
-    ("tab-response", "Response"),
-    ("tab-sources", "Data Sources & Coverage"),
-    ("tab-evidence", "Evidence & Limitations"),
-    ("tab-export", "Export")
+    ("tab-providers", "Провайдеры и Suricata"),
+    ("tab-response", "Реагирование"),
+    ("tab-sources", "Источники и покрытие"),
+    ("tab-export", "Экспорт")
   ] %}
-  {% for tid, label in tabs %}
+  {% set more_tabs = [
+    ("tab-rel", "Связи IOC"),
+    ("tab-topology", "Топология сети"),
+    ("tab-threatmap", "Карта угроз"),
+    ("tab-geo", "Геокарта IOC"),
+    ("tab-timeline", "Хронология"),
+    ("tab-hunting", "Threat Hunting"),
+    ("tab-evidence", "Доказательства и ограничения")
+  ] %}
+  {% for tid, label in core_tabs %}
     <button type="button" role="tab" id="btn-{{ tid }}" data-target="{{ tid }}" aria-controls="{{ tid }}" aria-selected="{{ 'true' if loop.first else 'false' }}">{{ label }}</button>
   {% endfor %}
+  <details class="tabs-more">
+    <summary>Дополнительно</summary>
+    <div class="tabs-more-menu">
+      {% for tid, label in more_tabs %}
+        <button type="button" role="tab" id="btn-{{ tid }}" data-target="{{ tid }}" aria-controls="{{ tid }}" aria-selected="false">{{ label }}</button>
+      {% endfor %}
+    </div>
+  </details>
 </nav>
 <main>
   <section class="panel active" id="tab-overview" role="tabpanel" aria-labelledby="btn-tab-overview">
     <h2>Обзор кейса</h2>
     <div class="notice">Risk Score — учебный приоритет расследования, а не CVSS и не доказательство компрометации. Реагирование выполняется только в режиме имитации.</div>
+    {% set ns = namespace(blocks=0, notifications=0, warnings=0, high_crit=0) %}
+    {% for f in findings %}
+      {% if f.risk and f.risk.level in ('critical', 'high') %}{% set ns.high_crit = ns.high_crit + 1 %}{% endif %}
+      {% for a in f.actions %}
+        {% if a.type in ('simulate_block', 'simulate_quarantine') and a.status == 'simulated' %}{% set ns.blocks = ns.blocks + 1 %}{% endif %}
+        {% if a.type == 'notify' and a.status in ('planned', 'executed', 'simulated') %}{% set ns.notifications = ns.notifications + 1 %}{% endif %}
+        {% if a.type == 'console_warning' %}{% set ns.warnings = ns.warnings + 1 %}{% endif %}
+      {% endfor %}
+    {% endfor %}
+    <div class="tz-summary">
+      <div class="card">
+        <h3>1. Сбор данных</h3>
+        <p>Событий из логов: <strong>{{ source_stats | sum(attribute='events_emitted') }}</strong> (источников: {{ source_stats | length }}).<br>
+        Проверка репутации: VirusTotal, уязвимости CVE: Vulners.</p>
+      </div>
+      <div class="card">
+        <h3>2. Анализ угроз</h3>
+        <p>Всего находок: <strong>{{ report.summary.total_iocs }}</strong>, из них высокий/критический риск: <strong>{{ ns.high_crit }}</strong>.<br>
+        Suricata alerts: {{ report.summary.total_alerts }}, DNS-аномалий: {{ report.summary.total_anomalies }}.</p>
+      </div>
+      <div class="card">
+        <h3>3. Реагирование</h3>
+        <p>Имитаций блокировки/карантина: <strong>{{ ns.blocks }}</strong>.<br>
+        Предупреждений в консоли: {{ ns.warnings }}, уведомлений Telegram: {{ ns.notifications }}.</p>
+      </div>
+      <div class="card">
+        <h3>4. Отчёт и графики</h3>
+        <p>
+          {% if 'report.json' in generated_paths %}<a href="report.json">report.json</a>{% endif %}
+          {% if 'report.csv' in generated_paths %} · <a href="report.csv">report.csv</a>{% endif %}<br>
+          {% if 'charts/top_indicators.png' in generated_paths %}<a href="charts/top_indicators.png">Топ-5 IOC (.png)</a>{% endif %}
+          {% if 'charts/risk_levels.png' in generated_paths %} · <a href="charts/risk_levels.png">Уровни риска (.png)</a>{% endif %}
+        </p>
+      </div>
+    </div>
     <div class="grid">
       <div class="card"><div class="muted">Всего IOC</div><div class="kpi">{{ report.summary.total_iocs }}</div></div>
       <div class="card"><div class="muted">Узлов сети</div><div class="kpi">{{ graph.hosts|length }}</div></div>
@@ -83,7 +128,7 @@
   <section class="panel" id="tab-iocs" role="tabpanel" aria-labelledby="btn-tab-iocs">
     <h2>IOC Explorer</h2>
     <div class="controls">
-      <input type="search" id="ioc-search" placeholder="Поиск по IP, домену, URL, хешу" aria-label="Поиск IOC">
+      <input type="search" id="ioc-search" placeholder="Поиск по IP, домену, URL, хешу или CVE" aria-label="Поиск IOC">
       <select id="ioc-level-filter" aria-label="Фильтр по уровню риска">
         <option value="">Все уровни</option>
         <option value="critical">critical</option>
@@ -191,7 +236,7 @@
         <h3>Результаты провайдеров</h3>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>IOC</th><th>Провайдер</th><th>Статус</th><th>Вердикт</th><th>Прямота</th><th>Кэш</th><th>Ошибка</th></tr></thead>
+            <thead><tr><th>IOC</th><th>Провайдер</th><th>Статус</th><th>Вердикт</th><th>Прямота</th><th>Кэш</th><th>CVSS (Vulners)</th><th>Ошибка</th></tr></thead>
             <tbody>
             {% for f in findings %}
               {% for p in f.provider_results %}
@@ -202,18 +247,19 @@
                   <td>{{ p.verdict }}</td>
                   <td>{{ p.directness }}</td>
                   <td>{{ p.cache_state }}</td>
+                  <td>{% if p.provider == 'vulners' and p.details.cvss_score is defined %}{{ p.details.cvss_score }} ({{ p.details.cvss_severity }}){% if p.details.cisa_kev %}, CISA KEV{% endif %}{% else %}—{% endif %}</td>
                   <td><code>{{ p.error_code or '—' }}</code></td>
                 </tr>
               {% else %}
-                <tr><td colspan="7" class="muted">Для <code>{{ f.ioc.id | defang }}</code> результатов провайдеров нет</td></tr>
+                <tr><td colspan="8" class="muted">Для <code>{{ f.ioc.id | defang }}</code> результатов провайдеров нет</td></tr>
               {% endfor %}
             {% else %}
-              <tr><td colspan="7" class="muted">IOC не найдены</td></tr>
+              <tr><td colspan="8" class="muted">IOC не найдены</td></tr>
             {% endfor %}
             </tbody>
           </table>
         </div>
-        <p class="muted">Suricata — локальный детектор, а не внешний TI: его результат показан отдельно и не смешивается с вердиктами VirusTotal/URLScan/OpenTIP/Hybrid/OTX/ThreatFox.</p>
+        <p class="muted">Suricata — локальный детектор, а не внешний TI: его результат показан отдельно и не смешивается с вердиктами VirusTotal/URLScan/OpenTIP/Hybrid/OTX/ThreatFox/Vulners.</p>
       </div>
       <div class="card">
         {% set rp = report.enrichment.related_pass if report.enrichment is defined and report.enrichment.related_pass is defined else none %}
@@ -247,7 +293,11 @@
 
   <section class="panel" id="tab-rel" role="tabpanel" aria-labelledby="btn-tab-rel">
     <h2>Связи IOC</h2>
-    <p><a class="action" href="intelligence/ioc_graph.html">Открыть интерактивный граф связей</a> · <a href="intelligence/ioc_graph.png">PNG</a></p>
+    <p>
+      {% if 'intelligence/ioc_graph.html' in generated_paths %}<a class="action" href="intelligence/ioc_graph.html">Открыть интерактивный граф связей</a>{% endif %}
+      {% if 'intelligence/ioc_graph.png' in generated_paths %} · <a href="intelligence/ioc_graph.png">PNG</a>{% endif %}
+      {% if 'intelligence/ioc_graph.html' not in generated_paths %}<span class="muted">Граф связей не генерировался в базовом режиме. Запустите с --full.</span>{% endif %}
+    </p>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Откуда</th><th>Куда</th><th>Тип связи</th><th>Источник</th><th>Прямота</th></tr></thead>
@@ -304,7 +354,12 @@
 
   <section class="panel" id="tab-geo" role="tabpanel" aria-labelledby="btn-tab-geo">
     <h2>Global IOC Map</h2>
-    <p><a class="action tmh-time-link" data-base="geo/global_map.html" href="geo/global_map.html">Открыть карту с фильтрами</a> · <a href="geo/globe.html">3D-глобус (с 2D fallback)</a> · <a href="geo/global_map.png">PNG</a></p>
+    <p>
+      {% if 'geo/global_map.html' in generated_paths %}<a class="action tmh-time-link" data-base="geo/global_map.html" href="geo/global_map.html">Открыть карту с фильтрами</a>{% endif %}
+      {% if 'geo/globe.html' in generated_paths %} · <a href="geo/globe.html">3D-глобус (с 2D fallback)</a>{% endif %}
+      {% if 'geo/global_map.png' in generated_paths %} · <a href="geo/global_map.png">PNG</a>{% endif %}
+      {% if 'geo/global_map.html' not in generated_paths %}<span class="muted">Интерактивная карта не генерировалась. Запустите с --geo или --full.</span>{% endif %}
+    </p>
     {{ geo_svg | safe }}
     {% if not geo_markers %}
       <div class="notice">Нет IOC с координатами. Укажите локальную GeoLite2-базу (.mmdb) или город локальной зоны в профиле; случайные координаты не назначаются.</div>
@@ -326,6 +381,12 @@
   <section class="panel" id="tab-timeline" role="tabpanel" aria-labelledby="btn-tab-timeline">
     <h2>Timeline &amp; Replay</h2>
     <p class="muted">Окно захвата: {{ timeline.capture_start }} — {{ timeline.capture_end }} ({{ timeline.timezone }}). Дата TI enrichment — время анализа, не момент атаки.</p>
+    {% if 'timeline/timeline.html' in generated_paths or 'timeline/timelapse.gif' in generated_paths %}
+    <p>
+      {% if 'timeline/timeline.html' in generated_paths %}<a class="action" href="timeline/timeline.html">Открыть отдельную страницу хронологии</a>{% endif %}
+      {% if 'timeline/timelapse.gif' in generated_paths %} · <a href="timeline/timelapse.gif">GIF-анимация</a>{% endif %}
+    </p>
+    {% endif %}
     <div class="replay-bar">
       <button class="action" id="replay-start" type="button" title="В начало">⏮</button>
       <button class="action" id="replay-prev" type="button" title="Шаг назад">◀</button>

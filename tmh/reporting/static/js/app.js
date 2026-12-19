@@ -40,17 +40,31 @@
   function initTabs() {
     var tabs = Array.prototype.slice.call(document.querySelectorAll("nav.tabs button"));
     var panels = Array.prototype.slice.call(document.querySelectorAll("section.panel"));
+    var more = document.querySelector(".tabs-more");
+    var moreSummary = more ? more.querySelector("summary") : null;
     if (!tabs.length) return;
     function activate(id, focus) {
+      var inMore = false;
       tabs.forEach(function (t) {
         var on = t.getAttribute("data-target") === id;
         t.setAttribute("aria-selected", on ? "true" : "false");
         t.tabIndex = on ? 0 : -1;
+        if (on && more && more.contains(t)) inMore = true;
         if (on && focus) t.focus();
       });
+      if (moreSummary) moreSummary.classList.toggle("more-active", inMore);
+      if (more && !inMore) more.open = false;
       panels.forEach(function (p) {
         p.classList.toggle("active", p.id === id);
       });
+    }
+    if (moreSummary) {
+      moreSummary.addEventListener("click", function () {
+        if (inMoreTabSelected()) activate(moreSummary.getAttribute("data-default") || "tab-rel", false);
+      });
+      function inMoreTabSelected() {
+        return !more.querySelector('button[aria-selected="true"]');
+      }
     }
     tabs.forEach(function (t, idx) {
       t.addEventListener("click", function () { activate(t.getAttribute("data-target"), false); });

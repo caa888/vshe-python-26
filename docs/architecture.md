@@ -48,7 +48,7 @@ flowchart LR
   Pipeline --> Report[Reporter / report.json + HTML]
   Report --> Job
   Job -->|/api/jobs| Browser
-  Browser -->|matrix stops on completed/failed| Result[report.html]
+  Browser -->|progress overlay closes on completed/failed| Result[report.html]
 ```
 
 ## 3. Принятые проектные решения (ADR)

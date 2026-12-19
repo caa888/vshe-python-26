@@ -6,32 +6,32 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
   <title>TMH — Threat Monitor &amp; Hunter</title>
   <style>
     :root {
-      --bg: #07090c;
-      --panel: #12181f;
-      --panel-alt: #0d1117;
-      --text: #d7e0ea;
-      --muted: #7d8b99;
-      --border: #1e2833;
-      --accent: #3ee0b0;
-      --accent-ink: #04110c;
-      --ok: #3ee0b0;
+      --bg: #0b0f14;
+      --panel: #131a23;
+      --panel-alt: #0e141c;
+      --text: #dbe3ec;
+      --muted: #8492a3;
+      --border: #223041;
+      --accent: #4da3ff;
+      --accent-ink: #06121f;
+      --ok: #3dba72;
       --warn: #e3b341;
       --err: #f07178;
-      --radius: 12px;
+      --radius: 10px;
       --pad: clamp(12px, 2.2vw, 28px);
-      --max: min(100%, 88rem);
-      --shadow: 0 8px 28px rgba(0,0,0,.28);
+      --max: min(100%, 72rem);
+      --shadow: 0 4px 16px rgba(0,0,0,.22);
     }
     [data-theme="light"] {
-      --bg: #f3f5f8;
+      --bg: #f5f7fa;
       --panel: #ffffff;
       --panel-alt: #eef2f6;
       --text: #1c2430;
       --muted: #5b6875;
       --border: #d0d7de;
-      --accent: #0969da;
+      --accent: #1f6feb;
       --accent-ink: #fff;
-      --shadow: 0 8px 24px rgba(28,36,48,.08);
+      --shadow: 0 2px 8px rgba(28,36,48,.06);
     }
     * { box-sizing: border-box; }
     html { -webkit-text-size-adjust: 100%; }
@@ -40,13 +40,13 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
       min-height: 100dvh;
       background: var(--bg);
       color: var(--text);
-      font: 14px/1.45 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+      font: 14px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif;
     }
     header {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
-      align-items: flex-start;
+      align-items: center;
       gap: 12px;
       padding: 12px var(--pad);
       background: var(--panel);
@@ -55,7 +55,8 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
       top: 0;
       z-index: 8;
     }
-    header h1 { margin: 0; font-size: 13px; font-weight: 650; letter-spacing: 0.14em; text-transform: uppercase; }
+    header h1 { margin: 0; font-size: 15px; font-weight: 650; }
+    .header-sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
     .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     main {
       width: var(--max);
@@ -200,22 +201,24 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
       padding: clamp(20px, 4vw, 34px);
       box-shadow: var(--shadow);
     }
-    .overlay-card h2 { margin: 0 0 8px; font-size: clamp(1.4rem, 3vw, 2rem); }
+    .overlay-card h2 { margin: 0 0 8px; font-size: clamp(1.3rem, 3vw, 1.7rem); }
     .overlay-card p { color: var(--muted); }
-    .overlay-card ul { color: var(--text); padding-left: 20px; }
+    .overlay-card ol { color: var(--text); padding-left: 22px; }
+    .overlay-card li { margin: 4px 0; }
     .overlay-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
-    .eyebrow { color: var(--accent); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
-    .run-overlay { background: #020503; overflow: hidden; }
-    #matrix-canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.62; }
+    details.advanced { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
+    details.advanced summary { font-size: 0.88rem; color: var(--muted); }
+    details.advanced[open] summary { margin-bottom: 8px; color: var(--text); }
+    .command-hint { margin: 10px 0 0; font-size: 0.86rem; color: var(--muted); }
     .run-card {
       position: relative;
       z-index: 1;
-      width: min(100%, 38rem);
-      background: rgba(8, 14, 12, 0.92);
-      border: 1px solid rgba(62, 224, 176, 0.35);
-      border-radius: 16px;
-      padding: clamp(20px, 4vw, 30px);
-      box-shadow: 0 20px 80px rgba(0, 0, 0, 0.65);
+      width: min(100%, 34rem);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: clamp(20px, 4vw, 28px);
+      box-shadow: var(--shadow);
     }
     .run-card h2 { margin: 0 0 6px; font-size: clamp(1.3rem, 3vw, 1.9rem); }
     .run-status { color: var(--muted); min-height: 2.4em; }
@@ -265,10 +268,6 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
     tr.ioc-detail td { background: var(--panel-alt); font-size: 0.85rem; }
     .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 12px; }
     .pill { display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 0.75rem; border: 1px solid var(--border); margin: 1px 3px 1px 0; }
-    @media (prefers-reduced-motion: reduce) {
-      #matrix-canvas { opacity: 0.16; }
-      .progress span { transition: none; }
-    }
     @media (max-width: 720px) {
       table { min-width: 28rem; }
       header { padding-top: max(12px, env(safe-area-inset-top)); }
@@ -282,31 +281,30 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
 <header>
   <div>
     <h1>Threat Monitor &amp; Hunter</h1>
+    <div class="header-sub">Мониторинг угроз: Suricata, VirusTotal и Vulners</div>
   </div>
   <div class="header-actions">
-    <span class="badge">Локальный веб-режим</span>
     <span class="badge" id="busy-badge">Готов к запуску</span>
     <button type="button" class="secondary" id="theme-toggle">Светлая тема</button>
   </div>
 </header>
 <div id="onboarding" class="overlay" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
   <div class="overlay-card">
-    <div class="eyebrow">TMH · Threat Monitor &amp; Hunter</div>
     <h2 id="onboarding-title">Threat Monitor &amp; Hunter</h2>
-    <p>TMH — локальная утилита для пассивного разбора сетевых журналов и дампов: находит подозрительные IOC, обогащает их внешними источниками, считает учебный Risk Score и готовит HTML-отчёт. Сеть не сканируется; блокировка в отчёте — имитация.</p>
-    <ul>
-      <li><b>Вход:</b> EVE JSON, PCAP/PCAPNG, Zeek, инвентарь или ручной IOC.</li>
-      <li><b>Выход:</b> отчёт с корреляцией, риском, топологией и проверками Suricata.</li>
-      <li><b>DEMO:</b> синтетические данные без внешних ключей и без сети.</li>
-    </ul>
-    <p class="muted">Окно показывается один раз в этом браузере. Данные остаются на вашей машине; внешние запросы — только к выбранным TI-источникам по разрешённым IOC.</p>
+    <p>Инструмент выполняет четыре этапа задания:</p>
+    <ol>
+      <li><b>Сбор данных:</b> читает логи Suricata EVE и запрашивает VirusTotal и Vulners.</li>
+      <li><b>Анализ:</b> выделяет подозрительные IP, домены, хеши и уязвимости CVE с высоким CVSS.</li>
+      <li><b>Реагирование:</b> записывает в журнал, предупреждает, имитирует блокировку и отправляет уведомление в Telegram.</li>
+      <li><b>Отчёт:</b> сохраняет JSON/CSV, HTML-отчёт и графики PNG (топ IOC и уровни риска).</li>
+    </ol>
+    <p class="muted">Для проверки без интернета и ключей нажмите «Запустить DEMO» на главной странице или выполните <code>python main.py --demo</code> в терминале. Сеть не сканируется; блокировка — имитация.</p>
     <div class="overlay-actions">
-      <button type="button" id="btn-next">Начать, к работе</button>
+      <button type="button" id="btn-next">Начать работу</button>
     </div>
   </div>
 </div>
-<div id="run-overlay" class="overlay run-overlay" hidden>
-  <canvas id="matrix-canvas" aria-hidden="true"></canvas>
+<div id="run-overlay" class="overlay" hidden>
   <div class="run-card" role="dialog" aria-modal="true" aria-labelledby="run-title">
     <span class="run-status-dot running" id="run-dot"></span>
     <h2 id="run-title">Анализ выполняется</h2>
@@ -330,63 +328,66 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
 
   <div class="grid">
     <section class="card">
-      <h2>Демонстрация без сети</h2>
-      <p class="muted">Синтетические логи Suricata и фикстуры шести TI API. Внешние запросы и Telegram не выполняются.</p>
+      <h2>Базовый сценарий по ТЗ</h2>
+      <p class="muted">Синтетические логи Suricata и ответы VirusTotal и Vulners. Работает без интернета, ключей API и сторонних программ. В отчёте — оценка риска, реагирование и графики PNG.</p>
       <label for="demo-model">Модель риска</label>
       <select id="demo-model">
-        <option value="baseline_v1">baseline_v1 — для сдачи ДЗ (Suricata + VirusTotal)</option>
+        <option value="baseline_v1">baseline_v1 — Suricata + VirusTotal + Vulners</option>
         <option value="multi_v1">multi_v1 — все оцениваемые источники</option>
       </select>
-      <div class="checks">
-        <label><input type="checkbox" id="demo-full"> Полный отчёт (карты, GIF, draw.io)</label>
-        <label><input type="checkbox" id="demo-malware"> Добавить сгенерированный Python-образец и проверить Suricata</label>
-      </div>
       <div class="row-actions">
         <button id="btn-demo" type="button">Запустить DEMO</button>
       </div>
+      <p class="command-hint">То же самое в терминале: <code>python main.py --demo</code></p>
+      <details class="advanced">
+        <summary>Дополнительные параметры DEMO</summary>
+        <div class="checks">
+          <label><input type="checkbox" id="demo-full"> Полный отчёт (карты, GIF, draw.io)</label>
+          <label><input type="checkbox" id="demo-malware"> Проверить синтетический Python-образец в Suricata</label>
+        </div>
+      </details>
     </section>
 
     <section class="card">
-      <h2>Анализ своих файлов и IOC</h2>
+      <h2>Свои логи и индикаторы</h2>
       <label for="run-mode">Режим</label>
       <select id="run-mode">
         <option value="offline">OFFLINE — только локальный разбор, без сети</option>
-        <option value="live">LIVE — запросы к TI API только по разрешённым IOC</option>
+        <option value="live">LIVE — запросы к API по разрешённым IOC</option>
       </select>
-      <label for="file-upload">Загрузить EVE / PCAP / Zeek / список IOC</label>
+      <label for="file-upload">Загрузить EVE JSON, PCAP, Zeek или список IOC</label>
       <input type="file" id="file-upload" multiple>
       <label for="file-kind">Тип загруженных файлов</label>
       <select id="file-kind">
         <option value="auto">Определить автоматически</option>
-        <option value="eve">EVE JSON</option>
+        <option value="eve">EVE JSON (Suricata)</option>
         <option value="pcap">PCAP / PCAPNG</option>
         <option value="zeek">Zeek (набор логов)</option>
         <option value="ioc">Список IOC</option>
       </select>
-      <p class="help-text">«auto» определяет тип по расширению и содержимому. Если выбрали Zeek, все выбранные файлы будут собраны в один набор.</p>
       <label>Файлы в workspace/input (отметьте нужные)</label>
       <div class="file-list" id="input-files"><span class="muted">Загрузка списка…</span></div>
-      <label for="manual-iocs">Ручные IOC (IP, домен, URL или хеш — с новой строки)</label>
-      <textarea id="manual-iocs" placeholder="8.8.8.8&#10;example.com"></textarea>
-      <label for="allowlist">Allowlist для LIVE (не нужен, если IOC введены выше; если заполнен — сужает список)</label>
-      <textarea id="allowlist" placeholder="8.8.8.8&#10;example.com"></textarea>
-      <div class="checks">
-        <label><input type="checkbox" id="opt-full"> Полный отчёт</label>
-        <label><input type="checkbox" id="opt-deep"> Глубокий контекст (--deep)</label>
-        <label><input type="checkbox" id="opt-related-pass"> Повторный цикл по связанным IOC (--related-pass)</label>
-        <label><input type="checkbox" id="opt-urls"> Передавать полный URL</label>
-        <label><input type="checkbox" id="opt-hashes" checked> Передавать хеши файлов <span class="muted">(включено; снятие — запрет)</span></label>
-        <label><input type="checkbox" id="opt-notify"> Telegram (только LIVE)</label>
-        <label><input type="checkbox" id="opt-notify-all"> Telegram для всех уровней (--notify-all)</label>
-      </div>
+      <label for="manual-iocs">Ручные IOC и CVE (IP, домен, URL, хеш или CVE — с новой строки)</label>
+      <textarea id="manual-iocs" placeholder="8.8.8.8&#10;CVE-2026-3909"></textarea>
+      <label for="allowlist">Allowlist для LIVE (если заполнен — сужает список разрешённых IOC)</label>
+      <textarea id="allowlist" placeholder="8.8.8.8&#10;CVE-2026-3909"></textarea>
       <label for="run-model">Модель риска</label>
       <select id="run-model">
         <option value="baseline_v1">baseline_v1</option>
         <option value="multi_v1">multi_v1</option>
       </select>
-      <details>
-        <summary>Когда что выбирать</summary>
-        <p class="muted">OFFLINE — свои логи без ключей. LIVE — нужны ключи в <code>.env</code> и публичный IOC. RFC1918 и учебные диапазоны <code>203.0.113.0/24</code> наружу не уходят.</p>
+      <details class="advanced">
+        <summary>Дополнительные параметры анализа</summary>
+        <div class="checks">
+          <label><input type="checkbox" id="opt-full"> Полный отчёт</label>
+          <label><input type="checkbox" id="opt-deep"> Глубокий контекст (--deep)</label>
+          <label><input type="checkbox" id="opt-related-pass"> Повторный цикл по связанным IOC (--related-pass)</label>
+          <label><input type="checkbox" id="opt-urls"> Передавать полный URL</label>
+          <label><input type="checkbox" id="opt-hashes" checked> Передавать хеши файлов</label>
+          <label><input type="checkbox" id="opt-notify"> Telegram (только LIVE)</label>
+          <label><input type="checkbox" id="opt-notify-all"> Telegram для всех уровней (--notify-all)</label>
+        </div>
+        <p class="help-text">OFFLINE — свои логи без ключей. LIVE — нужны ключи в <code>.env</code> и публичный IOC. Приватные адреса RFC1918 наружу не уходят.</p>
       </details>
       <div class="row-actions">
         <button id="btn-validate" type="button" class="secondary">Проверить поля</button>
@@ -644,82 +645,9 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
   });
 
   var runOverlay = document.getElementById("run-overlay");
-  var matrixCanvas = document.getElementById("matrix-canvas");
-  var matrixCtx = matrixCanvas ? matrixCanvas.getContext("2d") : null;
-  var matrixRaf = 0;
-  var matrixRunning = false;
-  var matrixColumns = [];
   var jobPollTimer = 0;
   var activeJobId = null;
   var jobFailures = 0;
-  var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  function sizeMatrix() {
-    if (!matrixCanvas || !matrixCtx) return;
-    var width = matrixCanvas.clientWidth;
-    var height = matrixCanvas.clientHeight;
-    if (!width || !height) return;
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    matrixCanvas.width = Math.floor(width * dpr);
-    matrixCanvas.height = Math.floor(height * dpr);
-    matrixCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    var cols = Math.max(1, Math.floor(width / 18));
-    matrixColumns = Array.from({ length: cols }, function (_, index) {
-      return { x: index * 18 + 8, y: Math.random() * height, speed: 0.4 + Math.random() * 1.2 };
-    });
-  }
-
-  function drawMatrixFrame() {
-    if (!matrixRunning || !matrixCtx) return;
-    var width = matrixCanvas.clientWidth;
-    var height = matrixCanvas.clientHeight;
-    matrixCtx.fillStyle = "rgba(2, 5, 3, 0.1)";
-    matrixCtx.fillRect(0, 0, width, height);
-    matrixCtx.font = "16px ui-monospace, Consolas, monospace";
-    matrixColumns.forEach(function (dot) {
-      matrixCtx.fillStyle = dot.y > height - 90 ? "rgba(62, 224, 176, 0.28)" : "#3ee0b0";
-      matrixCtx.shadowColor = "#3ee0b0";
-      matrixCtx.shadowBlur = 6;
-      matrixCtx.fillText(String.fromCharCode(0x30a2 + Math.floor(Math.random() * 0x5a)), dot.x, dot.y);
-      dot.y += dot.speed;
-      if (dot.y > height) dot.y = -20 - Math.random() * 40;
-    });
-    matrixCtx.shadowBlur = 0;
-    matrixRaf = requestAnimationFrame(drawMatrixFrame);
-  }
-
-  function drawStaticMatrix() {
-    if (!matrixCtx) return;
-    var width = matrixCanvas.clientWidth;
-    var height = matrixCanvas.clientHeight;
-    matrixCtx.fillStyle = "#020503";
-    matrixCtx.fillRect(0, 0, width, height);
-    matrixCtx.font = "16px ui-monospace, Consolas, monospace";
-    matrixColumns.forEach(function (dot) {
-      matrixCtx.fillStyle = "rgba(62, 224, 176, 0.6)";
-      matrixCtx.fillText(String.fromCharCode(0x30a2 + Math.floor(Math.random() * 0x5a)), dot.x, dot.y);
-    });
-  }
-
-  function startMatrix() {
-    if (!matrixCanvas || matrixRunning) return;
-    matrixRunning = true;
-    runOverlay.hidden = false;
-    requestAnimationFrame(sizeMatrix);
-    if (reducedMotion) {
-      sizeMatrix();
-      drawStaticMatrix();
-    } else {
-      drawMatrixFrame();
-    }
-  }
-
-  function stopMatrix() {
-    matrixRunning = false;
-    if (matrixRaf) cancelAnimationFrame(matrixRaf);
-    matrixRaf = 0;
-    if (matrixCtx) matrixCtx.clearRect(0, 0, matrixCanvas.width, matrixCanvas.height);
-  }
 
   function setRunState(kind, title, status) {
     document.getElementById("run-title").textContent = title;
@@ -758,7 +686,6 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
     runOverlay.hidden = false;
     document.body.classList.add("run-open");
     setRunState("running", "Анализ выполняется", "Инициализация…");
-    startMatrix();
     pollJob(jobId);
     jobPollTimer = setInterval(function () { pollJob(jobId); }, 700);
   }
@@ -774,7 +701,6 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
       }
       jobFailures = 0;
       if (job.status === "completed" || job.status === "failed") {
-        stopMatrix();
         clearInterval(jobPollTimer);
         jobPollTimer = 0;
         activeJobId = null;
@@ -810,7 +736,6 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
     } catch (error) {
       jobFailures += 1;
       if (jobFailures >= 5) {
-        stopMatrix();
         clearInterval(jobPollTimer);
         jobPollTimer = 0;
         activeJobId = null;
@@ -1101,7 +1026,6 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
   document.getElementById("btn-show-dashboard").addEventListener("click", function () {
     document.getElementById("run-overlay").hidden = true;
     document.body.classList.remove("run-open");
-    stopMatrix();
     if (lastSummaryUrl) loadDashboard(lastSummaryUrl, true);
   });
 
@@ -1112,7 +1036,6 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
   document.getElementById("btn-close-run").addEventListener("click", function () {
     runOverlay.hidden = true;
     document.body.classList.remove("run-open");
-    stopMatrix();
     clearInterval(jobPollTimer);
     jobPollTimer = 0;
     activeJobId = null;

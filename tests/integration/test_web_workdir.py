@@ -10,7 +10,7 @@ from tmh import cli
 from tmh.web.server import TMHWebServer
 
 
-def test_web_page_has_onboarding_matrix_and_api_contract(tmp_path: Path) -> None:
+def test_web_page_has_onboarding_progress_and_api_contract(tmp_path: Path) -> None:
     token = "test-page-token-1234567890"
     server = TMHWebServer(("127.0.0.1", 0), token=token, workdir=tmp_path)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -28,11 +28,15 @@ def test_web_page_has_onboarding_matrix_and_api_contract(tmp_path: Path) -> None
             'id="btn-next"',
             "Threat Monitor &amp; Hunter",
             'id="run-overlay"',
-            'id="matrix-canvas"',
+            'id="run-progress"',
             "Анализ выполняется",
-            "Начать, к работе",
+            "Начать работу",
+            "Запустить DEMO",
+            "python main.py --demo",
+            "Vulners",
         ):
             assert marker in body, marker
+        assert "matrix-canvas" not in body
     finally:
         server.shutdown()
         server.server_close()

@@ -183,6 +183,22 @@ def detect(
                     internal_ip,
                     direction,
                 )
+            for cve_id in event.fields.get("cves", ()):
+                if not isinstance(cve_id, str):
+                    continue
+                cve_ioc = IOC(
+                    id=make_ioc_id(IOCType.CVE, cve_id),
+                    type=IOCType.CVE,
+                    value=cve_id,
+                    origin=IOCOrigin.OBSERVED,
+                )
+                add_candidate(
+                    cve_ioc,
+                    event.id,
+                    f"Suricata alert CVE: {event.signature or cve_id}",
+                    internal_ip,
+                    direction,
+                )
             if event.flow_id:
                 alert_flows.add(event.flow_id)
             if event.community_id:

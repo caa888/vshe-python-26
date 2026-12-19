@@ -20,7 +20,9 @@ class OtxProvider(BaseProvider):
     api_key_env = "OTX_API_KEY"
     base_url = "https://otx.alienvault.com/api/v1/indicators"
     capabilities = ProviderCapabilities(
-        supported_types=frozenset(IOCType),
+        supported_types=frozenset(
+            {IOCType.IP, IOCType.DOMAIN, IOCType.URL, IOCType.MD5, IOCType.SHA1, IOCType.SHA256}
+        ),
         min_interval_seconds=1.0,
         supports_deep=False,
         notes="Публикация в Pulse — контекст угрозы, а не доказательство компрометации",

@@ -20,7 +20,9 @@ class ThreatFoxProvider(BaseProvider):
     api_key_env = "THREATFOX_AUTH_KEY"
     base_url = "https://threatfox-api.abuse.ch/api/v1/"
     capabilities = ProviderCapabilities(
-        supported_types=frozenset(IOCType),
+        supported_types=frozenset(
+            {IOCType.IP, IOCType.DOMAIN, IOCType.URL, IOCType.MD5, IOCType.SHA1, IOCType.SHA256}
+        ),
         min_interval_seconds=1.0,
         supports_deep=False,
         notes="IP может храниться как ip:port; submit не вызывается",

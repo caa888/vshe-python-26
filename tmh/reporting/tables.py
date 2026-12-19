@@ -25,6 +25,10 @@ CSV_COLUMNS = [
     "severity",
     "vt_malicious",
     "vt_suspicious",
+    "vulners_cvss",
+    "vulners_severity",
+    "vulners_epss",
+    "vulners_cisa_kev",
     *[f"{p}_status" for p in ALL_PROVIDERS],
     *[f"{p}_verdict" for p in ALL_PROVIDERS],
     "risk_score",
@@ -86,6 +90,8 @@ def build_csv_rows(report: dict[str, Any], findings: list[Finding]) -> list[dict
         by_provider = {p.provider: p for p in finding.provider_results}
         vt = by_provider.get("virustotal")
         vt_stats = (vt.details.get("last_analysis_stats") or {}) if vt else {}
+        vulners = by_provider.get("vulners")
+        vulners_details = vulners.details if vulners else {}
         action = "; ".join(a.type.value for a in finding.actions)
         notification = "not_requested"
         for a in finding.actions:
@@ -108,6 +114,10 @@ def build_csv_rows(report: dict[str, Any], findings: list[Finding]) -> list[dict
             "severity": finding.max_severity,
             "vt_malicious": vt_stats.get("malicious") if isinstance(vt_stats, dict) else None,
             "vt_suspicious": vt_stats.get("suspicious") if isinstance(vt_stats, dict) else None,
+            "vulners_cvss": vulners_details.get("cvss_score"),
+            "vulners_severity": vulners_details.get("cvss_severity"),
+            "vulners_epss": vulners_details.get("epss_score"),
+            "vulners_cisa_kev": vulners_details.get("cisa_kev"),
             "risk_score": risk.score if risk else None,
             "risk_level": risk.level.value if risk else None,
             "assessment_state": risk.assessment_state.value if risk else None,

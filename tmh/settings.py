@@ -31,6 +31,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "hybrid_analysis": True,
         "otx": True,
         "threatfox": True,
+        "vulners": True,
     },
     "http": {
         "connect_timeout_seconds": 5,
@@ -108,6 +109,7 @@ class Secrets:
             "HYBRID_API_KEY",
             "OTX_API_KEY",
             "THREATFOX_AUTH_KEY",
+            "VULNERS_API_KEY",
             "TELEGRAM_BOT_TOKEN",
             "TELEGRAM_CHAT_ID",
         )

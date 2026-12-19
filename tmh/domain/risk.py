@@ -43,7 +43,7 @@ class RiskThresholds:
         return RiskLevel.LOW
 
 
-SCORING_PROVIDERS = ("virustotal", "opentip", "urlscan", "hybrid_analysis")
+SCORING_PROVIDERS = ("virustotal", "opentip", "urlscan", "hybrid_analysis", "vulners")
 CONTEXT_PROVIDERS = ("otx", "threatfox")
 ALL_PROVIDERS = SCORING_PROVIDERS + CONTEXT_PROVIDERS
 
@@ -87,11 +87,35 @@ def _provider_contribution(result: ProviderResult | None) -> tuple[int, str]:
     return -1, ""
 
 
+def _vulners_contribution(
+    result: ProviderResult | None, *, multiplier: int, cap: int
+) -> tuple[int, str]:
+    if result is None:
+        return 0, "Vulners не опрошен"
+    base, reason = _provider_contribution(result)
+    if base != -1:
+        return 0, reason
+    if result.directness.value != "direct":
+        return 0, "косвенный результат Vulners не учитывается в score"
+    raw_score = result.details.get("cvss_score")
+    if isinstance(raw_score, bool) or not isinstance(raw_score, (int, float)) or raw_score <= 0:
+        return 0, "CVSS отсутствует или равен 0 (уязвимость без оценки)"
+    cvss = min(10.0, float(raw_score))
+    pts = min(round(cvss * multiplier), cap)
+    severity = result.details.get("cvss_severity", "")
+    return (
+        pts,
+        f"Vulners {result.details.get('record_kind', 'nvd')}: CVSS {cvss:g} ({severity}) -> "
+        f"min({multiplier}*CVSS,{cap})={pts}",
+    )
+
+
 def score_baseline(
     *,
     n: int,
     severity: int | None,
     vt_result: ProviderResult | None,
+    vulners_result: ProviderResult | None = None,
 ) -> tuple[int, list[Contribution]]:
     s0 = _severity_points(severity, {1: 20, 2: 10, 3: 5})
     local_pts = min(4 * max(0, n), 40) + s0
@@ -122,7 +146,11 @@ def score_baseline(
     contributions.append(
         Contribution(source="virustotal", points=vt_pts, max_points=40, reason=vt_reason)
     )
-    return max(0, min(100, local_pts + vt_pts)), contributions
+    vul_pts, vul_reason = _vulners_contribution(vulners_result, multiplier=5, cap=50)
+    contributions.append(
+        Contribution(source="vulners", points=vul_pts, max_points=50, reason=vul_reason)
+    )
+    return max(0, min(100, local_pts + vt_pts + vul_pts)), contributions
 
 
 def score_multi(
@@ -235,6 +263,13 @@ def score_multi(
         Contribution(source="hybrid_analysis", points=h_pts, max_points=15, reason=h_reason)
     )
 
+    vul_pts, vul_reason = _vulners_contribution(
+        results_by_provider.get("vulners"), multiplier=4, cap=40
+    )
+    contributions.append(
+        Contribution(source="vulners", points=vul_pts, max_points=40, reason=vul_reason)
+    )
+
     for ctx_name in CONTEXT_PROVIDERS:
         ctx = results_by_provider.get(ctx_name)
         if ctx is not None:
@@ -247,7 +282,7 @@ def score_multi(
                 )
             )
 
-    total = local_pts + v_pts + k_pts + u_pts + h_pts
+    total = local_pts + v_pts + k_pts + u_pts + h_pts + vul_pts
     return max(0, min(100, total)), contributions
 
 
@@ -291,13 +326,15 @@ def assess_finding(
 
     applicable: tuple[str, ...]
     if model == RISK_MODEL_BASELINE:
-        applicable = ("virustotal",) if "virustotal" in enabled_scoring_providers else ()
+        applicable = tuple(p for p in ("virustotal", "vulners") if p in enabled_scoring_providers)
     elif model == RISK_MODEL_MULTI:
         applicable = tuple(p for p in enabled_scoring_providers if p in SCORING_PROVIDERS)
     else:
         raise ValueError(f"Неизвестная модель риска: {model}")
 
     def is_applicable(provider: str) -> bool:
+        if provider == "vulners" and ioc_type != IOCType.CVE:
+            return False
         res = results_by_provider.get(provider)
         if res is not None and res.status == ProviderStatus.UNSUPPORTED:
             return False
@@ -329,7 +366,10 @@ def assess_finding(
 
     if model == RISK_MODEL_BASELINE:
         score, contributions = score_baseline(
-            n=n, severity=finding.max_severity, vt_result=results_by_provider.get("virustotal")
+            n=n,
+            severity=finding.max_severity,
+            vt_result=results_by_provider.get("virustotal"),
+            vulners_result=results_by_provider.get("vulners"),
         )
     else:
         score, contributions = score_multi(

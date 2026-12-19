@@ -2,15 +2,44 @@
 
 **Версия:** 1.1.0 · **Лицензия:** MIT · **Python:** 3.12+ · **ТЗ:** `TMH_TZ_v1.1.md`
 
-TMH — локальный инструмент для специалистов Blue Team / SOC. Он выполняет пассивный разбор журналов Suricata EVE, сетевых дампов PCAP/PCAPNG (через TShark) и логов Zeek, выявляет подозрительные индикаторы компрометации (IOC), обогащает их сведениями из внешних Threat Intelligence API, рассчитывает приоритет расследования и формирует отчёт. Сеть не сканируется, живой трафик не захватывается, а блокировка в отчёте является имитацией.
+TMH — локальный инструмент для специалистов Blue Team / SOC. Он выполняет пассивный разбор журналов Suricata EVE, сетевых дампов PCAP/PCAPNG (через TShark) и логов Zeek, выявляет подозрительные индикаторы компрометации (IOC) и уязвимости (CVE), обогащает их сведениями из внешних Threat Intelligence API (включая Vulners), рассчитывает приоритет расследования и формирует отчёт. Сеть не сканируется, живой трафик не захватывается, а блокировка в отчёте является имитацией.
 
 Основные интерфейсы — CLI, интерактивный HTML-отчёт (открывается из файла без сервера), опциональный локальный веб-интерфейс и консольный клиент.
 
 > **Границы применения:** TMH не выполняет активное сканирование, не изменяет Firewall/ACL/EDR, не запускает удалённые команды, не скачивает вредоносные образцы и не посещает исследуемые URL.
 > Risk Score — учебный приоритет расследования, **не CVSS** и не доказательство компрометации.
 
+## Быстрая проверка по ТЗ (одна команда)
+
+Базовый сценарий задания запускается одной командой и **не требует интернета, ключей API, Docker или tshark**:
+
+```bash
+pip install -r requirements.txt
+python main.py --demo
+```
+
+Команда читает синтетические логи Suricata EVE, проверяет IOC через фикстуры VirusTotal и CVE через Vulners, рассчитывает Risk Score, имитирует реагирование и сохраняет готовый результат в `workspace/reports/<case>/<run>/`:
+
+- `report.json` и `report.csv` — отчёт с оценкой и уровнем риска каждой угрозы;
+- `charts/top_indicators.png` — график топ-5 подозрительных IOC;
+- `charts/risk_levels.png` — график распределения угроз по уровням риска (блок А);
+- `report.html` — автономный отчёт, который открывается в браузере прямо из файла.
+
+Веб-интерфейс (`./run.py`), Docker, PCAP/Zeek, GeoIP и 3D-карты — **опциональные расширения**, для выполнения базового ТЗ и повышенной сложности они не нужны.
+
+### Источники данных и соответствие ТЗ
+
+ТЗ требует минимум **2 источника из 3** — в проекте поддерживаются **все три**:
+
+1. **Логи Suricata EVE** (`examples/eve.json`, флаг `--logs`) — сетевые алерты, частые DNS-запросы и CVE из метаданных правил.
+2. **API VirusTotal** (`VT_API_KEY`) — проверка репутации IP, доменов, URL и хешей файлов.
+3. **API Vulners** (`VULNERS_API_KEY`) — поиск уязвимостей CVE и оценка опасности по CVSS-баллу (NVD/CNA), EPSS и CISA KEV.
+
+**Почему добавлены другие TI-провайдеры (OpenTIP, Hybrid Analysis, urlscan.io, OTX, ThreatFox):** для базовой оценки они не обязательны и отключаются флагом `--providers virustotal,vulners`. Они используются в задании повышенной сложности (блок А) для перекрёстной корреляции нескольких независимых источников в модели `multi_v1`: один сервис может не знать IOC или ошибаться, а совпадение вердиктов повышает точность приоритета расследования. Все дополнительные адаптеры работают через бесплатные/публичные API и изолированы от доменной логики.
+
 ## Содержание
 
+- [Быстрая проверка по ТЗ (одна команда)](#быстрая-проверка-по-тз-одна-команда)
 - [Языки и инструменты](#языки-и-инструменты)
 - [Структура репозитория](#структура-репозитория)
 - [Быстрый старт](#быстрый-старт)
@@ -64,7 +93,7 @@ TMH — локальный инструмент для специалистов 
 │   │   └── models.py       # сущности и сериализация
 │   ├── adapters/           # источники и внешние API
 │   │   ├── sources/        # eve, pcap (TShark), zeek, manual, inventory
-│   │   └── providers/      # virustotal, urlscan, otx, opentip, hybrid, threatfox
+│   │   └── providers/      # virustotal, urlscan, otx, opentip, hybrid, threatfox, vulners
 │   ├── application/        # оркестрация пайплайна и порты
 │   ├── reporting/          # отчёты, графики, экспорт, шаблоны и статика
 │   ├── network/            # топология, связи, хронология
@@ -118,6 +147,18 @@ python -c 'import sys, tmh; print(sys.executable); print(tmh.__file__)'
 Отчёт сохраняется в `workspace/reports/<case>/<run>/report.html` — откройте этот файл в браузере.
 
 Для разбора PCAP на хосте требуется установленный `tshark`. В Docker-образе он уже есть.
+
+> **Примечание: установка зависимостей через SOCKS-прокси (`socks5://` / `socks5h://`)**
+>
+> Если в окружении заданы `http_proxy`/`https_proxy`/`ALL_PROXY` со схемой `socks5h://`, возможны три ситуации:
+> 1. **`OSError: Missing dependencies for SOCKS support` в новом `.venv`.** `pip` не может скачать пакеты через SOCKS без `PySocks`, которого ещё нет в чистом окружении. Поставьте `PySocks` напрямую (в обход прокси) один раз, затем продолжите обычную установку:
+>    ```bash
+>    env -u http_proxy -u https_proxy -u ALL_PROXY pip install PySocks==1.7.1
+>    pip install -r requirements-dev.txt
+>    ```
+>    Если прокси для PyPI не нужен, можно сразу выполнить `env -u http_proxy -u https_proxy -u ALL_PROXY pip install -r requirements-dev.txt`.
+> 2. **`TypeError: PoolKey.__new__() got an unexpected keyword argument 'key_proxy_ssl_context'` в `pip 26.3.1`.** Конфликт включённого по умолчанию бэкенда `truststore` с SOCKS-прокси. Отключите его на время установки: `export PIP_USE_DEPRECATED=legacy-certs` (или добавляйте флаг `--use-deprecated=legacy-certs` к команде `pip install`), либо закрепите версию `pip==26.2.2`.
+> 3. **`WARNING: Ignoring incompletely removed distribution ~umpy-...dist-info`.** Остатки прерванной установки в уже существующем `.venv` (`python -m venv .venv` поверх старой папки её не очищает). Для чистого окружения пересоздайте его: `rm -rf .venv && python -m venv .venv`.
 
 ### Docker
 
@@ -176,7 +217,7 @@ docker compose run --rm threat-monitor-malware
 
 ### Индикатор выполнения задачи
 
-![Матричная анимация и завершение задачи](docs/screenshots/web-matrix.png)
+Во время анализа отображается спокойный индикатор прогресса с текущим этапом (без декоративных анимаций); по завершении открывается доступ к `report.html` и дашборду.
 
 ### Раздел отчёта Overview
 
@@ -221,7 +262,7 @@ docker compose run --rm threat-monitor-malware
 
 | Режим | Сеть | Что делает |
 |---|---|---|
-| `--demo` | выключена | синтетические логи и фикстуры всех 6 API, Telegram только имитируется |
+| `--demo` | выключена | синтетические логи и фикстуры всех 7 API, Telegram только имитируется |
 | `--offline` | выключена | разбор своих EVE/PCAP/Zeek/IOC без обращения к внешним API |
 | `--live` | только разрешённые HTTPS-хосты | реальные запросы к TI API по allowlist или явно заданным IOC |
 
@@ -240,6 +281,9 @@ python main.py --live --pcap workspace/input/capture.pcapng \
 
 # Ручной IOC: lookup только этого канонического значения
 python main.py --live --ioc 8.8.8.8 --deep
+
+# Проверка уязвимости CVE через Vulners (CVSS, EPSS, CISA KEV, AI-скор)
+python main.py --live --ioc CVE-2026-3909 --providers vulners
 
 # OFFLINE: EVE + Zeek + инвентаризация
 python main.py --offline --logs workspace/input/eve.json \
@@ -262,7 +306,7 @@ python main.py --offline --logs workspace/input/eve.json \
 Приоритет настроек: встроенные безопасные значения < `config.json` < переменные `TMH_*` < CLI.
 
 - `config.json` — окна анализа, пороги риска, модель, лимиты HTTP, TTL кэша и политика передачи. Если `--config` не указан и файла `config.json` в рабочем каталоге нет, применяются встроенные значения по умолчанию.
-- `.env` — секреты (создаётся из `.env.example`, исключён из Git): `VT_API_KEY`, `URLSCAN_API_KEY`, `OPENTIP_API_KEY`, `HYBRID_API_KEY`, `OTX_API_KEY`, `THREATFOX_AUTH_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`.
+- `.env` — секреты (создаётся из `.env.example`, исключён из Git): `VT_API_KEY`, `URLSCAN_API_KEY`, `OPENTIP_API_KEY`, `HYBRID_API_KEY`, `OTX_API_KEY`, `THREATFOX_AUTH_KEY`, `VULNERS_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`.
 - Значения секретов не печатаются в консоль и `monitoring.log` даже при уровне `DEBUG`.
 
 ### Правила разрешения в LIVE (`--live`)
@@ -305,16 +349,20 @@ Risk Score — приоритет для аналитика, а не вероя�
 | OpenTIP (Kaspersky) | зона `Zone` для того же типа объекта | `K` |
 | urlscan.io | максимум по релевантным архивным сканам (только при разрешённом lookup URL) | `U` |
 | Hybrid Analysis | максимум по отчётам (только для хешей при разрешённом lookup) | `H` |
+| Vulners | официальный CVSS NVD (или CNA из `/search/id`) для IOC типа `CVE`; EPSS, CISA KEV и AI-скор — в отчёте | `C` |
 | OTX / ThreatFox | контекст, sightings, даты, confidence — без баллов в v1 | — |
 
 Формулы (подробности в [`docs/risk-model.md`](docs/risk-model.md)):
 
-- **`baseline_v1` (по умолчанию):** `min(4N, 40) + S0 + min(8M + 4P, 40)`, где `S0 = 20/10/5` для severity `1/2/3`. Максимум 100 — демонстрирует все уровни на паре Suricata + VirusTotal.
-- **`multi_v1`:** `L + V + K + U + H`, где `L = min(2N, 20) + S` (`S = 10/5/2`), `V = min(5M + 2P, 25)`;
+- **`baseline_v1` (по умолчанию):** `min(4N, 40) + S0 + min(8M + 4P, 40) + C`, где `S0 = 20/10/5` для severity `1/2/3`, а `C = min(5 × CVSS, 50)` — только для `CVE`. Максимум 100 — демонстрирует все уровни на паре Suricata + VirusTotal / Vulners.
+- **`multi_v1`:** `L + V + K + U + H + C`, где `L = min(2N, 20) + S` (`S = 10/5/2`), `V = min(5M + 2P, 25)`;
   - `K` (OpenTIP): для IP/доменов/URL — `Red = 20`, `Orange = 10`, `Yellow = 5`; для хешей — `Red = 20`, `Yellow = 5`, а `Orange` и незнакомые зоны дают `0 (unknown)`;
   - `U` (urlscan): до 10 баллов, только при разрешённом политикой lookup URL;
-  - `H` (Hybrid Analysis): до 15 баллов, только для MD5/SHA1/SHA256 при разрешённом lookup хешей.
-  При политике по умолчанию (`allow_full_urls=false`) компонент `U` не применим, а `H` применим только к разрешённым хешам; для IP/доменов максимум `L + V + K` = 75.
+  - `H` (Hybrid Analysis): до 15 баллов, только для MD5/SHA1/SHA256 при разрешённом lookup хешей;
+  - `C` (Vulners): `min(4 × CVSS, 40)` — только для `CVE`.
+  При политике по умолчанию (`allow_full_urls=false`) компонент `U` не применим, `H` применим только к разрешённым хешам, а `C` — только к CVE; для IP/доменов максимум `L + V + K` = 75.
+
+**Уязвимости (Vulners):** CVE извлекаются автоматически из алертов Suricata (`alert.metadata.cve`, `alert.references` и текст сигнатуры) или задаются вручную (`--ioc CVE-2026-3909`, `--ioc-file`, веб-форма). Провайдер сначала запрашивает `POST /api/v3/search/lucene/` (`id:CVE-... AND type:cve`) для получения официального CVSS NVD; если NVD-записи ещё нет, выполняется fallback на `POST /api/v3/search/id` (карточка `CVELIST`). Вердикт: `CVSS >= 7.0` или наличие в CISA KEV → `malicious`, `4.0–6.9` → `suspicious`, `0.1–3.9` → `benign`, без оценки → `unknown`.
 
 Уровни по умолчанию: `0–19 low`, `20–49 medium`, `50–74 high`, `75–100 critical` (границы настраиваются).
 
@@ -351,7 +399,7 @@ Risk Score — приоритет для аналитика, а не вероя�
 - `argparse`: полный список флагов в `python main.py --help`; `--demo|--offline|--live`, `--ioc|--ioc-file`, `--allowlist|--allow-manual-file`, `--risk-model`, `--format`, `--deep|--related-pass`, `--full|--topology|--timeline|--timelapse|--geo`, `--notify|--notify-all`.
 - Ошибки/деградация: отсутствие источника → код 2, пустой вход → 3, битый конфиг → 2, частичный отчёт → `status=partial`; тесты `test_cli_config_errors`, `test_optional_renderer_failure_keeps_base_report`, `test_empty_eve_returns_exit_3_with_diagnostic`.
 - Logging: `monitoring.log` UTC, фильтр секретов, `redactor`; тесты `test_telegram_and_dashboard`/`test_secrets`.
-- Тесты и команды: `python -m pytest -v`, `python -m pytest --cov=tmh --cov-report=term-missing`, `ruff check/format`, `mypy` (включая `tmh/web/payload.py`, `tmh/web/server.py`, `tmh/console_client.py`). Текущий прогон: 176 passed, 83%.
+- Тесты и команды: `python -m pytest -v`, `python -m pytest --cov=tmh --cov-report=term-missing`, `ruff check/format`, `mypy` (включая `tmh/web/payload.py`, `tmh/web/server.py`, `tmh/console_client.py`). Текущий прогон: 195 тестов (193 passed, 2 skipped без Suricata/Docker), покрытие >80%.
 
 ### Карта критериев
 
@@ -389,6 +437,7 @@ python main.py --demo --full --ioc-file examples/ioc.txt --output /tmp/tmh_check
 |---|---:|---:|---|
 | `ip:203.0.113.10` (12 alert, VT 8/0, K=Red, U=malicious) | **100 critical** | **85 critical** | `complete` |
 | `ip:198.51.100.20` (8 alert, VT 2/0, K=Red) | **68 high** | **56 high** | `complete` |
+| `cve:CVE-2026-3909` (5 alert sev 2, Vulners CVSS 8.8 HIGH) | **74 high** | **50 high** | `complete` |
 | `ip:198.51.100.44` (5 alert, VT 1/0, K=Yellow) | **38 medium** | **25 medium** | `complete` |
 | `domain:update-sync.example.com` (35 DNS-запросов → 1 аномалия, VT 0/0, K=Green) | **4 low** | **2 low** | `complete` |
 | `sha256:e3b0c44…b855` (fileinfo, VT 4/0, K=Red, H=malicious) | **32 medium** | **55 high** | `complete` |
@@ -411,7 +460,7 @@ ioc/{ip,domains,urls,hashes}.txt / indicators.json
 assets/
 ```
 
-HTML-отчёт содержит 14 разделов: Overview, IOC Explorer, Threat Intelligence, Providers & Suricata, Relationships, Network Topology, Threat Map, Global IOC Map, Timeline & Replay, Threat Hunting, Response, Data Sources & Coverage, Evidence & Limitations, Export. Раздел Providers & Suricata показывает статус детектора, хеши, артефакты и алерты Suricata, а также результаты всех TI-провайдеров по каждому IOC. Предусмотрены тёмная и светлая темы, клавиатурная навигация и CSP без фоновых сетевых запросов.
+HTML-отчёт сфокусирован на этапах ТЗ: на вкладке **«Обзор»** показана сводка по сбору, анализу, реагированию и ссылкам на JSON/CSV/PNG, а также графики топ-5 IOC и уровней риска. Основные разделы: **«IOC и уязвимости»**, **«Threat Intelligence»**, **«Провайдеры и Suricata»** (включая CVSS Vulners), **«Реагирование»**, **«Источники и покрытие»** и **«Экспорт»**. Расширенные разделы (связи, топология, карты, хронология, Threat Hunting, доказательства) собраны в меню **«Дополнительно»**; ссылки на файлы, не сгенерированные в базовом режиме, не отображаются. Предусмотрены тёмная и светлая темы, клавиатурная навигация и CSP без фоновых сетевых запросов.
 
 ## Тесты и качество
 
@@ -423,7 +472,7 @@ ruff check tmh tests examples run.py && ruff format --check tmh tests examples r
 mypy tmh/domain tmh/application tmh/settings.py tmh/launcher.py tmh/web/payload.py tmh/web/server.py tmh/console_client.py
 ```
 
-Текущее состояние на 17.12.2026: **176 тестов**, все проходят, покрытие пакета `tmh` — **83%**, `ruff` и `mypy` — без замечаний. В CI (`.github/workflows/ci.yml`): Ruff, проверка форматирования, mypy, pytest с порогом покрытия 70%, `pip-audit`, Gitleaks, сборка Docker-образа и офлайн-проверка с `network_mode: none`.
+Текущее состояние на 19.12.2026: **195 тестов** (193 проходят, 2 интеграционных теста `--demo-malware` пропускаются при отсутствии Suricata/Docker на хосте), покрытие пакета `tmh` — **выше 80%**, `ruff` и `mypy` — без замечаний. В CI (`.github/workflows/ci.yml`): Ruff, проверка форматирования, mypy, pytest с порогом покрытия 70%, `pip-audit`, Gitleaks, сборка Docker-образа и офлайн-проверка с `network_mode: none`.
 
 ## Проверка LIVE без раскрытия ключей
 

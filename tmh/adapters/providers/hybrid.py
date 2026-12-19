@@ -27,7 +27,9 @@ class HybridAnalysisProvider(BaseProvider):
     api_key_env = "HYBRID_API_KEY"
     base_url = "https://hybrid-analysis.com/api/v2"
     capabilities = ProviderCapabilities(
-        supported_types=frozenset(IOCType),
+        supported_types=frozenset(
+            {IOCType.IP, IOCType.DOMAIN, IOCType.URL, IOCType.MD5, IOCType.SHA1, IOCType.SHA256}
+        ),
         min_interval_seconds=1.0,
         supports_deep=False,
         notes="Поиск существующих отчётов о поведении образцов; скачивание образцов не выполняется",

@@ -3,12 +3,21 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import json
+import re
 from pathlib import Path
 from typing import Any
 
 from tmh.application.ports import CollectorOutput, SourceStats, iter_lines
 from tmh.domain.models import Event, EventType
-from tmh.domain.validation import InvalidIOCError, normalize_domain, normalize_ip, parse_timestamp
+from tmh.domain.validation import (
+    CVE_RE,
+    InvalidIOCError,
+    extract_cve_ids,
+    normalize_cve,
+    normalize_domain,
+    normalize_ip,
+    parse_timestamp,
+)
 
 EVENT_TYPE_MAP = {
     "alert": EventType.ALERT,
@@ -147,6 +156,9 @@ class SuricataEveCollector:
                 for algo in ("md5", "sha1", "sha256"):
                     if isinstance(fileinfo.get(algo), str):
                         hashes[algo] = fileinfo[algo].lower()
+            cves = _extract_alert_cves(alert, signature)
+            if cves:
+                fields["cves"] = cves
         elif event_type == EventType.DNS and isinstance(payload.get("dns"), dict):
             dns = payload["dns"]
             dns_type = _str_or_none(dns.get("type"))
@@ -212,6 +224,42 @@ class SuricataEveCollector:
             hashes=hashes,
             fields={"input_sha256": digest, **fields},
         )
+
+
+def _extract_alert_cves(alert: dict[str, Any], signature: str | None) -> list[str]:
+    found: dict[str, None] = {}
+
+    def add_raw(raw: str) -> None:
+        for cve in extract_cve_ids(raw):
+            found[cve] = None
+        candidate = raw.strip()
+        if candidate.lower().startswith("cve:"):
+            candidate = candidate[4:].strip()
+        if re.fullmatch(r"\d{4}-\d{4,7}", candidate):
+            with contextlib.suppress(InvalidIOCError):
+                found[normalize_cve(candidate)] = None
+
+    if signature:
+        add_raw(signature)
+    metadata = alert.get("metadata")
+    if isinstance(metadata, dict):
+        for key, values in metadata.items():
+            if str(key).lower() not in {"cve", "cves"}:
+                continue
+            items = values if isinstance(values, list) else [values]
+            for item in items:
+                if isinstance(item, str):
+                    add_raw(item)
+    elif isinstance(metadata, list):
+        for item in metadata:
+            if isinstance(item, str) and item.lower().startswith("cve"):
+                add_raw(item)
+    references = alert.get("references")
+    if isinstance(references, list):
+        for ref in references:
+            if isinstance(ref, str):
+                add_raw(ref)
+    return [c for c in found if CVE_RE.match(c)]
 
 
 def _safe_ip(value: Any) -> str | None:
