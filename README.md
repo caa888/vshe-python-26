@@ -199,7 +199,7 @@ docker compose run --rm threat-monitor-malware
 
 `run.py` — Python-лаунчер: создаёт workspace, выбирает подходящий Python (`.venv/bin/python`, затем `python3` с preflight `import tmh.cli`) и запускает CLI. `--web` включает локальный веб-сервер; `--console` — меню; без аргументов `run.py` открывает веб, а `python main.py` без аргументов печатает справку.
 
-Веб-форма принимает EVE JSON, PCAP/PCAPNG, Zeek (набор логов) и список IOC, поддерживает ручные IOC и allowlist для LIVE. Перед запуском поля проверяются и на клиенте, и на сервере (`POST /api/validate`): некорректные IOC/пути, отсутствие входных данных и LIVE без allowlist отклоняются до запуска задачи. Подробности — в [`docs/web-and-launcher.md`](docs/web-and-launcher.md).
+Веб-форма принимает EVE JSON, PCAP/PCAPNG, Zeek (набор логов) и список IOC. По умолчанию включён **пошаговый режим**: сначала выбирается сценарий (Тест/DEMO, Свои логи/OFFLINE или Проверка через API/LIVE), затем показываются только нужные для него поля — отдельно «Что проверить сейчас» (`--ioc`) и «Какие находки из логов разрешено отправлять в API» (`--allowlist`), а также статус наличия ключей в `.env`. Переключатель «Пошаговый режим» возвращает вид со всеми полями на одной странице. Перед запуском поля проверяются и на клиенте, и на сервере (`POST /api/validate`): некорректные IOC/пути, отсутствие входных данных и LIVE без allowlist отклоняются до запуска задачи. Подробности — в [`docs/web-and-launcher.md`](docs/web-and-launcher.md).
 
 ## Скриншоты веб-интерфейса и отчёта
 
@@ -399,7 +399,7 @@ Risk Score — приоритет для аналитика, а не вероя�
 - `argparse`: полный список флагов в `python main.py --help`; `--demo|--offline|--live`, `--ioc|--ioc-file`, `--allowlist|--allow-manual-file`, `--risk-model`, `--format`, `--deep|--related-pass`, `--full|--topology|--timeline|--timelapse|--geo`, `--notify|--notify-all`.
 - Ошибки/деградация: отсутствие источника → код 2, пустой вход → 3, битый конфиг → 2, частичный отчёт → `status=partial`; тесты `test_cli_config_errors`, `test_optional_renderer_failure_keeps_base_report`, `test_empty_eve_returns_exit_3_with_diagnostic`.
 - Logging: `monitoring.log` UTC, фильтр секретов, `redactor`; тесты `test_telegram_and_dashboard`/`test_secrets`.
-- Тесты и команды: `python -m pytest -v`, `python -m pytest --cov=tmh --cov-report=term-missing`, `ruff check/format`, `mypy` (включая `tmh/web/payload.py`, `tmh/web/server.py`, `tmh/console_client.py`). Текущий прогон: 195 тестов (193 passed, 2 skipped без Suricata/Docker), покрытие >80%.
+- Тесты и команды: `python -m pytest -v`, `python -m pytest --cov=tmh --cov-report=term-missing`, `ruff check/format`, `mypy` (включая `tmh/web/payload.py`, `tmh/web/server.py`, `tmh/console_client.py`). Текущий прогон: 196 тестов (194 passed, 2 skipped без Suricata/Docker), покрытие >80%.
 
 ### Карта критериев
 
@@ -472,7 +472,7 @@ ruff check tmh tests examples run.py && ruff format --check tmh tests examples r
 mypy tmh/domain tmh/application tmh/settings.py tmh/launcher.py tmh/web/payload.py tmh/web/server.py tmh/console_client.py
 ```
 
-Текущее состояние на 19.12.2026: **195 тестов** (193 проходят, 2 интеграционных теста `--demo-malware` пропускаются при отсутствии Suricata/Docker на хосте), покрытие пакета `tmh` — **выше 80%**, `ruff` и `mypy` — без замечаний. В CI (`.github/workflows/ci.yml`): Ruff, проверка форматирования, mypy, pytest с порогом покрытия 70%, `pip-audit`, Gitleaks, сборка Docker-образа и офлайн-проверка с `network_mode: none`.
+Текущее состояние на 19.12.2026: **196 тестов** (194 проходят, 2 интеграционных теста `--demo-malware` пропускаются при отсутствии Suricata/Docker на хосте), покрытие пакета `tmh` — **выше 80%**, `ruff` и `mypy` — без замечаний. В CI (`.github/workflows/ci.yml`): Ruff, проверка форматирования, mypy, pytest с порогом покрытия 70%, `pip-audit`, Gitleaks, сборка Docker-образа и офлайн-проверка с `network_mode: none`.
 
 ## Проверка LIVE без раскрытия ключей
 

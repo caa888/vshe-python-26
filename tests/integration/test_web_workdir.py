@@ -6,6 +6,7 @@ import threading
 import time
 from pathlib import Path
 
+import pytest
 from tmh import cli
 from tmh.web.server import TMHWebServer
 
@@ -34,9 +35,48 @@ def test_web_page_has_onboarding_progress_and_api_contract(tmp_path: Path) -> No
             "Запустить DEMO",
             "python main.py --demo",
             "Vulners",
+            'id="wizard-toggle"',
+            'id="wizard-step-1"',
+            'id="wizard-step-2"',
+            'name="scenario"',
+            'id="keys-status"',
+            "Что проверить сейчас",
+            "Какие находки из логов разрешено отправлять в API",
         ):
             assert marker in body, marker
         assert "matrix-canvas" not in body
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_web_info_reports_key_presence_without_secrets(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for name in ("VT_API_KEY", "VULNERS_API_KEY", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"):
+        monkeypatch.delenv(name, raising=False)
+    (tmp_path / ".env").write_text(
+        "VT_API_KEY=vt-secret-value-123456\nVULNERS_API_KEY=vulners-secret-value-789\n",
+        encoding="utf-8",
+    )
+    token = "test-info-token-1234567890"
+    server = TMHWebServer(("127.0.0.1", 0), token=token, workdir=tmp_path)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    port = int(server.server_address[1])
+    try:
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+        conn.request(
+            "GET", "/api/info", headers={"Host": f"127.0.0.1:{port}", "X-TMH-Token": token}
+        )
+        resp = conn.getresponse()
+        raw = resp.read().decode("utf-8")
+        conn.close()
+        assert resp.status == 200
+        data = json.loads(raw)
+        assert data["keys"] == {"virustotal": True, "vulners": True, "telegram": False}
+        assert "vt-secret-value-123456" not in raw
+        assert "vulners-secret-value-789" not in raw
     finally:
         server.shutdown()
         server.server_close()

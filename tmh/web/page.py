@@ -206,6 +206,20 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
     .overlay-card ol { color: var(--text); padding-left: 22px; }
     .overlay-card li { margin: 4px 0; }
     .overlay-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    .wizard-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .wizard-head h2 { margin: 0; }
+    .switch-label { display: inline-flex; align-items: center; gap: 8px; margin: 0; color: var(--muted); cursor: pointer; }
+    .wizard-steps { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .wizard-step-indicator { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); font-size: 0.82rem; }
+    .wizard-step-indicator.active { color: var(--text); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+    .scenario-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 10px; }
+    .scenario-card { display: grid; gap: 4px; align-content: start; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-alt); cursor: pointer; margin: 0; color: var(--text); }
+    .scenario-card:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--panel-alt)); }
+    .scenario-card input { margin: 0 0 4px; }
+    .wizard-nav { border-top: 1px solid var(--border); padding-top: 12px; }
+    .keys-status { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+    .grid.wizard-mode { display: block; }
+    .grid.wizard-mode #pane-demo, .grid.wizard-mode #pane-custom { max-width: 54rem; }
     details.advanced { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
     details.advanced summary { font-size: 0.88rem; color: var(--muted); }
     details.advanced[open] summary { margin-bottom: 8px; color: var(--text); }
@@ -326,72 +340,126 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
   <div id="form-errors" class="form-errors" role="alert" aria-live="assertive" hidden></div>
   <div id="form-warnings" class="form-warnings" role="status" aria-live="polite" hidden></div>
 
-  <div class="grid">
-    <section class="card">
-      <h2>Базовый сценарий по ТЗ</h2>
-      <p class="muted">Синтетические логи Suricata и ответы VirusTotal и Vulners. Работает без интернета, ключей API и сторонних программ. В отчёте — оценка риска, реагирование и графики PNG.</p>
-      <label for="demo-model">Модель риска</label>
-      <select id="demo-model">
-        <option value="baseline_v1">baseline_v1 — Suricata + VirusTotal + Vulners</option>
-        <option value="multi_v1">multi_v1 — все оцениваемые источники</option>
-      </select>
-      <div class="row-actions">
-        <button id="btn-demo" type="button">Запустить DEMO</button>
+  <div class="grid wizard-mode" id="launch-grid">
+    <section class="card" id="launch-card">
+      <div class="wizard-head">
+        <h2>Новый запуск</h2>
+        <label class="switch-label"><input type="checkbox" id="wizard-toggle" checked> Пошаговый режим</label>
       </div>
-      <p class="command-hint">То же самое в терминале: <code>python main.py --demo</code></p>
-      <details class="advanced">
-        <summary>Дополнительные параметры DEMO</summary>
-        <div class="checks">
-          <label><input type="checkbox" id="demo-full"> Полный отчёт (карты, GIF, draw.io)</label>
-          <label><input type="checkbox" id="demo-malware"> Проверить синтетический Python-образец в Suricata</label>
-        </div>
-      </details>
-    </section>
+      <div class="wizard-steps" id="wizard-steps" aria-label="Этапы запуска">
+        <span class="wizard-step-indicator active" data-step-dot="1">1. Сценарий</span>
+        <span class="wizard-step-indicator" data-step-dot="2">2. Параметры</span>
+        <span class="wizard-step-indicator" data-step-dot="3">3. Запуск и отчёт</span>
+      </div>
 
-    <section class="card">
-      <h2>Свои логи и индикаторы</h2>
-      <label for="run-mode">Режим</label>
-      <select id="run-mode">
-        <option value="offline">OFFLINE — только локальный разбор, без сети</option>
-        <option value="live">LIVE — запросы к API по разрешённым IOC</option>
-      </select>
-      <label for="file-upload">Загрузить EVE JSON, PCAP, Zeek или список IOC</label>
-      <input type="file" id="file-upload" multiple>
-      <label for="file-kind">Тип загруженных файлов</label>
-      <select id="file-kind">
-        <option value="auto">Определить автоматически</option>
-        <option value="eve">EVE JSON (Suricata)</option>
-        <option value="pcap">PCAP / PCAPNG</option>
-        <option value="zeek">Zeek (набор логов)</option>
-        <option value="ioc">Список IOC</option>
-      </select>
-      <label>Файлы в workspace/input (отметьте нужные)</label>
-      <div class="file-list" id="input-files"><span class="muted">Загрузка списка…</span></div>
-      <label for="manual-iocs">Ручные IOC и CVE (IP, домен, URL, хеш или CVE — с новой строки)</label>
-      <textarea id="manual-iocs" placeholder="8.8.8.8&#10;CVE-2026-3909"></textarea>
-      <label for="allowlist">Allowlist для LIVE (если заполнен — сужает список разрешённых IOC)</label>
-      <textarea id="allowlist" placeholder="8.8.8.8&#10;CVE-2026-3909"></textarea>
-      <label for="run-model">Модель риска</label>
-      <select id="run-model">
-        <option value="baseline_v1">baseline_v1</option>
-        <option value="multi_v1">multi_v1</option>
-      </select>
-      <details class="advanced">
-        <summary>Дополнительные параметры анализа</summary>
-        <div class="checks">
-          <label><input type="checkbox" id="opt-full"> Полный отчёт</label>
-          <label><input type="checkbox" id="opt-deep"> Глубокий контекст (--deep)</label>
-          <label><input type="checkbox" id="opt-related-pass"> Повторный цикл по связанным IOC (--related-pass)</label>
-          <label><input type="checkbox" id="opt-urls"> Передавать полный URL</label>
-          <label><input type="checkbox" id="opt-hashes" checked> Передавать хеши файлов</label>
-          <label><input type="checkbox" id="opt-notify"> Telegram (только LIVE)</label>
-          <label><input type="checkbox" id="opt-notify-all"> Telegram для всех уровней (--notify-all)</label>
+      <div id="wizard-step-1">
+        <p class="muted">Выберите задачу — на следующем шаге будут только нужные для неё поля.</p>
+        <div class="scenario-grid" role="radiogroup" aria-label="Сценарий запуска">
+          <label class="scenario-card">
+            <input type="radio" name="scenario" value="demo" checked>
+            <strong>Тест (DEMO)</strong>
+            <span class="muted">Проверка на учебных данных Suricata, VirusTotal и Vulners. Без сети и ключей.</span>
+          </label>
+          <label class="scenario-card">
+            <input type="radio" name="scenario" value="offline">
+            <strong>Свои логи (OFFLINE)</strong>
+            <span class="muted">Локальный разбор файлов Suricata EVE, PCAP или Zeek. Наружу ничего не отправляется.</span>
+          </label>
+          <label class="scenario-card">
+            <input type="radio" name="scenario" value="live">
+            <strong>Проверка через API (LIVE)</strong>
+            <span class="muted">Реальные запросы к VirusTotal и Vulners по указанным вами IOC и CVE.</span>
+          </label>
         </div>
-        <p class="help-text">OFFLINE — свои логи без ключей. LIVE — нужны ключи в <code>.env</code> и публичный IOC. Приватные адреса RFC1918 наружу не уходят.</p>
-      </details>
-      <div class="row-actions">
-        <button id="btn-validate" type="button" class="secondary">Проверить поля</button>
-        <button id="btn-run" type="button">Запустить анализ</button>
+      </div>
+
+      <div id="wizard-step-2" hidden>
+        <div id="pane-demo">
+          <h3 style="margin-top:0">Тест на учебных данных</h3>
+          <p class="muted">Синтетические логи Suricata и ответы VirusTotal и Vulners. Работает без интернета, ключей API и сторонних программ.</p>
+          <label for="demo-model">Модель риска</label>
+          <select id="demo-model">
+            <option value="baseline_v1">baseline_v1 — Suricata + VirusTotal + Vulners</option>
+            <option value="multi_v1">multi_v1 — все оцениваемые источники</option>
+          </select>
+          <div class="row-actions">
+            <button id="btn-demo" type="button">Запустить DEMO</button>
+          </div>
+          <p class="command-hint">То же самое в терминале: <code>python main.py --demo</code></p>
+          <details class="advanced">
+            <summary>Дополнительные параметры DEMO</summary>
+            <div class="checks">
+              <label><input type="checkbox" id="demo-full"> Полный отчёт (карты, GIF, draw.io)</label>
+              <label><input type="checkbox" id="demo-malware"> Проверить синтетический Python-образец в Suricata</label>
+            </div>
+          </details>
+        </div>
+
+        <div id="pane-custom" hidden>
+          <div id="run-mode-wrap">
+            <label for="run-mode">Режим</label>
+            <select id="run-mode">
+              <option value="offline">OFFLINE — только локальный разбор, без сети</option>
+              <option value="live">LIVE — запросы к API по разрешённым IOC</option>
+            </select>
+          </div>
+          <div id="keys-status" class="keys-status" hidden></div>
+
+          <div id="files-block">
+            <label for="file-upload">Загрузить EVE JSON, PCAP, Zeek или список IOC</label>
+            <input type="file" id="file-upload" multiple>
+            <label for="file-kind">Тип загруженных файлов</label>
+            <select id="file-kind">
+              <option value="auto">Определить автоматически</option>
+              <option value="eve">EVE JSON (Suricata)</option>
+              <option value="pcap">PCAP / PCAPNG</option>
+              <option value="zeek">Zeek (набор логов)</option>
+              <option value="ioc">Список IOC</option>
+            </select>
+            <label>Файлы в workspace/input (отметьте нужные)</label>
+            <div class="file-list" id="input-files"><span class="muted">Загрузка списка…</span></div>
+          </div>
+
+          <div id="manual-block">
+            <label for="manual-iocs" id="manual-iocs-label">Что проверить сейчас (ручные IOC и CVE)</label>
+            <textarea id="manual-iocs" placeholder="8.8.8.8&#10;CVE-2026-3909"></textarea>
+            <p class="help-text" id="manual-iocs-help">IP, домен, URL, хеш или CVE с новой строки. Если список заполнен, allowlist не нужен — проверяются только эти значения.</p>
+          </div>
+
+          <div id="allowlist-block" hidden>
+            <label for="allowlist">Какие находки из логов разрешено отправлять в API (allowlist)</label>
+            <textarea id="allowlist" placeholder="203.0.113.10&#10;CVE-2026-3909&#10;198.51.100.0/24"></textarea>
+            <p class="help-text">Заполняйте, только если загрузили логи: в API уйдут <b>только</b> найденные там IOC из этого списка. Если поле пустое, наружу уйдут только ручные IOC выше, а находки из логов получат <code>policy_skipped</code>. Заполненный список сужает общий набор разрешённых IOC.</p>
+          </div>
+
+          <label for="run-model">Модель риска</label>
+          <select id="run-model">
+            <option value="baseline_v1">baseline_v1</option>
+            <option value="multi_v1">multi_v1</option>
+          </select>
+          <details class="advanced">
+            <summary>Дополнительные параметры анализа</summary>
+            <div class="checks">
+              <label><input type="checkbox" id="opt-full"> Полный отчёт</label>
+              <label><input type="checkbox" id="opt-deep"> Глубокий контекст (--deep)</label>
+              <label><input type="checkbox" id="opt-related-pass"> Повторный цикл по связанным IOC (--related-pass)</label>
+              <label><input type="checkbox" id="opt-urls"> Передавать полный URL</label>
+              <label><input type="checkbox" id="opt-hashes" checked> Передавать хеши файлов</label>
+              <label><input type="checkbox" id="opt-notify"> Telegram (только LIVE)</label>
+              <label><input type="checkbox" id="opt-notify-all"> Telegram для всех уровней (--notify-all)</label>
+            </div>
+            <p class="help-text">Приватные адреса RFC1918 и учебные диапазоны наружу не уходят даже при записи в allowlist.</p>
+          </details>
+          <div class="row-actions">
+            <button id="btn-validate" type="button" class="secondary">Проверить поля</button>
+            <button id="btn-run" type="button">Запустить анализ</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="row-actions wizard-nav" id="wizard-nav">
+        <button type="button" class="secondary" id="btn-step-back" hidden>Назад</button>
+        <button type="button" id="btn-step-next">Далее</button>
       </div>
     </section>
   </div>
@@ -584,16 +652,110 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
     };
   }
 
+  var wizardToggle = document.getElementById("wizard-toggle");
+  var wizardStep = 1;
+
+  function selectedScenario() {
+    var checked = document.querySelector('input[name="scenario"]:checked');
+    return checked ? checked.value : "demo";
+  }
+
+  function setStepDot(step) {
+    wizardStep = step;
+    document.querySelectorAll("[data-step-dot]").forEach(function (dot) {
+      dot.classList.toggle("active", Number(dot.getAttribute("data-step-dot")) === step);
+    });
+  }
+
+  function syncWizard() {
+    var enabled = wizardToggle.checked;
+    var grid = document.getElementById("launch-grid");
+    grid.classList.toggle("wizard-mode", enabled);
+    grid.classList.toggle("all-fields", !enabled);
+    document.getElementById("wizard-steps").hidden = !enabled;
+    document.getElementById("wizard-nav").hidden = !enabled;
+    document.getElementById("run-mode-wrap").hidden = enabled;
+    if (!enabled) {
+      document.getElementById("wizard-step-1").hidden = true;
+      document.getElementById("wizard-step-2").hidden = false;
+      document.getElementById("pane-demo").hidden = false;
+      document.getElementById("pane-custom").hidden = false;
+      setStepDot(2);
+      return;
+    }
+    var scenario = selectedScenario();
+    if (scenario !== "demo") {
+      document.getElementById("run-mode").value = scenario;
+    }
+    document.getElementById("wizard-step-1").hidden = wizardStep !== 1;
+    document.getElementById("wizard-step-2").hidden = wizardStep !== 2;
+    document.getElementById("pane-demo").hidden = scenario !== "demo";
+    document.getElementById("pane-custom").hidden = scenario === "demo";
+    document.getElementById("btn-step-back").hidden = wizardStep !== 2;
+    document.getElementById("btn-step-next").hidden = wizardStep !== 1;
+    setStepDot(wizardStep);
+    syncRunMode();
+  }
+
   function syncRunMode() {
     var live = document.getElementById("run-mode").value === "live";
     ["allowlist", "opt-notify", "opt-notify-all"].forEach(function (id) {
       document.getElementById(id).disabled = !live;
     });
+    document.getElementById("allowlist-block").hidden = !live;
+    document.getElementById("keys-status").hidden = !live;
+    document.getElementById("manual-iocs-label").textContent = live
+      ? "Что проверить сейчас (ручные IOC и CVE)"
+      : "Дополнительные IOC и CVE для локального поиска в логах (необязательно)";
+    document.getElementById("manual-iocs-help").textContent = live
+      ? "IP, домен, URL, хеш или CVE с новой строки. Если список заполнен, allowlist не нужен — проверяются только эти значения."
+      : "В OFFLINE сеть не используется: вписанные сюда значения просто добавляются к находкам из логов.";
+    document.getElementById("btn-run").textContent = live ? "Запустить проверку" : "Запустить анализ";
     if (!live) {
       document.getElementById("opt-notify").checked = false;
       document.getElementById("opt-notify-all").checked = false;
     }
   }
+
+  function renderKeyStatus(keys) {
+    var box = document.getElementById("keys-status");
+    while (box.firstChild) box.removeChild(box.firstChild);
+    var items = [
+      ["VirusTotal", keys.virustotal],
+      ["Vulners", keys.vulners],
+      ["Telegram", keys.telegram]
+    ];
+    items.forEach(function (item) {
+      var ok = Boolean(item[1]);
+      var pill = el("span", {
+        "class": "badge " + (ok ? "completed" : ""),
+        title: ok ? "Ключ найден в .env или окружении" : "Ключ не задан в .env — провайдер вернёт missing_key"
+      }, item[0] + ": " + (ok ? "ключ настроен" : "нет ключа"));
+      box.appendChild(pill);
+    });
+  }
+
+  wizardToggle.addEventListener("change", function () {
+    try { localStorage.setItem("tmh_wizard_mode", wizardToggle.checked ? "1" : "0"); } catch (e) {}
+    wizardStep = 1;
+    setFormMessages([], []);
+    syncWizard();
+  });
+  document.querySelectorAll('input[name="scenario"]').forEach(function (radio) {
+    radio.addEventListener("change", function () {
+      setFormMessages([], []);
+      syncWizard();
+    });
+  });
+  document.getElementById("btn-step-next").addEventListener("click", function () {
+    wizardStep = 2;
+    syncWizard();
+  });
+  document.getElementById("btn-step-back").addEventListener("click", function () {
+    wizardStep = 1;
+    setFormMessages([], []);
+    syncWizard();
+  });
 
   async function validateRunPayload(payload) {
     try {
@@ -685,6 +847,7 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
     document.getElementById("run-result").hidden = true;
     runOverlay.hidden = false;
     document.body.classList.add("run-open");
+    if (wizardToggle.checked) setStepDot(3);
     setRunState("running", "Анализ выполняется", "Инициализация…");
     pollJob(jobId);
     jobPollTimer = setInterval(function () { pollJob(jobId); }, 700);
@@ -766,6 +929,7 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
     api("/api/info").then(function (d) {
       var saved = d.allowlist || "";
       if (saved && !document.getElementById("allowlist").value) document.getElementById("allowlist").value = saved;
+      renderKeyStatus(d.keys || {});
     }).catch(function (e) { notice(e.message, true); });
   }
   function loadFiles() {
@@ -1026,6 +1190,7 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
   document.getElementById("btn-show-dashboard").addEventListener("click", function () {
     document.getElementById("run-overlay").hidden = true;
     document.body.classList.remove("run-open");
+    if (wizardToggle.checked) setStepDot(2);
     if (lastSummaryUrl) loadDashboard(lastSummaryUrl, true);
   });
 
@@ -1036,6 +1201,7 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
   document.getElementById("btn-close-run").addEventListener("click", function () {
     runOverlay.hidden = true;
     document.body.classList.remove("run-open");
+    if (wizardToggle.checked) setStepDot(2);
     clearInterval(jobPollTimer);
     jobPollTimer = 0;
     activeJobId = null;
@@ -1070,9 +1236,10 @@ WEB_PAGE_HTML = r"""<!DOCTYPE html>
     }
   });
 
+  try { wizardToggle.checked = localStorage.getItem("tmh_wizard_mode") !== "0"; } catch (e) {}
   loadInfo();
   loadFiles();
-  syncRunMode();
+  syncWizard();
   refresh();
   setInterval(refresh, 5000);
 })();

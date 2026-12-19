@@ -4,6 +4,7 @@ import hmac
 import json
 import logging
 import mimetypes
+import os
 import re
 import secrets
 import threading
@@ -14,6 +15,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
+
+from dotenv import dotenv_values
 
 from tmh import __version__
 from tmh.adapters.http import SecretRedactor
@@ -255,6 +258,20 @@ def _persist_job_log(workdir: Path, job_id: str, records: list[str]) -> str | No
         return f"{job_id}/monitoring.log"
     except OSError:
         return None
+
+
+def _configured_keys(workdir: Path) -> dict[str, bool]:
+    env_file = workdir / ".env"
+    file_values = dotenv_values(env_file) if env_file.is_file() else {}
+
+    def present(name: str) -> bool:
+        return bool((os.environ.get(name) or file_values.get(name) or "").strip())
+
+    return {
+        "virustotal": present("VT_API_KEY"),
+        "vulners": present("VULNERS_API_KEY"),
+        "telegram": present("TELEGRAM_BOT_TOKEN") and present("TELEGRAM_CHAT_ID"),
+    }
 
 
 def _list_reports(workdir: Path) -> list[dict[str, Any]]:
@@ -544,7 +561,12 @@ class TMHRequestHandler(BaseHTTPRequestHandler):
             saved = allow_file.read_text(encoding="utf-8") if allow_file.is_file() else ""
             self._send_json(
                 HTTPStatus.OK,
-                {"version": __version__, "session": "local", "allowlist": saved},
+                {
+                    "version": __version__,
+                    "session": "local",
+                    "allowlist": saved,
+                    "keys": _configured_keys(self.server.workdir),
+                },
             )
         elif path == "/api/jobs":
             self._send_json(HTTPStatus.OK, {"jobs": self.server.manager.to_list()})
